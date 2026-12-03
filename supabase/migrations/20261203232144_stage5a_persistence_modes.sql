@@ -8,6 +8,8 @@ alter table public.operational_signal_rules
   add column minimum_persistence_minutes integer
     check (minimum_persistence_minutes is null or minimum_persistence_minutes between 15 and 525600);
 
+alter table public.operational_signal_rules disable trigger operational_signal_rules_guard;
+
 update public.operational_signal_rules
 set persistence_mode = case
   when signal_type='metric_deterioration' then 'consecutive_breaches'
@@ -18,6 +20,8 @@ minimum_consecutive_periods = case
   when signal_type in ('workflow_failure_rate','workflow_duration') then greatest(minimum_consecutive_periods,2)
   else minimum_consecutive_periods
 end;
+
+alter table public.operational_signal_rules enable trigger operational_signal_rules_guard;
 
 alter table public.operational_signal_rules
   add constraint operational_signal_rules_persistence_configuration_check check (
