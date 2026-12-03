@@ -61,7 +61,7 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
     hypothesisIds.length ? client.from("constraint_hypothesis_evidence").select("id,hypothesis_id,evidence_kind,source_type,note,verification_state,created_at").eq("organization_id", selectedOrganizationId).in("hypothesis_id", hypothesisIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     hypothesisIds.length ? client.from("constraint_hypothesis_events").select("id,hypothesis_id,event_type,summary,occurred_at").eq("organization_id", selectedOrganizationId).in("hypothesis_id", hypothesisIds).order("occurred_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     constraintIds.length ? client.from("process_constraints").select("id,issue_description").eq("organization_id", selectedOrganizationId).in("id", constraintIds) : Promise.resolve({ data: [], error: null }),
-    opportunityIds.length ? client.from("opportunities").select("id,name").eq("organization_id", selectedOrganizationId).in("id", opportunityIds) : Promise.resolve({ data: [], error: null }),
+    opportunityIds.length ? client.from("opportunities").select("id,title").eq("organization_id", selectedOrganizationId).in("id", opportunityIds) : Promise.resolve({ data: [], error: null }),
     client.from("process_constraints").select("id,issue_description").eq("organization_id", selectedOrganizationId).order("created_at", { ascending: false }).limit(250),
   ]);
   const results = [areasResult, processesResult, stepsResult, systemsResult, linksResult, evidenceResult, eventsResult, constraintsResult, opportunitiesResult, availableConstraintsResult];
@@ -73,7 +73,7 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
   const steps = named(stepsResult.data);
   const systems = named(systemsResult.data);
   const constraints = named(constraintsResult.data, "issue_description");
-  const opportunities = named(opportunitiesResult.data);
+  const opportunities = named(opportunitiesResult.data, "title");
   const linkRows = (linksResult.data ?? []) as Array<{ hypothesis_id: string; signal_id: string; evidence_role: HypothesisSignalView["role"]; rationale: string; relevance_score: unknown }>;
   const signalIds = [...new Set(linkRows.map((row) => row.signal_id))];
   const signalsResult = signalIds.length ? await client.from("operational_signals")

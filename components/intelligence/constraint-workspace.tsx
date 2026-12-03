@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addHypothesisEvidence, linkExistingConstraint, saveHypothesisNotes, updateHypothesisStatus } from "@/app/(delaro)/internal/intelligence/constraints/actions";
+import { addHypothesisEvidence, confirmConstraintHypothesis, linkExistingConstraint, promoteHypothesisToOpportunity, saveHypothesisNotes, updateHypothesisStatus } from "@/app/(delaro)/internal/intelligence/constraints/actions";
 import { IntelligenceSubnav } from "@/components/intelligence/intelligence-subnav";
 import { signalDate, signalLabel } from "@/components/intelligence/signal-format";
 import type { ConstraintHypothesisView, ConstraintIntelligenceFilters, ConstraintIntelligenceWorkspace as Workspace } from "@/lib/constraint-intelligence/view-types";
@@ -57,6 +57,43 @@ function ReviewActions({ hypothesis, workspace }: { hypothesis: ConstraintHypoth
   </section>;
 }
 
+const diagnosticDimensions = [
+  ["financialImpact", "Financial impact"], ["frequency", "Frequency"], ["addressability", "Addressability"],
+  ["measurementQuality", "Measurement quality"], ["strategicLeverage", "Strategic leverage"],
+  ["implementationDifficulty", "Implementation difficulty"], ["organizationalComplexity", "Organizational complexity"], ["risk", "Risk"],
+] as const;
+
+function HumanDecisionGates({ hypothesis, workspace }: { hypothesis: ConstraintHypothesisView; workspace: Workspace }) {
+  if (!workspace.editable) return null;
+  if (hypothesis.status === "supported") return <section className="hypothesis-decision-gate" aria-labelledby="confirm-hypothesis-title">
+    <div className="hypothesis-gate-intro"><p className="eyebrow">Human decision gate</p><h3 id="confirm-hypothesis-title">Confirm a formal constraint</h3><p>Confirmation records an analyst decision and carries the supporting signal lineage into the formal constraint. The record remains internal until it is separately published.</p></div>
+    <form action={confirmConstraintHypothesis} className="hypothesis-form hypothesis-gate-form">
+      <input type="hidden" name="organizationId" value={hypothesis.organizationId}/><input type="hidden" name="hypothesisId" value={hypothesis.id}/>
+      <label className="hypothesis-form-wide">Existing formal constraint<select name="existingConstraintId" defaultValue={hypothesis.linkedConstraintId ?? ""}><option value="">Create a new formal constraint</option>{workspace.constraints.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <label className="hypothesis-form-wide">Confirmed issue<textarea name="issueDescription" minLength={10} maxLength={2000} rows={3} defaultValue={hypothesis.summary} required/></label>
+      <label>Severity<select name="severity" defaultValue="medium"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+      <label>Frequency<select name="frequency" defaultValue="occasional"><option value="rare">Rare</option><option value="occasional">Occasional</option><option value="frequent">Frequent</option><option value="continuous">Continuous</option></select></label>
+      <button type="submit">Confirm constraint</button>
+    </form>
+  </section>;
+  if (hypothesis.status === "confirmed" && !hypothesis.opportunityId) return <section className="hypothesis-decision-gate" aria-labelledby="promote-hypothesis-title">
+    <div className="hypothesis-gate-intro"><p className="eyebrow">Human decision gate</p><h3 id="promote-hypothesis-title">Create an opportunity</h3><p>Translate the confirmed operating constraint into the existing diagnostic framework. Scores require explicit analyst input. Financial value remains blank until it is supported separately.</p></div>
+    <details className="hypothesis-promotion"><summary>Open diagnostic assessment</summary><form action={promoteHypothesisToOpportunity} className="hypothesis-form hypothesis-gate-form">
+      <input type="hidden" name="organizationId" value={hypothesis.organizationId}/><input type="hidden" name="hypothesisId" value={hypothesis.id}/>
+      <label>Opportunity title<input name="title" minLength={3} maxLength={160} defaultValue={hypothesis.title.replace(/\s+constraint candidate$/i, "")} required/></label>
+      <label>Process<input name="processLabel" minLength={2} maxLength={120} defaultValue={hypothesis.processName ?? ""} required/></label>
+      <label className="hypothesis-form-wide">Current-state problem<textarea name="currentStateProblem" minLength={10} maxLength={4000} rows={3} defaultValue={hypothesis.summary} required/></label>
+      <label className="hypothesis-form-wide">Root cause, if established<textarea name="rootCause" maxLength={4000} rows={3}/></label>
+      <label className="hypothesis-form-wide">Business consequence<textarea name="businessConsequence" minLength={10} maxLength={4000} rows={3} required/></label>
+      <label>Evidence quality<select name="evidenceQuality" defaultValue="" required><option value="" disabled>Select quality</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select></label>
+      {diagnosticDimensions.map(([name, label]) => <label key={name}>{label}<select name={name} defaultValue="" required><option value="" disabled>Select 1–5</option>{[1,2,3,4,5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>)}
+      <p className="hypothesis-form-wide hypothesis-form-note">No annual value is created here. Economic impact requires a separate value model and evidence.</p>
+      <button type="submit">Create private opportunity</button>
+    </form></details>
+  </section>;
+  return null;
+}
+
 function HypothesisInspector({ hypothesis, workspace }: { hypothesis: ConstraintHypothesisView; workspace: Workspace }) {
   return <article className="hypothesis-inspector" aria-labelledby="hypothesis-title">
     <header className="hypothesis-inspector-header"><div><span className={`hypothesis-confidence hypothesis-confidence-${hypothesis.confidence}`}>{signalLabel(hypothesis.confidence)} confidence</span><h2 id="hypothesis-title">{hypothesis.title}</h2><p>{hypothesis.summary}</p></div><div className="hypothesis-score"><strong>{hypothesis.confidenceScore.toFixed(0)}</strong><span>Evidence score / 100</span></div></header>
@@ -74,6 +111,7 @@ function HypothesisInspector({ hypothesis, workspace }: { hypothesis: Constraint
       <details><summary>Link an existing constraint</summary><form action={linkExistingConstraint} className="hypothesis-form"><input type="hidden" name="organizationId" value={hypothesis.organizationId}/><input type="hidden" name="hypothesisId" value={hypothesis.id}/><label className="hypothesis-form-wide">Formal constraint<select name="constraintId" defaultValue={hypothesis.linkedConstraintId ?? ""}><option value="">No linked constraint</option>{workspace.constraints.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button type="submit">Save constraint link</button></form></details>
     </section>}
     <ReviewActions hypothesis={hypothesis} workspace={workspace}/>
+    <HumanDecisionGates hypothesis={hypothesis} workspace={workspace}/>
     <section className="hypothesis-links"><h3>Downstream records</h3><dl><div><dt>Formal constraint</dt><dd>{hypothesis.linkedConstraintName ?? "Not confirmed"}</dd></div><div><dt>Opportunity</dt><dd>{hypothesis.opportunityName ?? "Not created"}</dd></div></dl></section>
     <section className="signal-history"><h3>Audit history</h3>{hypothesis.events.length ? <ol>{hypothesis.events.map((event) => <li key={event.id}><time dateTime={event.occurredAt}>{signalDate(event.occurredAt)}</time><span>{event.summary}</span></li>)}</ol> : <p>No lifecycle events recorded.</p>}</section>
   </article>;
