@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { scoreConstraintHypothesis } from "../lib/constraint-intelligence/scoring.ts";
+import { synthesizeConstraintCandidates } from "../lib/constraint-intelligence/synthesis.ts";
 
 const signal=(id,overrides={})=>({id,severity:"high",confidence:"high",consecutivePeriods:4,sourceTrusted:true,metricId:id,workflowId:null,...overrides});
 
@@ -30,4 +31,46 @@ test("unknowns and untrusted mappings keep incomplete investigations conservativ
   const result=scoreConstraintHypothesis({supportingSignals:[signal("a",{sourceTrusted:false})],counterevidenceStrengths:[],processConcentration:.4,mappingQuality:.2,sourceTrust:.2,recurrence:0,economicContextPresent:false,unknownCount:6});
   assert.equal(result.confidence,"low");
   assert.ok(result.total<40);
+});
+
+const synthesisSignal=(id,overrides={})=>({id,organizationId:"org-a",title:`Signal ${id}`,status:"active",severity:"high",confidence:"high",
+  consecutivePeriods:4,sourceTrusted:true,metricId:id,workflowId:null,processId:"process-a",processName:"Customer Intake",
+  operationalAreaId:"area-a",stepId:"step-scheduling",stepName:"Scheduling Review",systemId:null,systemName:null,
+  currentWindowStart:"2026-12-01T00:00:00.000Z",currentWindowEnd:"2026-12-03T00:00:00.000Z",economicContextPresent:false,...overrides});
+
+test("related persistent signals synthesize one non-causal candidate",()=>{
+  const candidates=synthesizeConstraintCandidates({signals:[synthesisSignal("response"),synthesisSignal("duration")],counterevidence:[]});
+  assert.equal(candidates.length,1);
+  assert.equal(candidates[0].stepId,"step-scheduling");
+  assert.match(candidates[0].summary,/requires validation and does not establish cause/i);
+  assert.equal(candidates[0].supportingSignals.length,2);
+  assert.match(candidates[0].unknowns.join(" "),/workload/i);
+});
+
+test("normal related evaluations remain visible as counterevidence and lower confidence",()=>{
+  const signals=[synthesisSignal("response"),synthesisSignal("duration")];
+  const without=synthesizeConstraintCandidates({signals,counterevidence:[]})[0];
+  const counterevidence=[{evaluationId:"eval-a",processId:"process-a",entityType:"workflow",entityId:"workflow-a",entityName:"Email Agent",strength:1,rationale:"Email Agent remained normal."}];
+  const withCounter=synthesizeConstraintCandidates({signals,counterevidence})[0];
+  assert.ok(withCounter.score.total<without.score.total);
+  assert.equal(withCounter.counterevidence.length,1);
+});
+
+test("insufficient, unmapped, or untrusted evidence does not force diagnosis",()=>{
+  assert.equal(synthesizeConstraintCandidates({signals:[synthesisSignal("only")],counterevidence:[]}).length,0);
+  assert.equal(synthesizeConstraintCandidates({signals:[synthesisSignal("a",{processId:""}),synthesisSignal("b",{processId:""})],counterevidence:[]}).length,0);
+  assert.equal(synthesizeConstraintCandidates({signals:[synthesisSignal("a",{sourceTrusted:false}),synthesisSignal("b",{sourceTrusted:false})],counterevidence:[]}).length,0);
+});
+
+test("cluster identity is stable across signal ordering and prevents duplicate candidates",()=>{
+  const first=synthesizeConstraintCandidates({signals:[synthesisSignal("a"),synthesisSignal("b")],counterevidence:[]})[0];
+  const second=synthesizeConstraintCandidates({signals:[synthesisSignal("b"),synthesisSignal("a")],counterevidence:[]})[0];
+  assert.equal(first.clusterKey,second.clusterKey);
+  assert.equal(first.clusterKey.length,64);
+});
+
+test("signals without overlapping evidence windows are not merged",()=>{
+  const old=synthesisSignal("old",{currentWindowStart:"2026-10-01T00:00:00.000Z",currentWindowEnd:"2026-10-02T00:00:00.000Z"});
+  const recent=synthesisSignal("recent",{currentWindowStart:"2026-12-01T00:00:00.000Z",currentWindowEnd:"2026-12-02T00:00:00.000Z"});
+  assert.equal(synthesizeConstraintCandidates({signals:[old,recent],counterevidence:[]}).length,0);
 });

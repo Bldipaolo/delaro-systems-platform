@@ -405,7 +405,10 @@ export async function evaluateWorkflow(workflowId: string, organizationId?: stri
 export async function evaluateWorkflowExecution(executionId: string) {
   const { data, error } = await createAdminClient().from("workflow_executions").select("organization_id,workflow_id").eq("id", executionId).maybeSingle();
   if (error || !data) throw new Error(`Workflow execution unavailable: ${error?.code ?? "not_found"}`);
-  return evaluateWorkflow(data.workflow_id, data.organization_id);
+  const result = await evaluateWorkflow(data.workflow_id, data.organization_id);
+  const { synthesizeOrganizationConstraints } = await import("@/lib/constraint-intelligence/service");
+  await synthesizeOrganizationConstraints(data.organization_id);
+  return result;
 }
 
 async function sourceHealthForObservation(sourceId: string | null) {
@@ -461,7 +464,10 @@ export async function evaluateMetric(metricId: string, organizationId?: string) 
 export async function evaluateMetricObservation(observationId: string) {
   const { data, error } = await createAdminClient().from("metric_observations").select("organization_id,metric_id").eq("id", observationId).maybeSingle();
   if (error || !data) throw new Error(`Metric observation unavailable: ${error?.code ?? "not_found"}`);
-  return evaluateMetric(data.metric_id, data.organization_id);
+  const result = await evaluateMetric(data.metric_id, data.organization_id);
+  const { synthesizeOrganizationConstraints } = await import("@/lib/constraint-intelligence/service");
+  await synthesizeOrganizationConstraints(data.organization_id);
+  return result;
 }
 
 export async function evaluateMeasurementSource(sourceId: string, organizationId?: string) {
@@ -501,6 +507,8 @@ export async function evaluateOrganizationIntelligence(organizationId: string) {
   for (const workflow of workflows ?? []) await evaluateWorkflow(workflow.id, organizationId);
   for (const metric of metrics ?? []) await evaluateMetric(metric.id, organizationId);
   for (const source of sources ?? []) await evaluateMeasurementSource(source.id, organizationId);
+  const { synthesizeOrganizationConstraints } = await import("@/lib/constraint-intelligence/service");
+  await synthesizeOrganizationConstraints(organizationId);
   return { workflows: workflows?.length ?? 0, metrics: metrics?.length ?? 0, sources: sources?.length ?? 0 };
 }
 
