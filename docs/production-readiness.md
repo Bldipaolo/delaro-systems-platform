@@ -1,8 +1,8 @@
 # Production readiness acceptance record
 
-Updated 27 November 2026.
+Updated 3 December 2026.
 
-**Status: The tested Stage 1–5A controls pass at the database and application layers. The platform is not yet unconditionally production-ready: live HubSpot acceptance, a real signal crossing production evidence thresholds, higher-frequency pull scheduling, leaked-password protection, dependency advisories, and the previously documented document-governance work remain open.**
+**Status: The tested Stage 1–5B controls pass at the database and application layers. The platform is not yet unconditionally production-ready: live HubSpot acceptance, a real signal crossing production evidence thresholds, higher-frequency pull scheduling, leaked-password protection, dependency advisories, and the previously documented document-governance work remain open.**
 
 This record covers the Stage 1 hardening performed after commit `4c0e44b04dacd1499d1a7ad63e2bece09c8f1895` and the focused Stage 2 implementation-management verification appended below.
 
@@ -254,3 +254,44 @@ Stage 5A release limitations and follow-up:
 2. Increase pull-source scheduling frequency if the pilot requires sub-daily source-health detection; the current Vercel plan runs the scheduled source job daily.
 3. Keep diagnosis, constraint/opportunity creation, client publication of business signals, and remediation human-reviewed in Stage 5B.
 4. Enable Supabase leaked-password protection and retain the existing Auth, dependency, live HubSpot, and document-governance blockers above.
+
+## Stage 5B constraint intelligence — 3 December 2026
+
+Stage 5B connects persistent Stage 5A evidence to the existing process-constraint and opportunity systems through an internal, human-reviewed hypothesis layer. It does not claim causality or automate opportunity creation.
+
+| Control or journey | Result | Actual verification | Evidence / limitation |
+| --- | --- | --- | --- |
+| Stage 5A persistence semantics | PASS | Unit tests for plateau, stable deterioration, recovery, alternating breach, direction, boundary, evaluation, immediate, and sustained-duration behavior. | Persistent breach counts observations outside the threshold, not monotonic worsening. |
+| Tenant-owned hypothesis model | PASS | Applied three Stage 5B migrations plus the Stage 5A persistence migration; ran dedicated live rollback SQL. | Hypotheses, links, evidence, events, and confirmed signal lineage are tenant-scoped with explicit grants and RLS. |
+| Internal/client separation | PASS | SQL switched among internal, client, foreign-tenant, and suspended JWT subjects. | Client, foreign, and suspended roles received zero hypothesis, evidence, link, and event rows and could not change review state. |
+| Explainable scoring | PASS | Node tests exercised independent evidence, counterevidence, unknowns, source trust, mapping quality, recurrence, and stable clustering. | Signal count alone cannot produce high confidence; economic context does not become a loss claim. |
+| Deterministic synthesis | PASS | Node tests grouped related overlapping signals and rejected insufficient, unmapped, untrusted, and non-overlapping inputs. | Analysis is bounded to Stage 5A outputs and mapped context rather than scanning raw history. |
+| Duplicate prevention | PASS | Node stable-key test plus live unique-cluster-key assertion. | Reevaluation reuses a hypothesis; duplicate active clusters are rejected. |
+| Evidence and audit integrity | PASS | Live SQL attempted evidence mutation and exercised rejected/reopened history. | Evidence is append-only, actor attribution is database-derived, and lifecycle events are preserved. |
+| Automated confirmation denial | PASS | Live SQL used the service role to attempt confirmed insert and status update. | Both were rejected; service writers can create or reevaluate candidates only. |
+| Human constraint confirmation | PASS | Live SQL moved Candidate → Investigating → Supported, rejected direct confirmation without a formal record, then called the atomic confirmation RPC. | Confirmed constraint retained analyst membership, remained client-private, and received two supporting signal links. |
+| Opportunity promotion | PASS | Live SQL called the atomic promotion RPC after confirmation and attempted incomplete and duplicate promotions. | Incomplete and duplicate requests failed. The created opportunity remained private, started in Investigate, retained provenance, and had `estimated_annual_value = NULL`. |
+| Existing constraint integration | PASS | Confirmation RPC supports an existing formal constraint and the workspace exposes explicit linking before confirmation. | Reopening a resolved formal constraint remains a separate analyst action. |
+| Stage 5A regression SQL | PASS | Re-executed `supabase/tests/stage5a_operational_intelligence.sql` against `qxebrulkxkdvovleoqao`. | Isolation, publication, immutability, deduplication, and lifecycle assertions passed; fixtures rolled back. |
+| Stage 5B SQL integration | PASS | Executed `supabase/tests/stage5b_constraint_intelligence.sql` against `qxebrulkxkdvovleoqao`. | Tenant isolation, review lifecycle, immutable evidence, confirmation, provenance, and conservative opportunity assertions passed; fixtures rolled back. |
+| Unit suite | PASS | `npm test` in the clean Stage 5B checkout. | 102 passed, 0 failed. |
+| TypeScript | PASS | `npm run typecheck` after generated Next.js types settled. | Exit code 0. |
+| Production build | PASS | `npm run build` with the existing public Supabase environment loaded without copying secrets. | Next.js 15.5.29 compiled and generated 41 routes including `/internal/intelligence/constraints`. |
+| Internal workspace UX | PASS | Local desktop and 390 × 844 browser review plus accessibility-tree inspection. | Evidence, counterevidence, unknowns, score explanation, filters, audit history, and decision boundaries rendered without horizontal overflow. |
+| Design audit | PASS | Ran the Impeccable detector once against the changed UI targets. | No findings; no suppression was added. |
+| Real production evidence | PASS | Read-only production counts after migrations. | Zero active/acknowledged signals and zero hypotheses. The truthful result is “Insufficient evidence for constraint analysis”; no live diagnosis is claimed. |
+
+Applied Stage 5B migrations:
+
+- `stage5a_persistence_modes`
+- `stage5b_constraint_hypotheses`
+- `stage5b_signal_synthesis`
+- `stage5b_human_confirmation`
+
+Stage 5B limitations and follow-up:
+
+1. Observe a real production signal cluster crossing the configured persistence, trust, mapping, and overlap thresholds before claiming a live diagnosis.
+2. Shared-system and cross-process clustering should wait for stronger relationship coverage; current synthesis intentionally favors one mapped process.
+3. Dedicated event-sequence visualization and formal-constraint reopening remain analyst-workflow follow-ups.
+4. Keep client publication separate, reviewed, and evidence-limited.
+5. Stage 5C may organize causal context and draft reviewed recommendations, but must not autonomously confirm causes, prescribe technology, remediate operations, or create financial claims.

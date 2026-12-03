@@ -12,6 +12,8 @@ export const demoConstraintHypotheses: ConstraintHypothesisView[] = [{
   status: "investigating",
   confidence: "moderate",
   confidenceScore: 68,
+  severity: "high",
+  persistencePeriods: 4,
   scoreComponents: {
     evidenceStrength: 17,
     processConcentration: 14,
@@ -52,6 +54,7 @@ export const demoConstraintHypotheses: ConstraintHypothesisView[] = [{
     confidence: "high",
     status: "active",
     lastObservedAt: evaluatedAt,
+    consecutivePeriods: 3,
   }, {
     id: "demo-intake-volume",
     role: "supporting",
@@ -63,6 +66,7 @@ export const demoConstraintHypotheses: ConstraintHypothesisView[] = [{
     confidence: "medium",
     status: "active",
     lastObservedAt: evaluatedAt,
+    consecutivePeriods: 4,
   }],
   counterSignals: [],
   evidence: [{

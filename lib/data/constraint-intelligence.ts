@@ -77,7 +77,7 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
   const linkRows = (linksResult.data ?? []) as Array<{ hypothesis_id: string; signal_id: string; evidence_role: HypothesisSignalView["role"]; rationale: string; relevance_score: unknown }>;
   const signalIds = [...new Set(linkRows.map((row) => row.signal_id))];
   const signalsResult = signalIds.length ? await client.from("operational_signals")
-    .select("id,title,business_summary,severity,confidence,status,last_observed_at")
+    .select("id,title,business_summary,severity,confidence,status,last_observed_at,consecutive_periods")
     .eq("organization_id", selectedOrganizationId).in("id", signalIds) : { data: [], error: null };
   if (signalsResult.error) throw new Error("Unable to load supporting operational signals.");
   const signals = new Map((signalsResult.data ?? []).map((row) => [row.id, row]));
@@ -90,7 +90,7 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
       if (!signal) return [];
       return [{ id: signal.id, role: link.evidence_role, rationale: link.rationale, relevanceScore: asNumber(link.relevance_score),
         title: signal.title, summary: signal.business_summary, severity: signal.severity, confidence: signal.confidence,
-        status: signal.status, lastObservedAt: signal.last_observed_at }];
+        status: signal.status, lastObservedAt: signal.last_observed_at, consecutivePeriods: signal.consecutive_periods }];
     });
     const evidence = ((evidenceResult.data ?? []) as Array<{ id: string; hypothesis_id: string; evidence_kind: HypothesisEvidenceView["kind"]; source_type: string; note: string; verification_state: HypothesisEvidenceView["verificationState"]; created_at: string }>)
       .filter((item) => item.hypothesis_id === row.id).map((item) => ({ id: item.id, kind: item.evidence_kind, sourceType: item.source_type, note: item.note, verificationState: item.verification_state, createdAt: item.created_at }));
@@ -99,7 +99,10 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
     return {
       id: row.id, organizationId: row.organization_id, organizationName: organizationNames.get(row.organization_id) ?? "Client organization",
       title: row.title, summary: row.summary, hypothesisType: row.hypothesis_type, status: row.status, confidence: row.confidence,
-      confidenceScore: asNumber(row.confidence_score), scoreComponents, operationalAreaId: row.operational_area_id,
+      confidenceScore: asNumber(row.confidence_score),
+      severity: linkedSignals.map((item) => item.severity).toSorted((a, b) => ["info","low","medium","high","critical"].indexOf(b) - ["info","low","medium","high","critical"].indexOf(a))[0] ?? "info",
+      persistencePeriods: Math.max(0, ...linkedSignals.map((item) => item.consecutivePeriods)),
+      scoreComponents, operationalAreaId: row.operational_area_id,
       operationalAreaName: row.operational_area_id ? areas.get(row.operational_area_id) ?? null : null,
       processId: row.process_id, processName: row.process_id ? processes.get(row.process_id) ?? null : null,
       stepId: row.step_id, stepName: row.step_id ? steps.get(row.step_id) ?? null : null,
@@ -115,6 +118,7 @@ export async function getConstraintIntelligenceWorkspace(filters: ConstraintInte
   });
   if (filters.economic === "present") hypotheses = hypotheses.filter((item) => item.economicContextPresent);
   if (filters.economic === "absent") hypotheses = hypotheses.filter((item) => !item.economicContextPresent);
+  if (filters.severity) hypotheses = hypotheses.filter((item) => item.severity === filters.severity);
 
   return {
     hypotheses,

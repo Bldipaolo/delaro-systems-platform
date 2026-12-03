@@ -5,6 +5,7 @@ export type ConstraintIntelligenceFilters = {
   organizationId?: string;
   areaId?: string;
   confidence?: HypothesisConfidence;
+  severity?: SignalSeverity;
   status?: HypothesisStatus;
   economic?: "present" | "absent";
 };
@@ -20,6 +21,7 @@ export type HypothesisSignalView = {
   confidence: "low" | "medium" | "high";
   status: string;
   lastObservedAt: string;
+  consecutivePeriods: number;
 };
 
 export type HypothesisEvidenceView = {
@@ -48,6 +50,8 @@ export type ConstraintHypothesisView = {
   status: HypothesisStatus;
   confidence: HypothesisConfidence;
   confidenceScore: number;
+  severity: SignalSeverity;
+  persistencePeriods: number;
   scoreComponents: Record<string, unknown>;
   operationalAreaId: string | null;
   operationalAreaName: string | null;
