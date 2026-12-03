@@ -14,6 +14,8 @@ import type {
   ImprovementDirection,
   NumericPoint,
   SignalOutcome,
+  PersistenceContext,
+  PersistenceMode,
   SignalSeverity,
   SignalStatus,
   SourceHealth,
@@ -45,6 +47,8 @@ type StoredRule = {
   minimum_current_samples: number;
   minimum_reference_samples: number;
   minimum_consecutive_periods: number;
+  persistence_mode: PersistenceMode;
+  minimum_persistence_minutes: number | null;
   deviation_threshold_pct: number | null;
   recovery_threshold_pct: number | null;
   importance: 1 | 2 | 3 | 4 | 5;
@@ -76,7 +80,7 @@ type EntityContext = {
   unit?: string | null;
 };
 
-const ruleSelect = "id,organization_id,name,signal_type,entity_type,metric_id,workflow_id,measurement_source_id,detection_method,current_window_minutes,reference_window_minutes,minimum_current_samples,minimum_reference_samples,minimum_consecutive_periods,deviation_threshold_pct,recovery_threshold_pct,importance,client_publication_mode,status";
+const ruleSelect = "id,organization_id,name,signal_type,entity_type,metric_id,workflow_id,measurement_source_id,detection_method,current_window_minutes,reference_window_minutes,minimum_current_samples,minimum_reference_samples,minimum_consecutive_periods,persistence_mode,minimum_persistence_minutes,deviation_threshold_pct,recovery_threshold_pct,importance,client_publication_mode,status";
 
 function toRule(rule: StoredRule): WindowRule {
   return {
@@ -85,6 +89,8 @@ function toRule(rule: StoredRule): WindowRule {
     minimumCurrentSamples: rule.minimum_current_samples,
     minimumReferenceSamples: rule.minimum_reference_samples,
     minimumConsecutivePeriods: rule.minimum_consecutive_periods,
+    persistenceMode: rule.persistence_mode,
+    minimumPersistenceMinutes: rule.minimum_persistence_minutes,
     deviationThresholdPct: rule.deviation_threshold_pct ?? 30,
     recoveryThresholdPct: rule.recovery_threshold_pct ?? 15,
     importance: rule.importance,
@@ -104,8 +110,24 @@ function safeEvidence(result: DetectionResult, recoveryPasses: number) {
     sourceHealth: result.evidence.sourceHealth ?? null,
     currentSamples: result.currentSampleSize,
     referenceSamples: result.referenceSampleSize,
+    persistenceCount: result.consecutivePeriods,
+    persistenceMode: result.evidence.persistenceMode ?? null,
+    thresholdBreached: result.evidence.thresholdBreached ?? null,
+    breachStartedAt: result.evidence.breachStartedAt ?? null,
     recoveryPasses,
   };
+}
+
+async function persistenceContextForRule(rule: StoredRule): Promise<PersistenceContext> {
+  if (rule.persistence_mode !== "consecutive_evaluations" && rule.persistence_mode !== "sustained_duration") return {};
+  const { data } = await createAdminClient().from("operational_signal_evaluations")
+    .select("details").eq("organization_id", rule.organization_id).eq("rule_id", rule.id)
+    .order("evaluated_at", { ascending: false }).limit(1).maybeSingle();
+  const details = data?.details as Record<string, unknown> | undefined;
+  return details?.thresholdBreached === true ? {
+    previousCount: numeric(details.persistenceCount) ?? 0,
+    breachStartedAt: typeof details.breachStartedAt === "string" ? details.breachStartedAt : null,
+  } : {};
 }
 
 function signalCopy(rule: StoredRule, context: EntityContext, result: DetectionResult) {
@@ -185,7 +207,7 @@ async function recordEvaluation(rule: StoredRule, result: DetectionResult, signa
     current_window_end: result.currentWindowEnd,
     reference_window_start: result.referenceWindowStart,
     reference_window_end: result.referenceWindowEnd,
-    details: { confidence: result.confidence, severity: result.severity, ...result.evidence },
+    details: { confidence: result.confidence, severity: result.severity, persistenceCount: result.consecutivePeriods, ...result.evidence },
   });
   if (error) throw new Error(`Unable to record intelligence evaluation: ${error.code ?? "unknown"}`);
 }
@@ -307,14 +329,16 @@ const workflowDefaults = (context: EntityContext): Array<Omit<StoredRule, "id" |
     name: `${context.name} failure-rate change`, signal_type: "workflow_failure_rate", entity_type: "workflow",
     metric_id: null, workflow_id: context.entityId, measurement_source_id: null, detection_method: "failure_rate",
     current_window_minutes: 1_440, reference_window_minutes: 43_200, minimum_current_samples: 5, minimum_reference_samples: 10,
-    minimum_consecutive_periods: 1, deviation_threshold_pct: 15, recovery_threshold_pct: 5, importance: 4,
+    minimum_consecutive_periods: 2, persistence_mode: "consecutive_evaluations", minimum_persistence_minutes: null,
+    deviation_threshold_pct: 15, recovery_threshold_pct: 5, importance: 4,
     client_publication_mode: "review_required",
   },
   {
     name: `${context.name} duration change`, signal_type: "workflow_duration", entity_type: "workflow",
     metric_id: null, workflow_id: context.entityId, measurement_source_id: null, detection_method: "duration_median",
     current_window_minutes: 1_440, reference_window_minutes: 43_200, minimum_current_samples: 5, minimum_reference_samples: 10,
-    minimum_consecutive_periods: 1, deviation_threshold_pct: 50, recovery_threshold_pct: 25, importance: 3,
+    minimum_consecutive_periods: 2, persistence_mode: "consecutive_evaluations", minimum_persistence_minutes: null,
+    deviation_threshold_pct: 50, recovery_threshold_pct: 25, importance: 3,
     client_publication_mode: "review_required",
   },
 ];
@@ -324,14 +348,16 @@ const metricDefaults = (context: EntityContext, hasTarget: boolean): Array<Omit<
     name: `${context.name} expected-range change`, signal_type: "metric_deterioration", entity_type: "metric",
     metric_id: context.entityId, workflow_id: null, measurement_source_id: null, detection_method: "rolling_median",
     current_window_minutes: 4_320, reference_window_minutes: 43_200, minimum_current_samples: 3, minimum_reference_samples: 7,
-    minimum_consecutive_periods: 2, deviation_threshold_pct: 30, recovery_threshold_pct: 15, importance: 3,
+    minimum_consecutive_periods: 2, persistence_mode: "consecutive_breaches", minimum_persistence_minutes: null,
+    deviation_threshold_pct: 30, recovery_threshold_pct: 15, importance: 3,
     client_publication_mode: "review_required",
   },
   ...(hasTarget ? [{
     name: `${context.name} target check`, signal_type: "metric_target_breach" as const, entity_type: "metric" as const,
     metric_id: context.entityId, workflow_id: null, measurement_source_id: null, detection_method: "threshold_breach",
     current_window_minutes: 1_440, reference_window_minutes: 43_200, minimum_current_samples: 1, minimum_reference_samples: 1,
-    minimum_consecutive_periods: 1, deviation_threshold_pct: null, recovery_threshold_pct: null, importance: 3 as const,
+    minimum_consecutive_periods: 1, persistence_mode: "immediate" as const, minimum_persistence_minutes: null,
+    deviation_threshold_pct: null, recovery_threshold_pct: null, importance: 3 as const,
     client_publication_mode: "review_required" as const,
   }] : []),
 ];
@@ -340,7 +366,8 @@ const sourceDefaults = (context: EntityContext, canAutoPublish: boolean): Array<
   name: `${context.name} source health`, signal_type: "source_degraded", entity_type: "measurement_source",
   metric_id: null, workflow_id: null, measurement_source_id: context.entityId, detection_method: "source_health",
   current_window_minutes: 60, reference_window_minutes: 1_440, minimum_current_samples: 1, minimum_reference_samples: 1,
-  minimum_consecutive_periods: 1, deviation_threshold_pct: null, recovery_threshold_pct: null, importance: 4,
+  minimum_consecutive_periods: 1, persistence_mode: "immediate", minimum_persistence_minutes: null,
+  deviation_threshold_pct: null, recovery_threshold_pct: null, importance: 4,
   client_publication_mode: canAutoPublish ? "auto_publish" : "review_required",
 }];
 
@@ -366,9 +393,10 @@ export async function evaluateWorkflow(workflowId: string, organizationId?: stri
   }));
   const results = [];
   for (const rule of rules) {
+    const persistence = await persistenceContextForRule(rule);
     const result = rule.signal_type === "workflow_duration"
-      ? evaluateWorkflowDuration({ executions: points, rule: toRule(rule) })
-      : evaluateWorkflowFailureRate({ executions: points, rule: toRule(rule) });
+      ? evaluateWorkflowDuration({ executions: points, rule: toRule(rule), persistence })
+      : evaluateWorkflowFailureRate({ executions: points, rule: toRule(rule), persistence });
     results.push(await persistResult(rule, context, result));
   }
   return results;
@@ -421,9 +449,10 @@ export async function evaluateMetric(metricId: string, organizationId?: string) 
   });
   const results = [];
   for (const rule of rules) {
+    const persistence = await persistenceContextForRule(rule);
     const result = rule.signal_type === "metric_target_breach" && target
       ? evaluateTargetBreach({ points, target: Number(target.value), direction: metric.improvement_direction as ImprovementDirection, sourceHealth })
-      : evaluateMetricDeviation({ points, rule: toRule(rule), direction: metric.improvement_direction as ImprovementDirection, sourceHealth });
+      : evaluateMetricDeviation({ points, rule: toRule(rule), direction: metric.improvement_direction as ImprovementDirection, sourceHealth, persistence });
     results.push(await persistResult(rule, context, result));
   }
   return results;

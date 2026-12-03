@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { interquartileRange, median, medianAbsoluteDeviation, percentageChange } from "./statistics.ts";
 import type {
-  DetectionResult, ImprovementDirection, NumericPoint, SeverityContext, SignalOutcome,
+  DetectionResult, ImprovementDirection, NumericPoint, PersistenceContext, PersistenceMode, SeverityContext, SignalOutcome,
   SignalSeverity, SignalStatus, SignalTransition, SourceHealth, WindowRule, WorkflowExecutionPoint,
 } from "./types.ts";
 
@@ -42,18 +42,40 @@ function worseningDelta(current: number, reference: number, direction: Improveme
   return Math.abs(current - reference);
 }
 
-function consecutiveDeterioration(points: NumericPoint[], direction: ImprovementDirection) {
-  if (points.length < 2) return 0;
-  const sorted = points.toSorted((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
-  let count = 1;
-  for (let index = sorted.length - 1; index > 0; index -= 1) {
-    const current = sorted[index].value;
-    const previous = sorted[index - 1].value;
-    const worsened = direction === "decrease" ? current > previous : direction === "increase" ? current < previous : false;
-    if (!worsened) break;
-    count += 1;
-  }
+function countTrailingBreaches(breaches: boolean[]) {
+  let count = 0;
+  for (let index = breaches.length - 1; index >= 0 && breaches[index]; index -= 1) count += 1;
   return count;
+}
+
+function resolvePersistence(input: {
+  mode: PersistenceMode;
+  thresholdBreached: boolean;
+  minimumConsecutivePeriods: number;
+  pointBreaches?: boolean[];
+  context?: PersistenceContext;
+  minimumPersistenceMinutes?: number | null;
+  now: number;
+}) {
+  if (!input.thresholdBreached) return { count: 0, met: false, breachStartedAt: null, durationMinutes: 0 };
+  if (input.mode === "immediate") return { count: 1, met: true, breachStartedAt: iso(input.now), durationMinutes: 0 };
+  if (input.mode === "consecutive_breaches") {
+    const count = countTrailingBreaches(input.pointBreaches ?? []);
+    return { count, met: count >= input.minimumConsecutivePeriods, breachStartedAt: null, durationMinutes: 0 };
+  }
+  if (input.mode === "consecutive_evaluations") {
+    const count = Math.max(0, input.context?.previousCount ?? 0) + 1;
+    return { count, met: count >= input.minimumConsecutivePeriods, breachStartedAt: null, durationMinutes: 0 };
+  }
+  const parsedStart = Date.parse(input.context?.breachStartedAt ?? "");
+  const startedAt = Number.isFinite(parsedStart) && parsedStart <= input.now ? parsedStart : input.now;
+  const durationMinutes = Math.max(0, Math.floor((input.now - startedAt) / 60_000));
+  return {
+    count: Math.max(1, input.context?.previousCount ?? 0),
+    met: durationMinutes >= (input.minimumPersistenceMinutes ?? 0),
+    breachStartedAt: iso(startedAt),
+    durationMinutes,
+  };
 }
 
 export function severityFromEvidence(context: SeverityContext): SignalSeverity {
@@ -74,6 +96,7 @@ export function evaluateMetricDeviation(input: {
   rule: WindowRule;
   direction: ImprovementDirection;
   sourceHealth?: SourceHealth | null;
+  persistence?: PersistenceContext;
   now?: Date;
 }): DetectionResult {
   const now = (input.now ?? new Date()).getTime();
@@ -96,24 +119,32 @@ export function evaluateMetricDeviation(input: {
   const rawPct = percentageChange(currentValue, referenceValue);
   const deterioration = worseningDelta(currentValue, referenceValue, input.direction);
   const deteriorationPct = referenceValue === 0 ? null : (deterioration / Math.abs(referenceValue)) * 100;
-  const consecutive = consecutiveDeterioration(current, input.direction);
   const thresholdMet = deterioration > 0 && deteriorationPct !== null && deteriorationPct >= input.rule.deviationThresholdPct;
-  const persistenceMet = consecutive >= input.rule.minimumConsecutivePeriods;
-  const outcome: SignalOutcome = thresholdMet && persistenceMet ? "triggered" : "normal";
+  const pointBreaches = current.toSorted((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt)).map((point) => {
+    const pointDeterioration = worseningDelta(point.value, referenceValue, input.direction);
+    const pointPct = referenceValue === 0 ? null : (pointDeterioration / Math.abs(referenceValue)) * 100;
+    return pointDeterioration > 0 && pointPct !== null && pointPct >= input.rule.deviationThresholdPct;
+  });
+  const persistence = resolvePersistence({ mode: input.rule.persistenceMode, thresholdBreached: thresholdMet,
+    minimumConsecutivePeriods: input.rule.minimumConsecutivePeriods, pointBreaches, context: input.persistence,
+    minimumPersistenceMinutes: input.rule.minimumPersistenceMinutes, now });
+  const outcome: SignalOutcome = thresholdMet && persistence.met ? "triggered" : "normal";
   const deviationForSeverity = Math.max(0, deteriorationPct ?? 0);
   return {
     outcome,
-    reasonCode: outcome === "triggered" ? "material_deterioration" : "within_expected_range",
+    reasonCode: outcome === "triggered" ? "material_deterioration" : thresholdMet ? "persistence_pending" : "within_expected_range",
     currentValue, referenceValue, absoluteDeviation: currentValue - referenceValue,
     percentageDeviation: rawPct, currentSampleSize: current.length, referenceSampleSize: reference.length,
-    consecutivePeriods: consecutive, currentWindowStart: iso(currentStart), currentWindowEnd: iso(now),
+    consecutivePeriods: persistence.count, currentWindowStart: iso(currentStart), currentWindowEnd: iso(now),
     referenceWindowStart: iso(referenceStart), referenceWindowEnd: iso(currentStart),
     severity: outcome === "triggered" ? severityFromEvidence({ deviationPct: deviationForSeverity,
-      thresholdPct: input.rule.deviationThresholdPct, consecutivePeriods: consecutive, importance: input.rule.importance }) : null,
+      thresholdPct: input.rule.deviationThresholdPct, consecutivePeriods: persistence.count, importance: input.rule.importance }) : null,
     confidence: confidence(current.length, reference.length, input.rule),
     evidence: {
       statistic: "median", referenceMad: medianAbsoluteDeviation(reference.map((point) => point.value)),
       referenceIqr: interquartileRange(reference.map((point) => point.value)), direction: input.direction,
+      persistenceMode: input.rule.persistenceMode, persistenceMet: persistence.met, thresholdBreached: thresholdMet,
+      breachStartedAt: persistence.breachStartedAt, persistenceDurationMinutes: persistence.durationMinutes,
     },
   };
 }
@@ -163,7 +194,7 @@ function splitWorkflowWindows(points: WorkflowExecutionPoint[], rule: WindowRule
     reference: bounded.filter((point) => point.time < currentStart), currentStart, referenceStart };
 }
 
-export function evaluateWorkflowFailureRate(input: { executions: WorkflowExecutionPoint[]; rule: WindowRule; now?: Date }): DetectionResult {
+export function evaluateWorkflowFailureRate(input: { executions: WorkflowExecutionPoint[]; rule: WindowRule; persistence?: PersistenceContext; now?: Date }): DetectionResult {
   const now = (input.now ?? new Date()).getTime();
   const { current, reference, currentStart, referenceStart } = splitWorkflowWindows(input.executions, input.rule, now);
   const currentTerminal = current.filter((item) => item.status === "successful" || item.status === "failed");
@@ -176,25 +207,30 @@ export function evaluateWorkflowFailureRate(input: { executions: WorkflowExecuti
   const currentRate = currentTerminal.filter((item) => item.status === "failed").length / currentTerminal.length;
   const referenceRate = referenceTerminal.filter((item) => item.status === "failed").length / referenceTerminal.length;
   const pointIncrease = (currentRate - referenceRate) * 100;
-  const triggered = pointIncrease >= input.rule.deviationThresholdPct;
-  const consecutiveFailures = currentTerminal.toSorted((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt))
-    .findIndex((item) => item.status !== "failed");
-  const consecutive = consecutiveFailures === -1 ? currentTerminal.length : consecutiveFailures;
+  const thresholdMet = pointIncrease >= input.rule.deviationThresholdPct;
+  const pointBreaches = currentTerminal.toSorted((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt))
+    .map((item) => item.status === "failed");
+  const persistence = resolvePersistence({ mode: input.rule.persistenceMode, thresholdBreached: thresholdMet,
+    minimumConsecutivePeriods: input.rule.minimumConsecutivePeriods, pointBreaches, context: input.persistence,
+    minimumPersistenceMinutes: input.rule.minimumPersistenceMinutes, now });
+  const triggered = thresholdMet && persistence.met;
   return {
-    outcome: triggered ? "triggered" : "normal", reasonCode: triggered ? "failure_rate_increase" : "failure_rate_normal",
+    outcome: triggered ? "triggered" : "normal", reasonCode: triggered ? "failure_rate_increase" : thresholdMet ? "persistence_pending" : "failure_rate_normal",
     currentValue: currentRate * 100, referenceValue: referenceRate * 100, absoluteDeviation: pointIncrease,
     percentageDeviation: percentageChange(currentRate, referenceRate), currentSampleSize: currentTerminal.length,
-    referenceSampleSize: referenceTerminal.length, consecutivePeriods: consecutive,
+    referenceSampleSize: referenceTerminal.length, consecutivePeriods: persistence.count,
     currentWindowStart: iso(currentStart), currentWindowEnd: iso(now), referenceWindowStart: iso(referenceStart), referenceWindowEnd: iso(currentStart),
     severity: triggered ? severityFromEvidence({ deviationPct: pointIncrease, thresholdPct: input.rule.deviationThresholdPct,
-      consecutivePeriods: Math.max(1, consecutive), importance: input.rule.importance }) : null,
+      consecutivePeriods: Math.max(1, persistence.count), importance: input.rule.importance }) : null,
     confidence: confidence(currentTerminal.length, referenceTerminal.length, input.rule),
     evidence: { statistic: "failure_rate", currentFailures: currentTerminal.filter((item) => item.status === "failed").length,
-      referenceFailures: referenceTerminal.filter((item) => item.status === "failed").length },
+      referenceFailures: referenceTerminal.filter((item) => item.status === "failed").length,
+      persistenceMode: input.rule.persistenceMode, persistenceMet: persistence.met, thresholdBreached: thresholdMet,
+      breachStartedAt: persistence.breachStartedAt, persistenceDurationMinutes: persistence.durationMinutes },
   };
 }
 
-export function evaluateWorkflowDuration(input: { executions: WorkflowExecutionPoint[]; rule: WindowRule; now?: Date }): DetectionResult {
+export function evaluateWorkflowDuration(input: { executions: WorkflowExecutionPoint[]; rule: WindowRule; persistence?: PersistenceContext; now?: Date }): DetectionResult {
   const now = (input.now ?? new Date()).getTime();
   const { current, reference, currentStart, referenceStart } = splitWorkflowWindows(input.executions, input.rule, now);
   const currentDurations = current.flatMap((item) => item.status === "successful" && item.durationMs !== null && item.durationMs !== undefined ? [item.durationMs] : []);
@@ -207,16 +243,26 @@ export function evaluateWorkflowDuration(input: { executions: WorkflowExecutionP
   const currentValue = median(currentDurations) ?? 0;
   const referenceValue = median(referenceDurations) ?? 0;
   const pct = percentageChange(currentValue, referenceValue);
-  const triggered = pct !== null && pct >= input.rule.deviationThresholdPct;
+  const thresholdMet = pct !== null && pct >= input.rule.deviationThresholdPct;
+  const pointBreaches = current.toSorted((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt))
+    .flatMap((item) => item.status === "successful" && item.durationMs !== null && item.durationMs !== undefined
+      ? [((item.durationMs - referenceValue) / Math.max(Math.abs(referenceValue), Number.EPSILON)) * 100 >= input.rule.deviationThresholdPct]
+      : []);
+  const persistence = resolvePersistence({ mode: input.rule.persistenceMode, thresholdBreached: thresholdMet,
+    minimumConsecutivePeriods: input.rule.minimumConsecutivePeriods, pointBreaches, context: input.persistence,
+    minimumPersistenceMinutes: input.rule.minimumPersistenceMinutes, now });
+  const triggered = thresholdMet && persistence.met;
   return {
-    outcome: triggered ? "triggered" : "normal", reasonCode: triggered ? "runtime_increase" : "runtime_normal",
+    outcome: triggered ? "triggered" : "normal", reasonCode: triggered ? "runtime_increase" : thresholdMet ? "persistence_pending" : "runtime_normal",
     currentValue, referenceValue, absoluteDeviation: currentValue-referenceValue, percentageDeviation: pct,
-    currentSampleSize: currentDurations.length, referenceSampleSize: referenceDurations.length, consecutivePeriods: 1,
+    currentSampleSize: currentDurations.length, referenceSampleSize: referenceDurations.length, consecutivePeriods: persistence.count,
     currentWindowStart: iso(currentStart), currentWindowEnd: iso(now), referenceWindowStart: iso(referenceStart), referenceWindowEnd: iso(currentStart),
     severity: triggered ? severityFromEvidence({ deviationPct: pct ?? 0, thresholdPct: input.rule.deviationThresholdPct,
-      consecutivePeriods: 1, importance: input.rule.importance }) : null,
+      consecutivePeriods: Math.max(1, persistence.count), importance: input.rule.importance }) : null,
     confidence: confidence(currentDurations.length, referenceDurations.length, input.rule),
-    evidence: { statistic: "median", referenceMad: medianAbsoluteDeviation(referenceDurations), referenceIqr: interquartileRange(referenceDurations) },
+    evidence: { statistic: "median", referenceMad: medianAbsoluteDeviation(referenceDurations), referenceIqr: interquartileRange(referenceDurations),
+      persistenceMode: input.rule.persistenceMode, persistenceMet: persistence.met, thresholdBreached: thresholdMet,
+      breachStartedAt: persistence.breachStartedAt, persistenceDurationMinutes: persistence.durationMinutes },
   };
 }
 

@@ -45,6 +45,17 @@ do $$ begin
     raise exception 'Interpretive rule accepted automatic publication';
   exception when check_violation then null;
   end;
+  if exists(
+    select 1 from public.operational_signal_rules
+    where persistence_mode<>'immediate' or minimum_persistence_minutes is not null
+  ) then raise exception 'Source-health rule did not receive immediate persistence semantics'; end if;
+  begin
+    update public.operational_signal_rules
+      set persistence_mode='sustained_duration',minimum_persistence_minutes=null
+      where id='e5040000-0000-4000-8000-000000000001';
+    raise exception 'Invalid sustained-duration configuration was accepted';
+  exception when check_violation then null;
+  end;
 end $$;
 reset role;
 

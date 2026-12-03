@@ -3,6 +3,12 @@ export type SignalStatus = "active" | "monitoring" | "acknowledged" | "resolved"
 export type SignalOutcome = "triggered" | "normal" | "suppressed" | "insufficient_data";
 export type ImprovementDirection = "increase" | "decrease" | "target";
 export type SourceHealth = "healthy" | "configured" | "stale" | "degraded" | "failed" | "authentication_required" | "disabled" | "draft";
+export type PersistenceMode = "immediate" | "consecutive_breaches" | "consecutive_evaluations" | "sustained_duration";
+
+export interface PersistenceContext {
+  previousCount?: number;
+  breachStartedAt?: string | null;
+}
 
 export interface NumericPoint {
   value: number;
@@ -25,6 +31,8 @@ export interface WindowRule {
   minimumCurrentSamples: number;
   minimumReferenceSamples: number;
   minimumConsecutivePeriods: number;
+  persistenceMode: PersistenceMode;
+  minimumPersistenceMinutes?: number | null;
   deviationThresholdPct: number;
   recoveryThresholdPct: number;
   importance: 1 | 2 | 3 | 4 | 5;
