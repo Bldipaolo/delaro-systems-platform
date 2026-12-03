@@ -1,5 +1,6 @@
 import { InternalPage } from "@/components/internal/methodology";
 import { SignalWorkspace } from "@/components/intelligence/signal-workspace";
+import { IntelligenceSubnav } from "@/components/intelligence/intelligence-subnav";
 import { getInternalOperationalSignals } from "@/lib/data/operational-intelligence";
 import type { SignalFilters } from "@/lib/operational-intelligence/view-types";
 
@@ -16,6 +17,7 @@ export default async function InternalIntelligencePage({ searchParams }: { searc
   };
   const workspace = await getInternalOperationalSignals(filters);
   return <InternalPage stage="Diagnose / operational intelligence" title="Intelligence" description="Review evidence-backed changes in operating performance before deciding whether they represent a constraint or an improvement opportunity." demo={workspace.signals.some((signal) => signal.demo)}>
+    <IntelligenceSubnav current="signals"/>
     <SignalWorkspace workspace={workspace} filters={filters} selectedId={first(params.id)}/>
   </InternalPage>;
 }
