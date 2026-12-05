@@ -319,6 +319,7 @@ Stage 5C organizes investigation evidence, candidate causal mechanisms, technolo
 | Production build | PASS | `npm run build` with the existing public Supabase environment loaded without copying secrets. | Next.js 15.5.29 compiled and generated 43 routes, including Investigations and Recommendations. |
 | Internal workspace UX | PASS | Local desktop and 390 × 844 browser review of the full synthetic investigation and recommendation queue. | No page-level overflow; the comparison table remained inside its accessible horizontal region; no console errors were recorded. |
 | Design audit | PASS | Ran the Impeccable detector once against the changed Stage 5C UI targets. | No findings and no suppression added. |
+| Supabase advisors | PASS | Ran security, health, and performance advisors after the Stage 5C migrations. | No new Stage 5C security or health finding. A focused migration covers every new foreign-key path reported as unindexed; empty production tables now report expected unused-index notices. Pre-existing Auth and client-safe RPC warnings remain documented. |
 | Real production investigation | NOT TESTED | Read-only production count query after migration. | Production has zero confirmed constraints, zero investigations, zero causal mechanisms, and zero recommendations. The truthful result is “No production investigation is eligible yet.” |
 
 Applied Stage 5C migrations:
@@ -329,6 +330,7 @@ Applied Stage 5C migrations:
 - `stage5c_intervention_options`
 - `stage5c_reviewed_recommendations`
 - `stage5c_human_review_guards`
+- `stage5c_foreign_key_indexes`
 
 Stage 5C release limitations and follow-up:
 

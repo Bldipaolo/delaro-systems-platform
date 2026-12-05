@@ -67,6 +67,7 @@ The investigation workspace presents the confirmed constraint, evidence ledger, 
 - Cross-tenant, client-role, and suspended-member access: denied.
 - Impeccable detector: no findings and no suppressions.
 - Desktop and 390 × 844 browser review: no page-level overflow; the option table remained inside its accessible horizontal region; no console errors were recorded.
+- Post-migration Supabase security and health advisors: no new Stage 5C finding. A focused index migration covers every new foreign-key join path reported by the performance advisor; the empty production tables now report expected unused-index informational notices instead.
 - Production read-only check: zero confirmed constraints, zero investigations, zero causal mechanisms, and zero recommendations.
 
 The production result is therefore **No production investigation is eligible yet**. No live causal conclusion, intervention recommendation, or value claim is presented.
