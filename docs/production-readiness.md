@@ -295,3 +295,44 @@ Stage 5B limitations and follow-up:
 3. Dedicated event-sequence visualization and formal-constraint reopening remain analyst-workflow follow-ups.
 4. Keep client publication separate, reviewed, and evidence-limited.
 5. Stage 5C may organize causal context and draft reviewed recommendations, but must not autonomously confirm causes, prescribe technology, remediate operations, or create financial claims.
+
+## Stage 5C investigation assistance — 4 December 2026
+
+Stage 5C organizes investigation evidence, candidate causal mechanisms, technology-neutral intervention options, and human-reviewed recommendations. It does not autonomously diagnose, approve, remediate, publish client findings, or create financial claims.
+
+| Control or journey | Result | Actual verification | Evidence / limitation |
+| --- | --- | --- | --- |
+| Stable Stage 5B cluster identity | PASS | Unit tests varied signal order, process step, system, and semantic signal family; repeated reevaluation reused the same identity after evidence temporarily disappeared. | Identity is tenant-, process-, context-, and signal-family-aware. Legacy rows can be adopted once into version 2. |
+| Investigation opening and retry safety | PASS | Live rollback SQL opened an investigation from a confirmed constraint and retried the operation. | PostgreSQL derived organization, process, step, system, and actor context; the retry returned the existing investigation. |
+| Structured evidence and audit history | PASS | Live SQL created questions, evidence requests, observations, counterevidence, unknowns, and inferences, then attempted mutation. | Evidence and events are append-only. Facts, inferences, and human conclusions use distinct record types. |
+| Causal-context boundary | PASS | Unit and SQL tests exercised supported, contradictory, contextual, and unresolved evidence. | Records remain candidate mechanisms; neither code nor schema declares a confirmed root cause. |
+| Technology-neutral option comparison | PASS | Synthetic unit coverage and live SQL compared policy, staffing, deterministic automation, AI assistance, system change, and no intervention. | Tradeoffs are explicit and the comparison rule is inspectable; no opaque ranking or technology default is used. |
+| Recommendation eligibility | PASS | Unit tests withheld recommendations for conflicting evidence and missing measurement plans; live SQL rejected advancement before required evidence and planning existed. | The selected option must be viable and reviewed, rationale and expected outcome are required, and the simplest reliable intervention must be explained. |
+| Human-only recommendation approval | PASS | Live SQL attempted approval with service role and then with an active internal reviewer. | Service-role mutation was rejected by explicit PostgreSQL guards; the human reviewer completed the permitted transition. |
+| Tenant and role isolation | PASS | Live SQL switched among internal, client, foreign-tenant, and suspended JWT subjects. | Client, foreign, suspended, and automation identities could not read or mutate Stage 5C review records. |
+| Existing lifecycle integration | PASS | Schema and live SQL linked recommendations to existing decisions, initiatives, and implementations. | Stage 5C does not duplicate the platform's approval or implementation systems. |
+| Stage 5A regression SQL | PASS | Re-executed `supabase/tests/stage5a_operational_intelligence.sql` against `qxebrulkxkdvovleoqao`. | Existing signal isolation and lifecycle assertions passed; fixtures rolled back. |
+| Stage 5B regression SQL | PASS | Re-executed `supabase/tests/stage5b_constraint_intelligence.sql` against `qxebrulkxkdvovleoqao`. | Existing hypothesis, confirmation, and promotion assertions passed; fixtures rolled back. |
+| Stage 5C SQL integration | PASS | Executed `supabase/tests/stage5c_investigation_recommendations.sql` against `qxebrulkxkdvovleoqao`. | Investigation, evidence, causal context, option comparison, human approval, audit, and isolation assertions passed; fixtures rolled back. |
+| Unit suite | PASS | `npm test` in the clean Stage 5C checkout. | 111 passed, 0 failed. |
+| TypeScript | PASS | `npm run typecheck` in the clean Stage 5C checkout. | Exit code 0. |
+| Production build | PASS | `npm run build` with the existing public Supabase environment loaded without copying secrets. | Next.js 15.5.29 compiled and generated 43 routes, including Investigations and Recommendations. |
+| Internal workspace UX | PASS | Local desktop and 390 × 844 browser review of the full synthetic investigation and recommendation queue. | No page-level overflow; the comparison table remained inside its accessible horizontal region; no console errors were recorded. |
+| Design audit | PASS | Ran the Impeccable detector once against the changed Stage 5C UI targets. | No findings and no suppression added. |
+| Real production investigation | NOT TESTED | Read-only production count query after migration. | Production has zero confirmed constraints, zero investigations, zero causal mechanisms, and zero recommendations. The truthful result is “No production investigation is eligible yet.” |
+
+Applied Stage 5C migrations:
+
+- `stage5c_cluster_identity`
+- `stage5c_investigations`
+- `stage5c_causal_context`
+- `stage5c_intervention_options`
+- `stage5c_reviewed_recommendations`
+- `stage5c_human_review_guards`
+
+Stage 5C release limitations and follow-up:
+
+1. Observe and human-confirm a real Stage 5B constraint before executing a production investigation and recommendation journey.
+2. Keep client publication separate and evidence-limited; Stage 5C records remain internal-only.
+3. Optional AI assistance remains intentionally unimplemented until a grounded, bounded, reviewable provider path is approved.
+4. Enable Supabase leaked-password protection and retain the existing Auth, dependency, live HubSpot, and document-governance blockers above.
