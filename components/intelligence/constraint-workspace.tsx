@@ -112,7 +112,7 @@ function HypothesisInspector({ hypothesis, workspace }: { hypothesis: Constraint
     </section>}
     <ReviewActions hypothesis={hypothesis} workspace={workspace}/>
     <HumanDecisionGates hypothesis={hypothesis} workspace={workspace}/>
-    <section className="hypothesis-links"><h3>Downstream records</h3><dl><div><dt>Formal constraint</dt><dd>{hypothesis.linkedConstraintName ?? "Not confirmed"}</dd></div><div><dt>Opportunity</dt><dd>{hypothesis.opportunityName ?? "Not created"}</dd></div></dl></section>
+    <section className="hypothesis-links"><h3>Downstream records</h3><dl><div><dt>Formal constraint</dt><dd>{hypothesis.linkedConstraintName ?? "Not confirmed"}{hypothesis.status === "confirmed" && hypothesis.linkedConstraintId ? <><br/><Link href={`/internal/intelligence/investigations?organization=${hypothesis.organizationId}`}>Open investigation workspace</Link></> : null}</dd></div><div><dt>Opportunity</dt><dd>{hypothesis.opportunityName ?? "Not created"}</dd></div></dl></section>
     <section className="signal-history"><h3>Audit history</h3>{hypothesis.events.length ? <ol>{hypothesis.events.map((event) => <li key={event.id}><time dateTime={event.occurredAt}>{signalDate(event.occurredAt)}</time><span>{event.summary}</span></li>)}</ol> : <p>No lifecycle events recorded.</p>}</section>
   </article>;
 }
