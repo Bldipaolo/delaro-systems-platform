@@ -14,19 +14,36 @@ export function causalConfidence(input:{supporting:number;counterevidence:number
   return score>=5?"high":score>=2?"moderate":"low";
 }
 
-const burdenDimensions=new Set(["implementation_difficulty","organizational_complexity","risk","cost","time_to_value"]);
+export const requiredTradeoffDimensions=["implementation_difficulty","organizational_complexity","risk","time_to_value","maintainability"] as const;
+const burdenDimensions=new Set<string>(requiredTradeoffDimensions);
 const ratingValue:Record<TradeoffRating,number>={unknown:99,low:1,medium:2,high:3};
 
-export function compareSimplestReliableOptions(options:Array<{id:string;status:string;expectedImpact:TradeoffRating;evaluations:Array<{dimension:string;rating:TradeoffRating}>}>){
-  return options.filter((option)=>option.status==="viable"&&option.expectedImpact!=="unknown")
-    .map((option)=>({optionId:option.id,impact:ratingValue[option.expectedImpact],burden:option.evaluations
-      .filter((item)=>burdenDimensions.has(item.dimension)).reduce((sum,item)=>sum+ratingValue[item.rating],0)}))
-    .toSorted((a,b)=>b.impact-a.impact||a.burden-b.burden||a.optionId.localeCompare(b.optionId));
+export function tradeoffCompleteness(option:{expectedImpact:TradeoffRating;evaluations:Array<{dimension:string;rating:TradeoffRating}>}){
+  const ratings=new Map(option.evaluations.map((item)=>[item.dimension,item.rating]));
+  const missingDimensions:string[]=[];
+  if(option.expectedImpact==="unknown") missingDimensions.push("expected_operational_impact");
+  for(const dimension of requiredTradeoffDimensions){
+    if(!ratings.has(dimension)||ratings.get(dimension)==="unknown") missingDimensions.push(dimension);
+  }
+  return {complete:missingDimensions.length===0,missingDimensions};
 }
 
-export function recommendationEligibility(input:{optionStatus:string;optionCategory:string;hasRationale:boolean;hasExpectedOutcome:boolean;hasSimplestReliableBasis:boolean;measurementPlanCount:number}){
+export function compareSimplestReliableOptions(options:Array<{id:string;status:string;expectedImpact:TradeoffRating;evaluations:Array<{dimension:string;rating:TradeoffRating}>}>){
+  return options.filter((option)=>option.status==="viable")
+    .map((option)=>{
+      const completeness=tradeoffCompleteness(option);
+      return {optionId:option.id,impact:option.expectedImpact==="unknown"?null:ratingValue[option.expectedImpact],burden:completeness.complete?option.evaluations
+        .filter((item)=>burdenDimensions.has(item.dimension)).reduce((sum,item)=>sum+ratingValue[item.rating],0):null,
+        comparisonStatus:completeness.complete?"complete" as const:"incomplete" as const,missingDimensions:completeness.missingDimensions};
+    })
+    .toSorted((a,b)=>Number(b.comparisonStatus==="complete")-Number(a.comparisonStatus==="complete")
+      ||(b.impact??-1)-(a.impact??-1)||((a.burden??Number.POSITIVE_INFINITY)-(b.burden??Number.POSITIVE_INFINITY))||a.optionId.localeCompare(b.optionId));
+}
+
+export function recommendationEligibility(input:{optionStatus:string;optionCategory:string;comparisonComplete:boolean;hasRationale:boolean;hasExpectedOutcome:boolean;hasSimplestReliableBasis:boolean;measurementPlanCount:number}){
   const missing:string[]=[];
   if(input.optionStatus!=="viable") missing.push("reviewed viable intervention");
+  if(!input.comparisonComplete) missing.push("complete tradeoff review");
   if(!input.hasRationale) missing.push("recommendation rationale");
   if(!input.hasExpectedOutcome) missing.push("expected operational outcome");
   if(!input.hasSimplestReliableBasis) missing.push("simplest reliable basis");

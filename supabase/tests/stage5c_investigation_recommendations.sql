@@ -99,6 +99,20 @@ insert into public.investigation_recommendations(id,organization_id,investigatio
 values('f70e0000-0000-4000-8000-000000000001','f7010000-0000-4000-8000-000000000001',(select id from public.constraint_investigations where organization_id='f7010000-0000-4000-8000-000000000001'),'f70d0000-0000-4000-8000-000000000003','Synthetic evidence supports deterministic handling of low-risk cases.','Rules are simpler, more auditable, and better supported than AI assistance.','Reduce median review time without increasing error or escalation rates.','Economic comparison unavailable.');
 update public.investigation_recommendations set status='under_review' where id='f70e0000-0000-4000-8000-000000000001';
 do $$ begin
+  begin update public.investigation_recommendations set status='recommended' where id='f70e0000-0000-4000-8000-000000000001'; raise exception 'Incomplete tradeoff review became recommended';
+  exception when check_violation then null; end;
+end $$;
+insert into public.intervention_option_evaluations(organization_id,option_id,dimension,rating,rationale) values
+  ('f7010000-0000-4000-8000-000000000001','f70d0000-0000-4000-8000-000000000003','organizational_complexity','medium','Requires updated exception ownership.'),
+  ('f7010000-0000-4000-8000-000000000001','f70d0000-0000-4000-8000-000000000003','time_to_value','medium','A bounded pilot fits one measurement window.'),
+  ('f7010000-0000-4000-8000-000000000001','f70d0000-0000-4000-8000-000000000003','maintainability','unknown','Maintainability has not been reviewed.');
+do $$ begin
+  begin update public.investigation_recommendations set status='recommended' where id='f70e0000-0000-4000-8000-000000000001'; raise exception 'Unknown tradeoff became recommended';
+  exception when check_violation then null; end;
+end $$;
+update public.intervention_option_evaluations set rating='high',rationale='Rules remain explicit and reviewable.'
+where organization_id='f7010000-0000-4000-8000-000000000001' and option_id='f70d0000-0000-4000-8000-000000000003' and dimension='maintainability';
+do $$ begin
   begin update public.investigation_recommendations set status='recommended' where id='f70e0000-0000-4000-8000-000000000001'; raise exception 'Recommendation issued without measurement plan';
   exception when check_violation then null; end;
 end $$;
