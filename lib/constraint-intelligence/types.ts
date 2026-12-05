@@ -45,6 +45,8 @@ export type HypothesisScore = {
 export type SynthesisSignal = ScoredSignalEvidence & {
   organizationId: string;
   title: string;
+  signalType: string;
+  dimensionName: string;
   status: "active" | "acknowledged";
   processId: string;
   processName: string;
@@ -71,6 +73,12 @@ export type SynthesisCounterevidence = {
 export type ConstraintCandidateDraft = {
   organizationId: string;
   clusterKey: string;
+  patternDimensions: {
+    version: 2;
+    stepId: string | null;
+    systemId: string | null;
+    signalFamily: string;
+  };
   title: string;
   summary: string;
   hypothesisType: "operational" | "technical" | "human_capacity" | "information_flow" | "decision";

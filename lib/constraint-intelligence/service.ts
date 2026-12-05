@@ -10,7 +10,7 @@ const confidenceStrength=(value:unknown)=>value==="high"?.9:value==="medium"?.6:
 export async function synthesizeOrganizationConstraints(organizationId:string){
   const client=createAdminClient();
   const {data:signalRows,error:signalError}=await client.from("operational_signals")
-    .select("id,title,status,severity,confidence,consecutive_periods,process_id,operational_area_id,metric_id,workflow_id,current_window_start,current_window_end,evidence_summary,economic_context")
+    .select("id,title,signal_type,status,severity,confidence,consecutive_periods,process_id,operational_area_id,metric_id,workflow_id,current_window_start,current_window_end,evidence_summary,economic_context")
     .eq("organization_id",organizationId).in("status",["active","acknowledged"]).order("last_observed_at",{ascending:false}).limit(500);
   if(signalError) throw new Error(`Constraint synthesis signals unavailable: ${signalError.code??"unknown"}`);
   const processIds=[...new Set((signalRows??[]).flatMap((row)=>row.process_id?[row.process_id]:[]))];
@@ -42,7 +42,7 @@ export async function synthesizeOrganizationConstraints(organizationId:string){
     const process=processMap.get(row.process_id); if(!process||!row.current_window_end) return [];
     const metric=row.metric_id?metricMap.get(row.metric_id):null;
     const sourceHealth=(row.evidence_summary as Record<string,unknown>|null)?.sourceHealth;
-    return [{id:row.id,organizationId,title:row.title,status:row.status as SynthesisSignal["status"],severity:row.severity,
+    return [{id:row.id,organizationId,title:row.title,signalType:row.signal_type,dimensionName:metric?.name??row.title,status:row.status as SynthesisSignal["status"],severity:row.severity,
       confidence:row.confidence,consecutivePeriods:row.consecutive_periods,sourceTrusted:sourceHealth==null||sourceHealth==="healthy",
       metricId:row.metric_id,workflowId:row.workflow_id,processId:process.id,processName:process.name,operationalAreaId:row.operational_area_id??process.operational_area_id,
       stepId:metric?.process_step_id??null,stepName:metric?.process_step_id?stepMap.get(metric.process_step_id)??null:null,
@@ -71,8 +71,19 @@ export async function synthesizeOrganizationConstraints(organizationId:string){
       score_components:{...candidate.score.components,rationale:candidate.score.rationale},operational_area_id:candidate.operationalAreaId,
       process_id:candidate.processId,step_id:candidate.stepId,system_id:candidate.systemId,current_window_start:candidate.windowStart,
       current_window_end:candidate.windowEnd,supporting_signal_count:candidate.supportingSignals.length,counterevidence_count:candidate.counterevidence.length,
-      unknowns:candidate.unknowns,investigation_suggestions:candidate.investigationSuggestions,last_evaluated_at:new Date().toISOString()};
-    const {data:existing}=await client.from("constraint_hypotheses").select("id,status").eq("organization_id",organizationId).eq("cluster_key",candidate.clusterKey).maybeSingle();
+      unknowns:candidate.unknowns,investigation_suggestions:candidate.investigationSuggestions,
+      pattern_key:candidate.clusterKey,identity_version:2,pattern_dimensions:candidate.patternDimensions,last_evaluated_at:new Date().toISOString()};
+    const {data:current}=await client.from("constraint_hypotheses").select("id,status").eq("organization_id",organizationId)
+      .or(`pattern_key.eq.${candidate.clusterKey},cluster_key.eq.${candidate.clusterKey}`).limit(1).maybeSingle();
+    let existing=current;
+    if(!existing){
+      let legacyQuery=client.from("constraint_hypotheses").select("id,status").eq("organization_id",organizationId)
+        .eq("process_id",candidate.processId).is("pattern_key",null);
+      legacyQuery=candidate.stepId?legacyQuery.eq("step_id",candidate.stepId):legacyQuery.is("step_id",null);
+      legacyQuery=candidate.systemId?legacyQuery.eq("system_id",candidate.systemId):legacyQuery.is("system_id",null);
+      const legacy=await legacyQuery.order("last_evaluated_at",{ascending:false}).limit(1).maybeSingle();
+      existing=legacy.data;
+    }
     const result=existing
       ? await client.from("constraint_hypotheses").update(values).eq("organization_id",organizationId).eq("id",existing.id).select("id").single()
       : await client.from("constraint_hypotheses").insert({organization_id:organizationId,cluster_key:candidate.clusterKey,status:"candidate",...values}).select("id").single();

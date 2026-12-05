@@ -34,6 +34,7 @@ test("unknowns and untrusted mappings keep incomplete investigations conservativ
 });
 
 const synthesisSignal=(id,overrides={})=>({id,organizationId:"org-a",title:`Signal ${id}`,status:"active",severity:"high",confidence:"high",
+  signalType:"metric_deterioration",dimensionName:"Scheduling cycle time",
   consecutivePeriods:4,sourceTrusted:true,metricId:id,workflowId:null,processId:"process-a",processName:"Customer Intake",
   operationalAreaId:"area-a",stepId:"step-scheduling",stepName:"Scheduling Review",systemId:null,systemName:null,
   currentWindowStart:"2026-12-01T00:00:00.000Z",currentWindowEnd:"2026-12-03T00:00:00.000Z",economicContextPresent:false,...overrides});
@@ -67,6 +68,41 @@ test("cluster identity is stable across signal ordering and prevents duplicate c
   const second=synthesizeConstraintCandidates({signals:[synthesisSignal("b"),synthesisSignal("a")],counterevidence:[]})[0];
   assert.equal(first.clusterKey,second.clusterKey);
   assert.equal(first.clusterKey.length,64);
+});
+
+test("same process with different concentrated steps produces distinct clusters",()=>{
+  const candidates=synthesizeConstraintCandidates({signals:[
+    synthesisSignal("a",{stepId:"step-a",stepName:"Scheduling"}),synthesisSignal("b",{stepId:"step-a",stepName:"Scheduling"}),
+    synthesisSignal("c",{stepId:"step-b",stepName:"Qualification"}),synthesisSignal("d",{stepId:"step-b",stepName:"Qualification"}),
+  ],counterevidence:[]});
+  assert.equal(candidates.length,2);
+  assert.notEqual(candidates[0].clusterKey,candidates[1].clusterKey);
+});
+
+test("same process and step with different systems produces distinct clusters",()=>{
+  const candidates=synthesizeConstraintCandidates({signals:[
+    synthesisSignal("a",{systemId:"system-a"}),synthesisSignal("b",{systemId:"system-a"}),
+    synthesisSignal("c",{systemId:"system-b"}),synthesisSignal("d",{systemId:"system-b"}),
+  ],counterevidence:[]});
+  assert.equal(candidates.length,2);
+  assert.notEqual(candidates[0].clusterKey,candidates[1].clusterKey);
+});
+
+test("unrelated signal dimensions in one process remain separate",()=>{
+  const candidates=synthesizeConstraintCandidates({signals:[
+    synthesisSignal("a",{dimensionName:"Scheduling duration"}),synthesisSignal("b",{dimensionName:"Queue response time"}),
+    synthesisSignal("c",{dimensionName:"CRM duplicate error"}),synthesisSignal("d",{dimensionName:"Qualification defect rate"}),
+  ],counterevidence:[]});
+  assert.equal(candidates.length,2);
+  assert.deepEqual(new Set(candidates.map((candidate)=>candidate.patternDimensions.signalFamily)),new Set(["flow","quality"]));
+});
+
+test("repeated reevaluation and a temporarily absent signal preserve pattern lineage",()=>{
+  const initial=synthesizeConstraintCandidates({signals:[synthesisSignal("a"),synthesisSignal("b"),synthesisSignal("c")],counterevidence:[]})[0];
+  const reevaluated=synthesizeConstraintCandidates({signals:[synthesisSignal("c"),synthesisSignal("a")],counterevidence:[]})[0];
+  const reopened=synthesizeConstraintCandidates({signals:[synthesisSignal("b"),synthesisSignal("c")],counterevidence:[]})[0];
+  assert.equal(initial.clusterKey,reevaluated.clusterKey);
+  assert.equal(initial.clusterKey,reopened.clusterKey);
 });
 
 test("signals without overlapping evidence windows are not merged",()=>{
