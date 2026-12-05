@@ -1,0 +1,113 @@
+-- Run with an administrative connection. No external messages are sent.
+begin;
+
+insert into auth.users(id,email) values
+  ('f8200000-0000-4000-8000-000000000001','stage6a-alert-owner@example.invalid'),
+  ('f8200000-0000-4000-8000-000000000002','stage6a-alert-backup@example.invalid'),
+  ('f8200000-0000-4000-8000-000000000003','stage6a-alert-client@example.invalid'),
+  ('f8200000-0000-4000-8000-000000000004','stage6a-alert-foreign@example.invalid');
+insert into public.organizations(id,name) values
+  ('f8210000-0000-4000-8000-000000000001','Stage 6A alert tenant'),
+  ('f8210000-0000-4000-8000-000000000002','Stage 6A alert foreign tenant');
+insert into public.organization_memberships(id,organization_id,user_id,role,status) values
+  ('f8220000-0000-4000-8000-000000000001','f8210000-0000-4000-8000-000000000001','f8200000-0000-4000-8000-000000000001','delaro_admin','active'),
+  ('f8220000-0000-4000-8000-000000000002','f8210000-0000-4000-8000-000000000001','f8200000-0000-4000-8000-000000000002','delaro_consultant','active'),
+  ('f8220000-0000-4000-8000-000000000003','f8210000-0000-4000-8000-000000000001','f8200000-0000-4000-8000-000000000003','client_admin','active'),
+  ('f8220000-0000-4000-8000-000000000004','f8210000-0000-4000-8000-000000000002','f8200000-0000-4000-8000-000000000004','delaro_admin','active');
+
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','f8200000-0000-4000-8000-000000000001',true);
+insert into public.incident_alert_rules(
+  id,organization_id,name,channel,audience,trigger_event,minimum_severity,recipient_type,recipient_membership_id,unacknowledged_minutes
+) values
+  ('f8230000-0000-4000-8000-000000000001','f8210000-0000-4000-8000-000000000001','Owner incident inbox','in_app','internal','opened','high','membership','f8220000-0000-4000-8000-000000000001',null),
+  ('f8230000-0000-4000-8000-000000000002','f8210000-0000-4000-8000-000000000001','Backup escalation email','email','internal','unacknowledged','high','membership','f8220000-0000-4000-8000-000000000002',5),
+  ('f8230000-0000-4000-8000-000000000003','f8210000-0000-4000-8000-000000000001','Client resolution notice','in_app','client','resolved','high','membership','f8220000-0000-4000-8000-000000000003',null);
+
+insert into public.incidents(
+  id,organization_id,title,client_summary,severity,category,source_type,owner_membership_id,first_detected_at,detected_at
+) values(
+  'f8240000-0000-4000-8000-000000000001','f8210000-0000-4000-8000-000000000001','Synthetic queue interruption',
+  'Processing is delayed while Delaro investigates.','high','processing_backlog','manual',
+  'f8220000-0000-4000-8000-000000000001',clock_timestamp()-interval '10 minutes',clock_timestamp()-interval '10 minutes'
+);
+do $$ begin
+  if (select count(*) from public.incident_alerts where incident_id='f8240000-0000-4000-8000-000000000001' and alert_type='opened')<>1 then
+    raise exception 'Opened incident did not create exactly one inbox alert';
+  end if;
+end $$;
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+insert into public.incident_events(organization_id,incident_id,event_type,summary,to_status,to_severity)
+values('f8210000-0000-4000-8000-000000000001','f8240000-0000-4000-8000-000000000001','opened','Duplicate synthetic opened event.','open','high');
+do $$ declare first_count integer; second_count integer;
+begin
+  if (select count(*) from public.incident_alerts where incident_id='f8240000-0000-4000-8000-000000000001' and alert_type='opened')<>1 then
+    raise exception 'Duplicate incident event bypassed alert deduplication';
+  end if;
+  select public.queue_due_incident_escalations(clock_timestamp()) into first_count;
+  select public.queue_due_incident_escalations(clock_timestamp()) into second_count;
+  if first_count<>1 or second_count<>0 then raise exception 'Escalation deduplication failed: %, %',first_count,second_count; end if;
+  if (select count(*) from public.incident_alerts where alert_type='unacknowledged' and channel='email')<>1 then
+    raise exception 'Unacknowledged escalation was not queued exactly once';
+  end if;
+end $$;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','f8200000-0000-4000-8000-000000000001',true);
+update public.incidents set client_visibility='client_visible' where id='f8240000-0000-4000-8000-000000000001';
+update public.incidents set status='acknowledged' where id='f8240000-0000-4000-8000-000000000001';
+update public.incidents set status='investigating' where id='f8240000-0000-4000-8000-000000000001';
+update public.incidents set status='resolved' where id='f8240000-0000-4000-8000-000000000001';
+do $$ begin
+  if not exists(select 1 from public.incident_alerts where incident_id='f8240000-0000-4000-8000-000000000001'
+    and alert_type='resolved' and audience='client' and message='Processing is delayed while Delaro investigates.') then
+    raise exception 'Client-safe resolved alert was not generated';
+  end if;
+end $$;
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+select public.record_incident_alert_delivery(
+  (select id from public.incident_alerts where alert_type='unacknowledged' and channel='email'),
+  'delivered','synthetic-email-adapter','synthetic-provider-reference',null,null
+);
+do $$ begin
+  if not exists(select 1 from public.incident_alerts where alert_type='unacknowledged' and status='delivered' and delivered_at is not null) then
+    raise exception 'Alert delivery status was not recorded';
+  end if;
+  if (select count(*) from public.incident_alert_deliveries where provider='synthetic-email-adapter')<>1 then
+    raise exception 'Alert delivery audit is incomplete';
+  end if;
+end $$;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','f8200000-0000-4000-8000-000000000003',true);
+do $$ declare client_alert uuid;
+begin
+  if (select count(*) from public.incident_alerts)<>1 then raise exception 'Client saw internal alert records'; end if;
+  select id into client_alert from public.incident_alerts;
+  update public.incident_alerts set read_at=clock_timestamp() where id=client_alert;
+  begin update public.incident_alerts set message='Mutated message' where id=client_alert;
+    raise exception 'Client changed alert content';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+select set_config('request.jwt.claim.sub','f8200000-0000-4000-8000-000000000004',true);
+do $$ begin
+  if exists(select 1 from public.incident_alerts where organization_id='f8210000-0000-4000-8000-000000000001') then
+    raise exception 'Foreign tenant read incident alerts';
+  end if;
+end $$;
+reset role;
+
+rollback;
+select 'Stage 6A in-app/email alert generation, escalation, deduplication, client-safe content, delivery audit, and tenant isolation passed (fixtures rolled back; no external message sent)' as result;

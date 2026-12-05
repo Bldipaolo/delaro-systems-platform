@@ -1,0 +1,1 @@
+create index incident_alerts_event_tenant_fk_idx on public.incident_alerts (organization_id,incident_event_id);
