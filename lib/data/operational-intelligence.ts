@@ -89,7 +89,7 @@ async function hydrateSignals(rows: SignalRow[], organizationNames: Map<string, 
 
 export async function getInternalOperationalSignals(filters: SignalFilters = {}): Promise<InternalSignalWorkspace> {
   const context = await requireInternalUserContext();
-  if (!context) return { signals: demoOperationalSignals, organizations: [{ id: "demo-northstar", name: "Northstar Manufacturing" }], selectedOrganizationId: "demo-northstar" };
+  if (!context) return { signals: demoOperationalSignals, organizations: [{ id: "demo-northstar", name: "Northstar Manufacturing" }], selectedOrganizationId: "demo-northstar", owners: [{ id: "demo-owner", name: "Maya Chen" }] };
   const allowedMemberships = context.memberships.filter((membership) => canViewInternalWorkspace(membership.role));
   const allowedIds = new Set(allowedMemberships.map((membership) => membership.organizationId));
   const selectedOrganizationId = filters.organizationId && allowedIds.has(filters.organizationId) ? filters.organizationId : context.organization.id;
@@ -109,7 +109,12 @@ export async function getInternalOperationalSignals(filters: SignalFilters = {})
   const { data, error } = await query;
   if (error) throw new Error("Unable to load operational signals.");
   const names = new Map(context.organizations.map((organization) => [organization.id, organization.name]));
-  return { signals: await hydrateSignals((data ?? []) as SignalRow[], names, true), organizations, selectedOrganizationId };
+  const ownerMemberships=allowedMemberships.filter((membership)=>membership.organizationId===selectedOrganizationId);
+  const {data:profiles,error:profileError}=ownerMemberships.length?await client.from("profiles").select("id,full_name,email").in("id",ownerMemberships.map((item)=>item.userId)):{data:[],error:null};
+  if(profileError) throw new Error("Unable to load incident owners.");
+  const profileNames=new Map((profiles??[]).map((profile)=>[profile.id,profile.full_name??profile.email]));
+  const owners=ownerMemberships.map((membership)=>({id:membership.id,name:profileNames.get(membership.userId)??"Delaro team member"}));
+  return { signals: await hydrateSignals((data ?? []) as SignalRow[], names, true), organizations, selectedOrganizationId, owners };
 }
 
 export async function getClientOperationalSignals(options: { includeResolved?: boolean; limit?: number } = {}) {

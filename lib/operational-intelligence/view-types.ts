@@ -80,4 +80,5 @@ export type InternalSignalWorkspace = {
   signals: OperationalSignalView[];
   organizations: Array<{ id: string; name: string }>;
   selectedOrganizationId: string;
+  owners: Array<{ id: string; name: string }>;
 };

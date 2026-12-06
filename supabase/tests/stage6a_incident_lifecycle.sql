@@ -116,6 +116,14 @@ do $$ begin
   if (select count(*) from public.client_incident_updates where update_id='f8040000-0000-4000-8000-000000000001')<>1 then
     raise exception 'Reviewed client update is unavailable';
   end if;
+  if (select count(*) from public.system_events where incident_id='f8030000-0000-4000-8000-000000000001'
+    and event_type in ('incident_acknowledged','incident_resolved'))<>2 then
+    raise exception 'Client-safe incident milestones are missing from operational activity';
+  end if;
+  if exists(select 1 from public.system_events where incident_id='f8030000-0000-4000-8000-000000000001'
+    and (summary ilike '%diagnostic%' or summary ilike '%synthetic response note%')) then
+    raise exception 'Internal incident notes leaked into operational activity';
+  end if;
   begin
     update public.client_incidents set title='Client mutation';
     raise exception 'Client mutated incident publication';

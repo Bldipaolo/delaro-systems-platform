@@ -14,6 +14,7 @@ export type OperationalEvent = {
   initiativeId: string | null;
   processId: string | null;
   decisionId: string | null;
+  incidentId: string | null;
 };
 
 export type OperationalException = {

@@ -2,13 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CloseIcon, DecisionIcon, DocumentIcon, InitiativeIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon } from "./icons";
+import { CloseIcon, DecisionIcon, DocumentIcon, InitiativeIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon, ReviewIcon } from "./icons";
 import { useMobileNavigation } from "./use-mobile-navigation";
 
 const navigation = [
   { label: "Monitor", items: [
     { label: "Command center", href: "/overview", icon: OverviewIcon },
     { label: "Workflows", href: "/workflows", icon: OperationsIcon },
+    { label: "Operational health", href: "/incidents", icon: ReviewIcon },
     { label: "Activity", href: "/activity", icon: PerformanceIcon },
   ] },
   { label: "Improve", items: [

@@ -3,6 +3,10 @@
     {
       "path": "/api/measurement-sources/sync",
       "schedule": "15 6 * * *"
+    },
+    {
+      "path": "/api/incidents/alerts",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

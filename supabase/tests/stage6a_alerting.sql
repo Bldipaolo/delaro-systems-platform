@@ -74,6 +74,17 @@ reset role;
 
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
+do $$ declare claimed record;
+begin
+  select * into claimed from public.claim_due_incident_email_alerts(5);
+  if claimed.alert_id is null or claimed.recipient_email<>'stage6a-alert-backup@example.invalid'
+    or claimed.attempt<>1 then
+    raise exception 'Email delivery worker did not atomically claim the expected alert';
+  end if;
+  if not exists(select 1 from public.incident_alerts where id=claimed.alert_id and status='delivering' and delivery_attempt_count=1) then
+    raise exception 'Claimed email alert did not enter delivering state';
+  end if;
+end $$;
 select public.record_incident_alert_delivery(
   (select id from public.incident_alerts where alert_type='unacknowledged' and channel='email'),
   'delivered','synthetic-email-adapter','synthetic-provider-reference',null,null
@@ -110,4 +121,4 @@ end $$;
 reset role;
 
 rollback;
-select 'Stage 6A in-app/email alert generation, escalation, deduplication, client-safe content, delivery audit, and tenant isolation passed (fixtures rolled back; no external message sent)' as result;
+select 'Stage 6A in-app/email alert generation, atomic delivery claim, escalation, deduplication, client-safe content, delivery audit, and tenant isolation passed (fixtures rolled back; no external message sent)' as result;

@@ -5,7 +5,7 @@ import type { EventSeverity, EventStatus, ExceptionStatus, InternalOperationalEv
 
 type DatabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-const eventFields = "id,organization_id,system_id,initiative_id,process_id,decision_id,event_type,severity,summary,status,source,occurred_at";
+const eventFields = "id,organization_id,system_id,initiative_id,process_id,decision_id,incident_id,event_type,severity,summary,status,source,occurred_at";
 const exceptionFields = "id,organization_id,event_id,decision_id,title,client_summary,status";
 
 async function loadActivity(supabase: DatabaseClient, organizationId: string, internal: boolean): Promise<OperationalActivity> {
@@ -47,6 +47,7 @@ async function loadActivity(supabase: DatabaseClient, organizationId: string, in
     occurredAt: row.occurred_at, systemName: row.system_id ? names.get(row.system_id) ?? null : null,
     initiativeId: row.initiative_id, processId: row.process_id,
     decisionId: row.decision_id && visibleDecisionIds.has(row.decision_id) ? row.decision_id : null,
+    incidentId: row.incident_id,
   });
   const exceptions: OperationalException[] = exceptionRows.flatMap((row) => {
     const event = byId.get(row.event_id);

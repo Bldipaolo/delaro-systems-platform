@@ -2,6 +2,9 @@ import { DataSection, InternalPage } from "@/components/internal/methodology";
 import { HubSpotConnectionPanel } from "@/components/measurement-sources/hubspot-connection-panel";
 import { getInternalMeasurementSources } from "@/lib/data/measurement-sources";
 import { createMeasurementSource, createMetricMapping, disableMeasurementSource, disconnectHubSpotSource, requestSourceSync } from "./actions";
+import { getInternalIncidents } from "@/lib/data/incidents";
+import { incidentSeverityLabel, incidentStatusLabel } from "@/lib/incidents/types";
+import Link from "next/link";
 
 const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 function when(value: string | null) { return value ? dateTime.format(new Date(value)) : "Not yet"; }
@@ -9,6 +12,7 @@ function when(value: string | null) { return value ? dateTime.format(new Date(va
 export default async function DataSourcesPage({ searchParams }: { searchParams: Promise<{ organizationId?: string }> }) {
   const requestedOrganizationId=(await searchParams).organizationId;
   const workspace=await getInternalMeasurementSources(requestedOrganizationId);
+  const incidentWorkspace=await getInternalIncidents({organizationId:workspace.organizationId});
   const healthy=workspace.sources.filter((item)=>item.status==="healthy").length;
   const attention=workspace.sources.filter((item)=>["stale","degraded","failed","authentication_required"].includes(item.status)).length;
   const mapped=workspace.sources.reduce((total,item)=>total+item.mappings.filter((mapping)=>mapping.status==="active").length,0);
@@ -44,6 +48,7 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
       {workspace.sources.map((source)=><article className="source-record" key={source.id}>
         <header className="source-record-header"><div><span className={`source-state source-state-${source.status}`}><i aria-hidden="true"/>{source.status.replaceAll("_"," ")}</span><h2>{source.name}</h2><p>{source.description??"Source purpose has not been documented."}</p></div><dl><div><dt>Provider</dt><dd>{source.providerType} · {source.sourceCategory}</dd></div><div><dt>Mode</dt><dd>{source.connectionMode} · {source.environment}</dd></div><div><dt>Last success</dt><dd>{when(source.lastSuccessfulAt)}</dd></div><div><dt>Latest record</dt><dd>{when(source.lastRecordAt)}</dd></div></dl></header>
         <div className="source-health-line"><strong>{source.healthSummary??(source.status==="draft"?"Connection not configured":"Awaiting the first authenticated measurement")}</strong><span>{source.scheduleEnabled?`Every ${source.scheduleIntervalMinutes} minutes · next ${when(source.nextSyncAt)}`:"No recurring pull schedule"}</span>{source.consecutiveFailures>0&&<span>{source.consecutiveFailures} consecutive {source.consecutiveFailures===1?"failure":"failures"}</span>}</div>
+        {incidentWorkspace.incidents.filter((item)=>item.sourceId===source.id&&!["closed","dismissed"].includes(item.status)).slice(0,2).map((incident)=><Link className="source-incident-link" href={`/internal/incidents/${incident.id}`} key={incident.id}><span>{incidentSeverityLabel[incident.severity]} incident</span><strong>{incident.reference} · {incident.title}</strong><small>{incidentStatusLabel[incident.status]} →</small></Link>)}
         {!workspace.demo&&source.providerType==="hubspot"&&source.status!=="disabled"&&<HubSpotConnectionPanel organizationId={workspace.organizationId} sourceId={source.id}/>}
         <section className="source-mapping-list" aria-label={`Metric mappings for ${source.name}`}><div className="source-subheading"><h3>Metric mappings</h3><span>{source.mappings.length} active or retained</span></div>{source.mappings.length?source.mappings.map((mapping)=><div className="source-mapping-row" key={mapping.id}><strong>{mapping.metricName}<small>{mapping.name}</small></strong><span>{mapping.providerObject}.{mapping.valueField}</span><span>{mapping.transformKind.replaceAll("_"," ")}</span><span>{mapping.aggregationMethod} · {mapping.periodGranularity}</span><span>{mapping.clientVisible?"Client visible":"Internal"}</span></div>):<p className="methodology-empty">No source field has been mapped to a Delaro measure.</p>}</section>
         {!workspace.demo&&source.status!=="disabled"&&<div className="source-actions">

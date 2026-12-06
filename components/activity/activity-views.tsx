@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { InternalOperationalEvent, OperationalActivity, OperationalEvent, OperationalException } from "@/lib/operational-events/types";
 import type { ClientWorkflow } from "@/lib/workflow-observability/types";
 import { durationLabel, statusLabel } from "@/lib/workflow-observability/types";
+import type { IncidentSummary } from "@/lib/incidents/types";
+import { IncidentOverview } from "@/components/incidents/incident-views";
 
 const severityLabel = { info: "Update", warning: "Review", critical: "Important" };
 const exceptionLabel = { open: "Open", investigating: "Being investigated", awaiting_client: "Waiting for your input", resolved: "Resolved", dismissed: "Dismissed" };
@@ -22,15 +24,16 @@ function ExceptionRow({ item }: { item: OperationalException }) {
 function EventRow({ item }: { item: OperationalEvent }) {
   return <article className="activity-event-row">
     <div className="activity-event-time"><time dateTime={item.occurredAt}>{occurredAt(item.occurredAt)}</time></div>
-    <div className="activity-event-body"><div className="activity-row-top"><span className={`activity-severity severity-${item.severity}`}>{severityLabel[item.severity]}</span><span>{eventStatusLabel[item.status]}</span></div><p>{item.summary}</p><small>{item.systemName ?? item.source}{item.systemName && item.source !== item.systemName ? ` · ${item.source}` : ""}</small></div>
+    <div className="activity-event-body"><div className="activity-row-top"><span className={`activity-severity severity-${item.severity}`}>{severityLabel[item.severity]}</span><span>{eventStatusLabel[item.status]}</span></div><p>{item.summary}</p><small>{item.systemName ?? item.source}{item.systemName && item.source !== item.systemName ? ` · ${item.source}` : ""}{item.incidentId&&<> · <Link href={`/incidents/${item.incidentId}`}>Open incident</Link></>}</small></div>
   </article>;
 }
 
-export function ActivityWorkspace({ activity, workflows = [] }: { activity: OperationalActivity; workflows?: ClientWorkflow[] }) {
+export function ActivityWorkspace({ activity, workflows = [], incidents = [] }: { activity: OperationalActivity; workflows?: ClientWorkflow[]; incidents?: IncidentSummary[] }) {
   const executions = workflows.flatMap((workflow) => workflow.executions.map((execution) => ({ workflow, execution })))
     .sort((a, b) => Date.parse(b.execution.lastEventAt) - Date.parse(a.execution.lastEventAt)).slice(0, 30);
   return <main className="content activity-page">
     <section className="page-intro compact"><div><h1>Activity</h1><p className="intro-copy">What happened across your operation, what changed, and where intervention is required. Technical logs stay with Delaro.</p></div>{activity.demo && <span className="activity-demo-label">Illustrative demo examples</span>}</section>
+    <IncidentOverview incidents={incidents}/>
     <section className="activity-section" aria-labelledby="activity-attention-title"><div className="section-heading"><div><h2 id="activity-attention-title">Requires attention</h2><p className="activity-section-intro">Open issues affecting the work. Items waiting for your decision link to the decision record.</p></div></div>
       {activity.exceptions.length ? <div className="activity-exception-list">{activity.exceptions.map((item) => <ExceptionRow key={item.id} item={item}/>)}</div> : <p className="activity-empty">No open exceptions have been shared.</p>}
     </section>
