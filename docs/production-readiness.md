@@ -282,7 +282,7 @@ Stage 6A adds governed incident response above the existing Stage 5 signal syste
 | Responsive UI | PASS | Local demo browser review at 1440 × 1000 and 390 × 844 plus accessibility-tree inspection. | Internal register/detail and client Operational Health/detail rendered without page-level overflow. Demo incident content was explicitly labeled illustrative. |
 | Design audit | PASS | Ran the Impeccable detector once and performed an in-thread fallback finish review. | Detector returned no findings. One compressed evidence row was corrected and recaptured; no suppression was added. |
 | Production build | PASS | `npm run build` with the existing local production environment loaded without printing or copying secrets. | Next.js 15.5.29 compiled and generated 46 pages/routes, including client and internal incident routes plus the alert-cycle endpoint. |
-| Vercel production deployment | PENDING | Not yet executed for the final Stage 6A commit. | Deployment commit, READY state, aliases, and runtime smoke still require verification. |
+| Vercel production deployment | PASS | Verified Git deployment metadata, authenticated and unauthenticated browser behavior, public aliases, and a bounded runtime scan. | Deployment `dpl_HbtFPDqbu6ZfbcCwDGep4ZSr2GYX` reached `READY` from application commit `b307bbf158c62ea4b07dea2c482cf48fbd238f17`; `/login` returned `200`; protected incident routes redirected unauthenticated requests to login; both the internal incident register and client Operational Health page rendered for the authenticated administrator; zero error/fatal runtime records were returned in the checked 15-minute window. |
 | Real production incident | NOT TESTED | Read-only production count query after all migrations. | Zero incidents, zero active High/Critical signals, zero alerts, and zero reviews existed. **No production incident was eligible during acceptance.** |
 
 Applied Stage 6A migrations:
@@ -307,7 +307,7 @@ Stage 6A release limitations and follow-up:
 2. The confirmed Vercel Hobby plan runs the incident alert cycle daily at 06:20 UTC. Use Vercel Pro or a five-minute external scheduler authenticated with `CRON_SECRET` before promising rapid escalation; the database timing rules alone do not create scheduler frequency.
 3. Observe one naturally occurring, incident-worthy production condition. No production incident was eligible during acceptance, and no workflow was deliberately broken.
 4. Enable Supabase leaked-password protection. The existing client-safe `get_client_workflow_monitoring` security-definer warning and intentionally inaccessible private tables remain documented pre-existing findings.
-5. Complete the production build/deployment/browser smoke items above before this checkpoint is called deployed.
+5. Repeat authenticated browser acceptance with a real client-only identity after a client-published production incident exists; the current production dataset has no eligible incident and the authenticated acceptance used the Delaro administrator's internal and client views.
 6. Stage 6B may add controlled, human-approved operational actions; Stage 6A runbooks must remain non-executable until that separate safety architecture is approved.
 
 ## Stage 5B constraint intelligence — 3 December 2026
