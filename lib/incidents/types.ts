@@ -17,7 +17,9 @@ export type IncidentSummary = IncidentRelationship & {
   title: string; summary: string; severity: IncidentSeverity; status: IncidentStatus;
   category: IncidentCategory; sourceType: IncidentSource; ownerMembershipId: string | null;
   ownerName: string | null; detectedAt: string; resolvedAt: string | null;
+  acknowledgedAt:string|null; investigationStartedAt:string|null; mitigatedAt:string|null; closedAt:string|null;
   recurrenceCount: number; clientVisible: boolean; latestClientUpdate: IncidentClientUpdate | null;
+  significant:boolean;
   demo?: boolean;
 };
 
@@ -27,11 +29,16 @@ export type IncidentMitigation = { id: string; action: string; reason: string | 
 export type IncidentClientUpdate = { id: string; type: string; title: string; summary: string; publishedAt: string };
 export type IncidentRecovery = { id: string; type: string; summary: string; evidenceReference: string; observedAt: string };
 export type IncidentSignal = { id: string; title: string; severity: string; status: string; summary: string; observedAt: string };
+export type IncidentPostReview = { id:string; status:"draft"|"in_review"|"complete"; summary:string|null; impact:string|null; timelineSummary:string|null; whatHappened:string|null; contributingFactors:string|null; whatWorked:string|null; whatFailed:string|null; preventionOpportunities:string|null; completedAt:string|null };
+export type IncidentFollowUp = { id:string; type:string; title:string; description:string|null; status:"proposed"|"accepted"|"in_progress"|"completed"|"cancelled"; ownerMembershipId:string|null; dueDate:string|null };
+export type IncidentRunbookStep = { id:string; sequence:number; type:"informational"|"manual_action"|"approval_required"|"future_automatable"; instruction:string; expectedResult:string|null; approvalRequirement:string|null };
+export type IncidentRunbook = { id:string; name:string; description:string|null; status:"draft"|"active"|"retired"; documentUrl:string|null; steps:IncidentRunbookStep[] };
 
 export type IncidentDetail = IncidentSummary & {
   internalDescription: string | null; rootCauseStatus: string; rootCauseSummary: string | null;
   events: IncidentEvent[]; notes: IncidentNote[]; mitigations: IncidentMitigation[];
   clientUpdates: IncidentClientUpdate[]; recovery: IncidentRecovery[]; signals: IncidentSignal[];
+  postReview: IncidentPostReview|null; followUps:IncidentFollowUp[]; runbooks:IncidentRunbook[];
 };
 
 export type IncidentFilters = {

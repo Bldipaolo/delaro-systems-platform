@@ -85,3 +85,45 @@ export async function publishIncidentUpdate(formData:FormData){
   const {error:publishError}=await client.from("incident_client_updates").update({publication_status:"published"}).eq("organization_id",input.organizationId).eq("id",data.id);
   if(publishError) throw new Error(publishError.message); refresh(input.incidentId);
 }
+
+export async function savePostIncidentReview(formData:FormData){
+  const input=z.object({organizationId:z.string().uuid(),incidentId:z.string().uuid(),status:z.enum(["draft","in_review","complete"]),
+    summary:z.string().trim().max(5000).optional().default(""),impact:z.string().trim().max(5000).optional().default(""),timelineSummary:z.string().trim().max(10000).optional().default(""),
+    whatHappened:z.string().trim().max(10000).optional().default(""),contributingFactors:z.string().trim().max(10000).optional().default(""),whatWorked:z.string().trim().max(10000).optional().default(""),
+    whatFailed:z.string().trim().max(10000).optional().default(""),preventionOpportunities:z.string().trim().max(10000).optional().default("")}).parse(Object.fromEntries(formData));
+  const {client,membership}=await workspace(input.organizationId);
+  const payload={organization_id:input.organizationId,incident_id:input.incidentId,status:input.status,summary:input.summary||null,impact:input.impact||null,timeline_summary:input.timelineSummary||null,
+    what_happened:input.whatHappened||null,contributing_factors:input.contributingFactors||null,what_worked:input.whatWorked||null,what_failed:input.whatFailed||null,prevention_opportunities:input.preventionOpportunities||null,
+    created_by_membership_id:membership.id,updated_by_membership_id:membership.id};
+  const {error}=await client.from("incident_post_incident_reviews").upsert(payload,{onConflict:"organization_id,incident_id"});
+  if(error) throw new Error(error.message); refresh(input.incidentId);
+}
+
+export async function addIncidentFollowUp(formData:FormData){
+  const input=z.object({organizationId:z.string().uuid(),incidentId:z.string().uuid(),reviewId:optionalUuid,actionType:z.enum(["monitoring","threshold","investigation","constraint","runbook","improvement","other"]),
+    title:z.string().trim().min(3).max(240),description:z.string().trim().max(5000).optional().default(""),ownerMembershipId:optionalUuid,dueDate:z.union([z.literal(""),z.iso.date()]).transform((value)=>value||null)}).parse(Object.fromEntries(formData));
+  const {client,membership}=await workspace(input.organizationId); const {error}=await client.from("incident_follow_up_actions").insert({organization_id:input.organizationId,incident_id:input.incidentId,review_id:input.reviewId,
+    action_type:input.actionType,title:input.title,description:input.description||null,owner_membership_id:input.ownerMembershipId,due_date:input.dueDate,created_by_membership_id:membership.id,updated_by_membership_id:membership.id});
+  if(error) throw new Error(error.message); refresh(input.incidentId);
+}
+
+export async function updateIncidentFollowUp(formData:FormData){
+  const input=z.object({organizationId:z.string().uuid(),incidentId:z.string().uuid(),followUpId:z.string().uuid(),status:z.enum(["proposed","accepted","in_progress","completed","cancelled"])}).parse(Object.fromEntries(formData));
+  const {client}=await workspace(input.organizationId); const {data,error}=await client.from("incident_follow_up_actions").update({status:input.status}).eq("organization_id",input.organizationId).eq("incident_id",input.incidentId).eq("id",input.followUpId).select("id").maybeSingle();
+  if(error||!data) throw new Error(error?.message??"The follow-up action could not be updated."); refresh(input.incidentId);
+}
+
+export async function createIncidentRunbook(formData:FormData){
+  const input=z.object({organizationId:z.string().uuid(),incidentId:z.string().uuid(),name:z.string().trim().min(3).max(180),description:z.string().trim().max(3000).optional().default(""),documentUrl:z.union([z.literal(""),z.string().url().startsWith("https://")]).transform((value)=>value||null)}).parse(Object.fromEntries(formData));
+  const {client,membership}=await workspace(input.organizationId); const {data,error}=await client.from("incident_runbooks").insert({organization_id:input.organizationId,name:input.name,description:input.description||null,document_url:input.documentUrl,status:"draft",created_by_membership_id:membership.id,updated_by_membership_id:membership.id}).select("id").single();
+  if(error||!data) throw new Error(error?.message??"The runbook could not be created.");
+  const {error:linkError}=await client.from("incident_runbook_links").insert({organization_id:input.organizationId,incident_id:input.incidentId,runbook_id:data.id,linked_by_membership_id:membership.id});
+  if(linkError) throw new Error("The runbook was created but could not be linked."); refresh(input.incidentId);
+}
+
+export async function addIncidentRunbookStep(formData:FormData){
+  const input=z.object({organizationId:z.string().uuid(),incidentId:z.string().uuid(),runbookId:z.string().uuid(),sequence:z.coerce.number().int().min(1).max(1000),stepType:z.enum(["informational","manual_action","approval_required","future_automatable"]),
+    instruction:z.string().trim().min(3).max(5000),expectedResult:z.string().trim().max(3000).optional().default(""),approvalRequirement:z.string().trim().max(1000).optional().default("")}).superRefine((value,context)=>{if(value.stepType==="approval_required"&&!value.approvalRequirement)context.addIssue({code:"custom",path:["approvalRequirement"],message:"Approval requirements are required for this step."});}).parse(Object.fromEntries(formData));
+  const {client,membership}=await workspace(input.organizationId); const {error}=await client.from("incident_runbook_steps").insert({organization_id:input.organizationId,runbook_id:input.runbookId,sequence:input.sequence,step_type:input.stepType,instruction:input.instruction,expected_result:input.expectedResult||null,approval_requirement:input.stepType==="approval_required"?input.approvalRequirement:null,created_by_membership_id:membership.id});
+  if(error) throw new Error(error.message); refresh(input.incidentId);
+}
