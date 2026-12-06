@@ -23,5 +23,6 @@ test("public template rule does not expose application or API routes", () => {
 
 test("only credential-authenticated machine endpoints bypass session middleware", () => {
   assert.match(source, /\/api\/measurement-sources\/sync/);
+  assert.match(source, /\/api\/incidents\/alerts/);
   assert.doesNotMatch(source, /startsWith\("\/api\/"\)/);
 });
