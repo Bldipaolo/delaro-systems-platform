@@ -1,8 +1,8 @@
 # Production readiness acceptance record
 
-Updated 5 December 2026.
+Updated 6 December 2026.
 
-**Status: The tested Stage 1–6A controls pass at the database and application layers. The platform is not yet unconditionally production-ready: live HubSpot acceptance, a real production signal/incident journey, email-provider configuration, leaked-password protection, dependency advisories, and the previously documented document-governance work remain open.**
+**Status: The tested Stage 1–6A.1 controls pass at the database and application layers. Authenticated workflow telemetry is live, but the platform is not yet operationally validated for a pilot because the selected workflow has no real verified measurement baseline. Email-provider configuration, short-interval incident scheduling, leaked-password protection, live client-only acceptance, live HubSpot acceptance, dependency advisories, and document operating procedures also remain open.**
 
 This record covers the Stage 1 hardening performed after commit `4c0e44b04dacd1499d1a7ad63e2bece09c8f1895` and the focused Stage 2 implementation-management verification appended below.
 
@@ -254,6 +254,69 @@ Stage 5A release limitations and follow-up:
 2. Increase pull-source scheduling frequency if the pilot requires sub-daily source-health detection; the current Vercel plan runs the scheduled source job daily.
 3. Keep diagnosis, constraint/opportunity creation, client publication of business signals, and remediation human-reviewed in Stage 5B.
 4. Enable Supabase leaked-password protection and retain the existing Auth, dependency, live HubSpot, and document-governance blockers above.
+
+## Stage 6A.1 pilot-readiness hardening — 6 December 2026
+
+This pass hardens the existing Stage 6A system and records the first real pilot evidence. It does not add Stage 6B actions or any client-system mutation.
+
+### Architecture complete
+
+| Control | Classification | Actual verification | Result |
+| --- | --- | --- | --- |
+| Lifecycle-aware client alert copy | Integration tested | Applied `stage6a1_client_alert_copy`; SQL tested opened, reopened, recovery-observed, resolved, and severity-changed copy. | PASS. Resolved copy no longer reuses stale investigating language. |
+| Reviewed update precedence | Integration tested | SQL inserted a matching published client update and asserted it took precedence over generated copy. | PASS. |
+| Client-data minimization | Integration tested | SQL asserted internal diagnostics were absent from client alert content. | PASS. The helper reads only client-safe incident fields and reviewed published updates. |
+| Alert deduplication and delivery safety | Integration tested | Stage 6A alert SQL tested queue replay, atomic claim, bounded delivery state, provider audit, and tenant isolation. Unit tests cover provider idempotency keys and secret redaction. | PASS. |
+| Baseline attribution trigger | Integration tested | The full regression exposed an invalid `ingestion_method` reference when the shared trigger ran on `metric_baselines`. Applied `stage6a1_measurement_attribution_trigger` and reran every SQL suite. | PASS. Attribution now branches safely by table. |
+| Scheduler endpoint authorization | Integration tested | Existing endpoint and tests require `Authorization: Bearer <CRON_SECRET>`. SQL covers duplicate invocation, escalation timing, cross-tenant processing, and retry safety. | PASS in architecture. Authorized production invocation was not repeated because the secret is unavailable locally. |
+| Document tenancy controls | Integration tested | `pilot_rls.sql` passed; live inspection confirmed a private 10 MB bucket with a type allowlist and authenticated policies for tenant upload, registered download, and controlled cleanup. | PASS for storage isolation. Retention, malware scanning, and deletion procedures remain open. |
+| Supabase migrations | Live production accepted | Listed the connected project's migration history after application. | Both Stage 6A.1 migrations are applied. |
+| Full SQL regression | Integration tested | Executed 14 rollback suites: pilot RLS; Stage 4A, 4B, and all Stage 4C suites; Stage 5A, 5B, and 5C; Stage 6A lifecycle, recovery, alerting, and learning. | PASS; every fixture rolled back. |
+| Unit suite | Unit tested | Ran `npm test` after both migrations and documentation updates. | PASS: 118 passed, 0 failed. Existing module-type warnings are informational. |
+| TypeScript | Unit tested | Ran `npm run typecheck`. | PASS: exit code 0. |
+| Production build | Integration tested | Ran `npm run build` with the authorized local Supabase public environment loaded without printing or copying secret values. | PASS: Next.js 15.5.29 generated 46 routes. |
+
+### Live accepted
+
+| Capability | Classification | Actual evidence | Result |
+| --- | --- | --- | --- |
+| Test Email Agent telemetry | Live production accepted | Atlantic Operations Group has 34 authenticated execution records: 32 successful and 2 failed. Latest record: 30 November 2026. | Workflow transport and tenant attribution are live. |
+| Controlled failure transport | Controlled internal accepted | Two failure records came from the documented isolated failure harness and n8n error reporter. | Failure reporting works; this is not evidence of a normal-production business failure. |
+| Real business measurement | Not yet live accepted | All 12 `Email processing duration` observations are explicitly marked `synthetic connectivity check`, submitted, unverified, and client-private. Source status is stale. | Real measurement count is 0; a real baseline cannot be established. |
+| Stage 5A signal | Not yet live accepted | Production contains no qualifying real metric evidence for this pilot. | **No real signal crossed configured thresholds during the pilot window.** |
+| Stage 5B constraint | Not yet live accepted | Production contains no eligible trusted signal cluster. | **No real constraint candidate was eligible.** |
+| Stage 5C investigation/recommendation | Not yet live accepted | No human-confirmed real constraint exists. | No production investigation or recommendation was eligible. |
+| Stage 6A incident | Not yet live accepted | Production contains no eligible incident. | **No production incident was eligible.** |
+| Improvement, result, and economic value | Not yet live accepted | No evidence-backed recommendation, approved intervention, real baseline, or verified result exists. | No implementation outcome or ROI is claimed. |
+
+See `docs/first-live-pilot.md` for the full evidence chain and rerun criteria.
+
+### Remaining blockers
+
+1. **Real measurement baseline:** Test Email Agent must emit actual business-boundary timing evidence. Collect a representative window, document sample size and aggregation, and verify it before using Stage 5 intelligence or value realization.
+2. **Email delivery:** `RESEND_API_KEY` and `INCIDENT_ALERT_FROM_EMAIL` are absent from Vercel production. Add an authorized Resend secret and verified sender, redeploy, and run one internal-only delivery test. Verify provider reference, delivered state, audit history, retry deduplication, and log redaction. **Live email delivery acceptance pending.**
+3. **Scheduler frequency:** Vercel Hobby currently runs the incident cycle daily at 06:20 UTC. Production escalation is not five-minute capable. Upgrade to Vercel Pro or configure an authenticated external scheduler against the existing endpoint and `CRON_SECRET`; do not create a second worker architecture.
+4. **Leaked-password protection:** The Supabase security advisor still reports this setting disabled. Enable it in Supabase Dashboard under Auth password security, then execute login, password reset/change, invitation, and current-user regression. It was not changed because the dashboard required a fresh interactive sign-in.
+5. **Client-only acceptance:** Client publication and privacy pass integration tests, but no client-only credentials were available for this production browser run. Repeat using a real client-only identity after reviewed production data is available.
+6. **HubSpot:** No authorized HubSpot service credential was available. Live authentication, source identity, pagination, cursor persistence, update-aware behavior, normalization, and observation acceptance remain not tested.
+7. **Documents:** Storage tenancy is accepted, but retention, malware scanning, deletion/recovery, and a real client upload/download browser journey need operating approval before sensitive files are accepted.
+8. **Dependencies:** `npm audit` reports 0 critical, 1 high, and 1 moderate advisory. Both paths are the PostCSS version nested under Next.js 15.5.29; npm's available remediation is the semver-major Next.js 16.5.0 upgrade. Exposure is limited to build-time processing of repository-controlled styles, so this focused pass did not introduce a framework major. Record a formal risk acceptance or schedule the upgrade with full regression.
+
+### Pilot-readiness checklist
+
+| Item | State |
+| --- | --- |
+| Auth architecture and role boundaries | Integration tested; leaked-password control and live client-only regression pending |
+| Incident alert copy | Integration tested and applied live |
+| Alert email | Architecture complete; provider configuration and live acceptance pending |
+| Incident scheduler | Authenticated and idempotent architecture; production frequency remains daily |
+| Workflow connection | Live production accepted |
+| Measurement source | Live for transport; stale at review time |
+| Metric mapping | Integration tested |
+| Real baseline | Not established |
+| Client account | Live client-only browser acceptance pending |
+| Security blockers | Explicitly listed above |
+| Overall live acceptance | Workflow telemetry only; business measurement pilot incomplete |
 
 ## Stage 6A incident management and operational response — 5 December 2026
 
