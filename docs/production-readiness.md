@@ -1,8 +1,8 @@
 # Production readiness acceptance record
 
-Updated 3 December 2026.
+Updated 5 December 2026.
 
-**Status: The tested Stage 1–5B controls pass at the database and application layers. The platform is not yet unconditionally production-ready: live HubSpot acceptance, a real signal crossing production evidence thresholds, higher-frequency pull scheduling, leaked-password protection, dependency advisories, and the previously documented document-governance work remain open.**
+**Status: The tested Stage 1–6A controls pass at the database and application layers. The platform is not yet unconditionally production-ready: live HubSpot acceptance, a real production signal/incident journey, email-provider configuration, leaked-password protection, dependency advisories, and the previously documented document-governance work remain open.**
 
 This record covers the Stage 1 hardening performed after commit `4c0e44b04dacd1499d1a7ad63e2bece09c8f1895` and the focused Stage 2 implementation-management verification appended below.
 
@@ -254,6 +254,61 @@ Stage 5A release limitations and follow-up:
 2. Increase pull-source scheduling frequency if the pilot requires sub-daily source-health detection; the current Vercel plan runs the scheduled source job daily.
 3. Keep diagnosis, constraint/opportunity creation, client publication of business signals, and remediation human-reviewed in Stage 5B.
 4. Enable Supabase leaked-password protection and retain the existing Auth, dependency, live HubSpot, and document-governance blockers above.
+
+## Stage 6A incident management and operational response — 5 December 2026
+
+Stage 6A adds governed incident response above the existing Stage 5 signal system. Incidents coordinate human ownership, response, recovery, reviewed communication, and learning. They do not execute remediation or modify client systems.
+
+| Control or journey | Result | Actual verification | Evidence / limitation |
+| --- | --- | --- | --- |
+| Stage 5C tradeoff completeness | PASS | Node and live rollback SQL compared fully reviewed, partial, unknown, and no-intervention options. | Missing or unknown required dimensions remain explicit, carry no zero-burden score, cannot outrank complete options, and cannot become Recommended. |
+| Incident lifecycle and ownership | PASS | Live rollback SQL exercised Open → Acknowledged → Investigating → Mitigating → Monitoring → Resolved → Closed. | High/Critical records require an active internal owner; lifecycle timestamps and actor-attributed append-only events were asserted. |
+| Tenant and role isolation | PASS | SQL switched among internal, client, foreign-tenant, and suspended JWT subjects and attempted cross-tenant links. | Client roles read only publication projections; internal details, notes, reviews, runbooks, and cross-tenant records remained inaccessible. |
+| Service-role review boundary | PASS | SQL attempted direct service-role incident mutation and human-review mutations. | Direct incident writes are privilege-revoked; automation can only record evidence and perform the narrow monitoring/resolution RPC. It cannot create, close, publish, or impersonate a human reviewer. |
+| Signal deduplication and recurrence | PASS | Live SQL repeatedly opened the same reviewed signal condition, resolved it, and reintroduced it within the configured recurrence window. | One active stable identity was retained; repeated telemetry did not create duplicates; recurrence reopened history and incremented its count. |
+| Recovery and auto-resolution | PASS | Live SQL recorded distinct recovery evidence through the service-only RPC. | Policy may move an incident to Monitoring or conservatively Resolved after configured evidence; it never auto-closes. |
+| Client publication | PASS | SQL published an incident and reviewed update, queried as client, and tested mutation denial. | Client-safe title, summary, severity, status, relationships, dates, and reviewed update are separate from diagnostics and notes. |
+| Activity integration | PASS | Lifecycle SQL queried published system events after acknowledgement and resolution. | Only opened, acknowledged, recovery, and resolved milestones are eligible; internal notes were absent. |
+| Alert generation and deduplication | PASS | Live SQL generated opened, unacknowledged escalation, and resolved alerts, then replayed source events. | Dedup keys prevented repeat alerts. Internal and client messages remained separate; no external message was sent during tests. |
+| Email delivery architecture | PASS | Node tests and live SQL exercised atomic claim, bounded retries, idempotency key, provider outcome audit, and secret redaction. | The Resend adapter is server-only and defers safely when unconfigured. Real email delivery is NOT TESTED until provider variables are supplied. |
+| Business hours and escalation | PASS | Live SQL exercised configured unacknowledged timing and channel release behavior. | No timing default is invented. Critical override is rule-controlled; business-hour rules require an explicit timezone/window. |
+| Post-incident review gate | PASS | Live SQL attempted to close a significant incident before and after a completed review. | Closure failed before the review and passed after required human-attributed summary, impact, event account, and prevention content existed. |
+| Follow-up actions and runbooks | PASS | Live SQL created reviewed follow-up work and informational/approval-required runbook steps. | Runbooks are internal guidance only, reject common embedded-secret patterns, and contain no execution path. |
+| Response-time metrics | PASS | Unit tests calculated acknowledgement, investigation, mitigation, resolution, and closure durations independently. | Missing milestones remain pending rather than inferred. |
+| Unit suite | PASS | `npm test`. | 118 passed, 0 failed. Existing Node module-type warnings remain informational. |
+| TypeScript | PASS | `npm run typecheck`. | Exit code 0. |
+| Stage 5 regression SQL | PASS | Re-ran Stage 5A, 5B, and 5C live rollback suites. | Signal, constraint, investigation, recommendation, audit, privacy, and human-review assertions all passed; fixtures rolled back. |
+| Stage 6 SQL integration | PASS | Ran lifecycle, signal/recovery, alert, and post-incident learning suites. | All four passed against `qxebrulkxkdvovleoqao`; fixtures rolled back and no external alert was sent. |
+| Responsive UI | PASS | Local demo browser review at 1440 × 1000 and 390 × 844 plus accessibility-tree inspection. | Internal register/detail and client Operational Health/detail rendered without page-level overflow. Demo incident content was explicitly labeled illustrative. |
+| Design audit | PASS | Ran the Impeccable detector once and performed an in-thread fallback finish review. | Detector returned no findings. One compressed evidence row was corrected and recaptured; no suppression was added. |
+| Production build | PASS | `npm run build` with the existing local production environment loaded without printing or copying secrets. | Next.js 15.5.29 compiled and generated 46 pages/routes, including client and internal incident routes plus the alert-cycle endpoint. |
+| Vercel production deployment | PENDING | Not yet executed for the final Stage 6A commit. | Deployment commit, READY state, aliases, and runtime smoke still require verification. |
+| Real production incident | NOT TESTED | Read-only production count query after all migrations. | Zero incidents, zero active High/Critical signals, zero alerts, and zero reviews existed. **No production incident was eligible during acceptance.** |
+
+Applied Stage 6A migrations:
+
+- `stage5c_tradeoff_completeness`
+- `stage6a_incident_lifecycle`
+- `stage6a_response_event_fix`
+- `stage6a_incident_foreign_key_indexes`
+- `stage6a_signal_recovery`
+- `stage6a_signal_open_invoker`
+- `stage6a_alerting`
+- `stage6a_alert_foreign_key_index`
+- `stage6a_incident_activity`
+- `stage6a_alert_delivery_worker`
+- `stage6a_service_role_incident_boundary`
+- `stage6a_post_incident_learning`
+- `stage6a_learning_foreign_key_indexes`
+
+Stage 6A release limitations and follow-up:
+
+1. Configure `RESEND_API_KEY` and `INCIDENT_ALERT_FROM_EMAIL`, verify the sender domain, and execute one controlled email alert before promising email delivery. In-app alerting and the email queue are live independently.
+2. The confirmed Vercel Hobby plan runs the incident alert cycle daily at 06:20 UTC. Use Vercel Pro or a five-minute external scheduler authenticated with `CRON_SECRET` before promising rapid escalation; the database timing rules alone do not create scheduler frequency.
+3. Observe one naturally occurring, incident-worthy production condition. No production incident was eligible during acceptance, and no workflow was deliberately broken.
+4. Enable Supabase leaked-password protection. The existing client-safe `get_client_workflow_monitoring` security-definer warning and intentionally inaccessible private tables remain documented pre-existing findings.
+5. Complete the production build/deployment/browser smoke items above before this checkpoint is called deployed.
+6. Stage 6B may add controlled, human-approved operational actions; Stage 6A runbooks must remain non-executable until that separate safety architecture is approved.
 
 ## Stage 5B constraint intelligence — 3 December 2026
 

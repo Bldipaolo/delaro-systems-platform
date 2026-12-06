@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/incidents/alerts",
-      "schedule": "*/5 * * * *"
+      "schedule": "20 6 * * *"
     }
   ]
 }
