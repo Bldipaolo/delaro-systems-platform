@@ -275,6 +275,9 @@ This pass hardens the existing Stage 6A system and records the first real pilot 
 | Unit suite | Unit tested | Ran `npm test` after both migrations and documentation updates. | PASS: 118 passed, 0 failed. Existing module-type warnings are informational. |
 | TypeScript | Unit tested | Ran `npm run typecheck`. | PASS: exit code 0. |
 | Production build | Integration tested | Ran `npm run build` with the authorized local Supabase public environment loaded without printing or copying secret values. | PASS: Next.js 15.5.29 generated 46 routes. |
+| Production deployment | Live production accepted | Git-backed Vercel deployment `dpl_AEjGo81fEPYXRy17yzMkFuLpvstu` reached `READY` from application commit `9dc65fd8a1f8b09f7a9aadeb978d90444985ad25` and received the canonical production alias. | PASS. `/login` returned `200`; `/internal/incidents` returned `307` to login; unauthenticated `/api/incidents/alerts` reached its own guard and returned `401`. |
+| Public login and mobile smoke | Live production accepted | Browser-tested the canonical deployment at 390 × 844 and default desktop sizing. | PASS. Login rendered labeled email/password controls, five keyboard-focusable actions, and no page-level horizontal overflow (`documentWidth=390`, `viewportWidth=390`). |
+| Authenticated browser smoke | Not yet live accepted in this pass | No authenticated test session or client-only credentials were available. Existing Auth, role, callback, and suspension tests passed in the unit/SQL suites. | Pending an internal and client-only production browser regression after leaked-password protection is enabled. |
 
 ### Live accepted
 
