@@ -283,9 +283,9 @@ This pass hardens the existing Stage 6A system and records the first real pilot 
 
 | Capability | Classification | Actual evidence | Result |
 | --- | --- | --- | --- |
-| Test Email Agent telemetry | Live production accepted | Atlantic Operations Group has 34 authenticated execution records: 32 successful and 2 failed. Latest record: 30 November 2026. | Workflow transport and tenant attribution are live. |
+| Test Email Agent telemetry | Live production accepted | Atlantic Operations Group has 35 authenticated execution records: 33 successful and 2 failed. Latest record is n8n execution 2153 from 6 December 2026 at 21:19 ET. | Workflow transport and tenant attribution are live. |
 | Controlled failure transport | Controlled internal accepted | Two failure records came from the documented isolated failure harness and n8n error reporter. | Failure reporting works; this is not evidence of a normal-production business failure. |
-| Real business measurement instrumentation | Live production accepted for deployment; measurement evidence not yet live accepted | The Test Email Agent now captures UTC start at `Normalize Incoming Email` and UTC completion after Gmail draft creation plus validated-audit persistence. n8n visibly confirmed `Workflow published` for version **Live measurement pilot instrumentation**. Production still contains 0 representative, 0 controlled, 12 synthetic, and 0 verified observations; source status remains stale. | The static one-second value is removed from the live path and synthetic records are excluded. No post-publication representative execution exists yet, so a real baseline cannot be established. |
+| Real business measurement instrumentation | Live production accepted; baseline not yet live accepted | The Test Email Agent captures UTC start at `Normalize Incoming Email` and UTC completion after Gmail draft creation plus validated-audit persistence. Published n8n execution 2153 succeeded and produced one representative 18.565-second observation with matching boundaries, version, source, and execution identity. Production contains 1 representative, 0 controlled, 12 synthetic, and 0 verified observations; source status is healthy. | Outcome B achieved: real measurement and source freshness are live, while one sample remains insufficient for a verified baseline. |
 | Stage 5A signal | Not yet live accepted | Production contains no qualifying real metric evidence for this pilot. | **No real signal crossed configured thresholds during the pilot window.** |
 | Stage 5B constraint | Not yet live accepted | Production contains no eligible trusted signal cluster. | **No real constraint candidate was eligible.** |
 | Stage 5C investigation/recommendation | Not yet live accepted | No human-confirmed real constraint exists. | No production investigation or recommendation was eligible. |
@@ -296,7 +296,7 @@ See `docs/first-live-pilot.md` for the full evidence chain and rerun criteria.
 
 ### Remaining blockers
 
-1. **Real measurement baseline:** Real business-boundary instrumentation is deployed and active on Test Email Agent. The first representative execution has not arrived, so source freshness, n8n-to-Delaro reconciliation, a representative collection window, evidence review, and human baseline verification remain pending. Do not use the 12 retained synthetic checks for Stage 5 intelligence or value realization.
+1. **Real measurement baseline:** Real business-boundary instrumentation, the first representative observation, source freshness, and one-sample n8n reconciliation are live accepted. Only one representative sample exists, so a representative collection window, multi-sample reconciliation, evidence review, and human baseline verification remain pending. Do not use the 12 retained synthetic checks for Stage 5 intelligence or value realization.
 2. **Email delivery:** `RESEND_API_KEY` and `INCIDENT_ALERT_FROM_EMAIL` are absent from Vercel production. Add an authorized Resend secret and verified sender, redeploy, and run one internal-only delivery test. Verify provider reference, delivered state, audit history, retry deduplication, and log redaction. **Live email delivery acceptance pending.**
 3. **Scheduler frequency:** Vercel Hobby currently runs the incident cycle daily at 06:20 UTC. Production escalation is not five-minute capable. Upgrade to Vercel Pro or configure an authenticated external scheduler against the existing endpoint and `CRON_SECRET`; do not create a second worker architecture.
 4. **Leaked-password protection:** The Supabase security advisor still reports this setting disabled. Enable it in Supabase Dashboard under Auth password security, then execute login, password reset/change, invitation, and current-user regression. It was not changed because the dashboard required a fresh interactive sign-in.
@@ -314,12 +314,12 @@ See `docs/first-live-pilot.md` for the full evidence chain and rerun criteria.
 | Alert email | Architecture complete; provider configuration and live acceptance pending |
 | Incident scheduler | Authenticated and idempotent architecture; production frequency remains daily |
 | Workflow connection | Live production accepted |
-| Measurement source | Real-duration instrumentation published; stale until the first representative execution arrives |
+| Measurement source | Healthy; first representative real-duration observation accepted |
 | Metric mapping | Integration tested |
 | Real baseline | Not established |
 | Client account | Live client-only browser acceptance pending |
 | Security blockers | Explicitly listed above |
-| Overall live acceptance | Workflow telemetry only; business measurement pilot incomplete |
+| Overall live acceptance | Outcome B: real measurement live and source healthy; verified baseline pending sufficient representative activity |
 
 ## Stage 6A incident management and operational response — 5 December 2026
 
