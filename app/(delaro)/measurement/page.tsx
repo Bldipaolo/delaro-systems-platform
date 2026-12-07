@@ -19,7 +19,7 @@ export default async function MeasurementPage() {
         client.from("initiatives").select("id,title").eq("organization_id", organizationId),
         client.from("measurement_evidence").select("id,metric_id,source_reference,verification_status,client_visible").eq("organization_id", organizationId),
         client.from("metric_baselines").select("id,metric_id,value,verification_status").eq("organization_id", organizationId),
-        client.from("metric_observations").select("id,metric_id,measured_value,verification_status,measured_at").eq("organization_id", organizationId).order("measured_at", { ascending: false }),
+        client.from("metric_observations").select("id,metric_id,measured_value,verification_status,measured_at,observation_classification,processing_started_at,processing_completed_at,duration_basis,workflow_version").eq("organization_id", organizationId).order("measured_at", { ascending: false }),
         client.from("implementation_workflows").select("id,workflow_name").eq("organization_id", organizationId).neq("operational_status", "retired").order("workflow_name"),
         client.from("workflow_metrics").select("workflow_id,metric_id").eq("organization_id", organizationId),
       ])
@@ -80,7 +80,13 @@ export default async function MeasurementPage() {
             </form></details>
             <MetricIngestionPanel metricId={metric.id} metricName={metric.name} unit={metric.unit} workflows={workflows.filter((workflow) => workflowMetrics.some((link) => link.metric_id === metric.id && link.workflow_id === workflow.id)).map((workflow) => ({ id: workflow.id, name: workflow.workflow_name }))}/>
             {baseline && ["pending", "submitted"].includes(baseline.verification_status) && <form action={reviewMetricResult} className="methodology-inline-form"><input type="hidden" name="kind" value="baseline"/><input type="hidden" name="id" value={baseline.id}/><span>Baseline {Number(baseline.value).toLocaleString("en-US")} · {baseline.verification_status}</span><button name="outcome" value="verified" type="submit">Verify baseline</button><button name="outcome" value="rejected" type="submit">Reject</button></form>}
-            {pending.map((item) => <form key={item.id} action={reviewMetricResult} className="methodology-inline-form"><input type="hidden" name="kind" value="observation"/><input type="hidden" name="id" value={item.id}/><span>Observation {Number(item.measured_value).toLocaleString("en-US")} · {item.verification_status}</span><button name="outcome" value="verified" type="submit">Verify</button><button name="outcome" value="rejected" type="submit">Reject</button></form>)}
+            {pending.map((item) => {
+              const reviewable = item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal";
+              const label = item.observation_classification === "synthetic_connectivity" ? "Connectivity check"
+                : item.observation_classification === "controlled_internal" ? "Controlled internal"
+                : item.observation_classification === "representative" ? "Representative activity" : "Unclassified observation";
+              return <form key={item.id} action={reviewMetricResult} className="methodology-inline-form"><input type="hidden" name="kind" value="observation"/><input type="hidden" name="id" value={item.id}/><span>{label} · {Number(item.measured_value).toLocaleString("en-US")} · {item.verification_status}{item.duration_basis ? ` · ${item.duration_basis.replaceAll("_", " ")}` : ""}</span>{reviewable && <button name="outcome" value="verified" type="submit">Verify</button>}<button name="outcome" value="rejected" type="submit">Reject</button></form>;
+            })}
           </div>
         </details>;
       })}</DataSection>

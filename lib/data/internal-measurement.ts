@@ -1,7 +1,7 @@
 import { requireInternalUserContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { demoImpactMetrics } from "@/lib/measurement/demo";
-import type { EvidenceStatus, ImpactMetric, MeasurementTrustState, MetricObservation } from "@/lib/measurement/types";
+import type { EvidenceStatus, ImpactMetric, MeasurementTrustState, MetricObservation, ObservationClassification } from "@/lib/measurement/types";
 import { safeEvidenceUrl } from "@/lib/security/safe-url";
 
 type Row = Record<string, unknown>;
@@ -46,7 +46,7 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
     rows(client, "measurement_metrics", "id,initiative_id,name,description,unit,improvement_direction,source_system_id,measurement_method,cadence,owner_membership_id,confidence_status,client_visible", organizationId),
     rows(client, "metric_baselines", "id,metric_id,value,period_start,period_end,source_description,evidence_id,verification_status", organizationId),
     rows(client, "metric_targets", "id,metric_id,value,target_date,rationale", organizationId),
-    rows(client, "metric_observations", "id,metric_id,measured_value,measured_at,period_start,period_end,source_description,source_reference,sample_size,evidence_id,verification_status,measurement_status,client_visible,measurement_source_id,source_mapping_id", organizationId),
+    rows(client, "metric_observations", "id,metric_id,measured_value,measured_at,period_start,period_end,source_description,source_reference,sample_size,evidence_id,verification_status,measurement_status,client_visible,measurement_source_id,source_mapping_id,observation_classification,processing_started_at,processing_completed_at,duration_basis,workflow_version,workflow_execution_id", organizationId),
     rows(client, "measurement_evidence", "id,metric_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "value_evidence", "id,model_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "value_models", "id,name", organizationId),
@@ -67,10 +67,14 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
     const baseline = baselineRows.find((item) => item.verification_status === "verified" && verifiedEvidenceIds.has(String(item.evidence_id)));
     const target = targets.find((item) => item.metric_id === id);
     const verifiedObservations = observations
-      .filter((item) => item.metric_id === id && item.verification_status === "verified" && verifiedEvidenceIds.has(String(item.evidence_id)))
+      .filter((item) => item.metric_id === id && item.verification_status === "verified"
+        && item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal"
+        && verifiedEvidenceIds.has(String(item.evidence_id)))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)));
     const current = verifiedObservations[0];
-    const latestObserved = observations.filter((item) => item.metric_id === id && (item.measurement_status === "observed" || item.measurement_status === "verified"))
+    const latestObserved = observations.filter((item) => item.metric_id === id
+      && item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal"
+      && (item.measurement_status === "observed" || item.measurement_status === "verified"))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)))[0];
     const currentEvidence = evidenceById.get(String(current?.evidence_id));
     const metricObservations: MetricObservation[] = observations
@@ -86,6 +90,10 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
           evidenceUrl: safeEvidenceUrl(sourceEvidence?.document_url),
           measurementStatus: (text(item.measurement_status) ?? (item.verification_status === "verified" ? "verified" : "unverified")) as MeasurementTrustState,
           sampleSize: numeric(item.sample_size), sourceReference: text(item.source_reference),
+          classification: (text(item.observation_classification) ?? "unclassified") as ObservationClassification,
+          processingStartedAt: text(item.processing_started_at), processingCompletedAt: text(item.processing_completed_at),
+          durationBasis: text(item.duration_basis), workflowVersion: text(item.workflow_version),
+          workflowExecutionId: text(item.workflow_execution_id),
         };
       })
       .filter((item) => Number.isFinite(item.value))

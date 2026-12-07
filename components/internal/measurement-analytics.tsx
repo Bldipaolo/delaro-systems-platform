@@ -13,9 +13,13 @@ import { TimeSeriesChart } from "@/components/analytics/time-series-chart";
 export function MeasurementAnalytics({ metrics }: { metrics: ImpactMetric[] }) {
   const [selectedId, setSelectedId] = useState(metrics[0]?.id ?? "");
   const selected = metrics.find((metric) => metric.id === selectedId) ?? metrics[0];
-  const series = useMemo(() => selected ? buildMetricSeries(selected.observations) : [], [selected]);
+  const eligibleObservations = useMemo(() => selected?.observations.filter((item) =>
+    item.classification !== "synthetic_connectivity" && item.classification !== "controlled_internal") ?? [], [selected]);
+  const series = useMemo(() => buildMetricSeries(eligibleObservations), [eligibleObservations]);
   const verifiedCount = metrics.filter((metric) => metric.currentValue !== null).length;
-  const reviewCount = metrics.reduce((total, metric) => total + metric.observations.filter((item) => item.verificationStatus === "submitted").length, 0);
+  const reviewCount = metrics.reduce((total, metric) => total + metric.observations.filter((item) => item.verificationStatus === "submitted"
+    && item.classification !== "synthetic_connectivity" && item.classification !== "controlled_internal").length, 0);
+  const syntheticCount = metrics.reduce((total, metric) => total + metric.observations.filter((item) => item.classification === "synthetic_connectivity").length, 0);
   const baselineReviewCount = metrics.filter((metric) => metric.baselineStatus !== "verified").length;
   const supportedCount = metrics.filter((metric) => metric.evidenceConfidence === "supported" || metric.evidenceConfidence === "verified").length;
 
@@ -25,7 +29,7 @@ export function MeasurementAnalytics({ metrics }: { metrics: ImpactMetric[] }) {
       <ExecutiveKpiSummary items={[
         { id: "defined", label: "Defined measures", value: String(metrics.length), context: "Measures linked to a process or improvement.", status: "pending", stateLabel: "Portfolio" },
         { id: "verified", label: "Measures with a verified actual", value: String(verifiedCount), context: "At least one evidence-backed observation has passed review.", status: verifiedCount ? "verified" : "pending", emphasis: true },
-        { id: "review", label: "Observations awaiting review", value: String(reviewCount), context: "Submitted values are visible for review but excluded from reported results.", status: reviewCount ? "submitted" : "verified", stateLabel: reviewCount ? "Review queue" : "Clear" },
+        { id: "review", label: "Observations awaiting review", value: String(reviewCount), context: `${syntheticCount} connectivity ${syntheticCount === 1 ? "check is" : "checks are"} retained outside analysis.`, status: reviewCount ? "submitted" : "verified", stateLabel: reviewCount ? "Review queue" : "Clear" },
         { id: "support", label: "Supported definitions", value: `${supportedCount} / ${metrics.length}`, context: `${baselineReviewCount} measures still lack a verified baseline.`, status: baselineReviewCount ? "pending" : "verified", stateLabel: baselineReviewCount ? "Baseline work" : "Complete" },
       ]}/>
     </section>

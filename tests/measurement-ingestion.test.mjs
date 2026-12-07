@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createMetricIntegrationToken, maxMetricObservationBytes, metricObservationSchema, parseMetricIntegrationToken } from "../lib/measurement/ingestion.ts";
+import { createMetricIntegrationToken, maxMetricObservationBytes, metricObservationSchema, observationClassification, parseMetricIntegrationToken } from "../lib/measurement/ingestion.ts";
 import { calculateImprovement } from "../lib/measurement/calculations.ts";
+import { summarizeBaseline } from "../lib/measurement/baseline.ts";
 
 test("metric reporting credentials are scoped opaque tokens", () => {
   const generated = createMetricIntegrationToken();
@@ -19,6 +20,48 @@ test("metric protocol accepts bounded observations and rejects ambiguous records
   assert.equal(metricObservationSchema.safeParse({ ...valid, periodEnd: "2026-10-31" }).success, false);
   assert.equal(metricObservationSchema.safeParse({ ...valid, customerEmail: "not accepted" }).success, false);
   assert.equal(maxMetricObservationBytes, 16 * 1024);
+});
+
+test("business duration observations require matching UTC boundaries and execution identity", () => {
+  const valid = {
+    eventId: "438-email-processing-duration", executionId: "438",
+    measurementKind: "business_processing_duration", value: 12.5, unit: "seconds",
+    measuredAt: "2026-12-06T15:00:12.500Z", processingStartedAt: "2026-12-06T15:00:00.000Z",
+    processingCompletedAt: "2026-12-06T15:00:12.500Z", durationBasis: "n8n_trigger_to_gmail_draft_audit_complete",
+    workflowVersion: "stage-5-production-hardening-2026-12-06", sampleClassification: "representative",
+    sampleSize: 1, aggregation: "individual completed processing duration",
+    sourceReference: "n8n execution 438", source: "n8n_metric_reporter",
+  };
+  const parsed = metricObservationSchema.safeParse(valid);
+  assert.equal(parsed.success, true);
+  if (parsed.success) assert.equal(observationClassification(parsed.data), "representative");
+  assert.equal(metricObservationSchema.safeParse({ ...valid, processingCompletedAt: "2026-12-06T14:59:59.000Z" }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...valid, value: 1 }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...valid, unit: "minutes" }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...valid, eventId: "wrong" }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...valid, processingCompletedAt: "2026-12-06T22:00:00.000Z", measuredAt: "2026-12-06T22:00:00.000Z", value: 25_200 }).success, false);
+});
+
+test("synthetic connectivity checks remain explicitly excluded", () => {
+  const synthetic = metricObservationSchema.parse({
+    eventId: "legacy-connectivity", value: 1, unit: "seconds", measuredAt: "2026-11-25T12:00:00Z",
+    sampleSize: 1, aggregation: "synthetic connectivity check",
+    sourceReference: "Test Email Agent Stage 4A connectivity check", source: "n8n_metric_reporter",
+  });
+  assert.equal(observationClassification(synthetic), "synthetic_connectivity");
+});
+
+test("baseline summary uses robust statistics and ignores non-finite values", () => {
+  const summary = summarizeBaseline([1, 2, 3, 4, 100, Number.NaN]);
+  assert.equal(summary?.count, 5);
+  assert.equal(summary?.minimum, 1);
+  assert.equal(summary?.maximum, 100);
+  assert.equal(summary?.median, 3);
+  assert.equal(summary?.p75, 4);
+  assert.ok(Math.abs((summary?.p90 ?? 0) - 61.6) < 1e-9);
+  assert.equal(summary?.iqr, 2);
+  assert.equal(summary?.mad, 1);
+  assert.equal(summarizeBaseline([]), null);
 });
 
 test("improvement calculation respects metric direction and zero baselines", () => {

@@ -129,6 +129,14 @@ export async function reviewMetricResult(formData: FormData) {
   }).parse(Object.fromEntries(formData));
   const { client, organizationId } = await workspace();
   const table = input.kind === "baseline" ? "metric_baselines" : "metric_observations";
+  if (input.kind === "observation" && input.outcome === "verified") {
+    const { data: candidate, error: candidateError } = await client.from("metric_observations")
+      .select("observation_classification").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
+    if (candidateError || !candidate) throw new Error("This observation is unavailable.");
+    if (["synthetic_connectivity", "controlled_internal"].includes(candidate.observation_classification)) {
+      throw new Error("Connectivity checks and controlled internal observations cannot be verified as business results.");
+    }
+  }
   const { data, error } = await client.from(table).update({ verification_status: input.outcome })
     .eq("organization_id", organizationId).eq("id", input.id)
     .in("verification_status", ["pending","submitted"]).select("id").maybeSingle();

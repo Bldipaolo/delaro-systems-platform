@@ -1,6 +1,7 @@
 export type EvidenceStatus = "pending" | "submitted" | "verified" | "rejected";
 export type ImprovementDirection = "increase" | "decrease" | "target";
 export type MeasurementTrustState = "unverified" | "estimated" | "observed" | "verified";
+export type ObservationClassification = "unclassified" | "representative" | "controlled_internal" | "synthetic_connectivity";
 
 export type MetricObservation = {
   id: string;
@@ -22,6 +23,12 @@ export type MetricObservation = {
   measurementStatus: MeasurementTrustState;
   sampleSize: number | null;
   sourceReference: string | null;
+  classification?: ObservationClassification;
+  processingStartedAt?: string | null;
+  processingCompletedAt?: string | null;
+  durationBasis?: string | null;
+  workflowVersion?: string | null;
+  workflowExecutionId?: string | null;
 };
 
 export type ImpactMetric = {
