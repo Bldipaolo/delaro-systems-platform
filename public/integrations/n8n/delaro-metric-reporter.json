@@ -10,7 +10,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={\n  \"eventId\": \"{{$execution.id}}-duration\",\n  \"value\": {{$json.durationMinutes}},\n  \"unit\": \"minutes\",\n  \"measuredAt\": \"{{$now.toISO()}}\",\n  \"sampleSize\": 1,\n  \"aggregation\": \"single execution\",\n  \"sourceReference\": \"n8n execution {{$execution.id}}\",\n  \"source\": \"n8n_metric_reporter\"\n}"
+        "body": "={\n  \"eventId\": \"{{$execution.id}}-YOUR-SPEC-KEY\",\n  \"executionId\": \"{{$execution.id}}\",\n  \"measurementSpecKey\": \"YOUR-SPEC-KEY\",\n  \"measurementDefinitionVersion\": 1,\n  \"measurementKind\": \"duration\",\n  \"value\": {{$json.measuredValue}},\n  \"unit\": \"seconds\",\n  \"measuredAt\": \"{{$json.processingCompletedAt}}\",\n  \"processingStartedAt\": \"{{$json.processingStartedAt}}\",\n  \"processingCompletedAt\": \"{{$json.processingCompletedAt}}\",\n  \"durationBasis\": \"YOUR-CONFIGURED-MEASUREMENT-BASIS\",\n  \"workflowVersion\": \"YOUR-WORKFLOW-VERSION\",\n  \"sampleClassification\": \"representative\",\n  \"sampleSize\": 1,\n  \"aggregation\": \"individual completed execution\",\n  \"sourceReference\": \"n8n execution {{$execution.id}}\",\n  \"source\": \"n8n_metric_reporter\"\n}"
       },
       "id": "delaro-metric-reporter",
       "name": "Report Metric to Delaro",

@@ -25,8 +25,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return response({ accepted: false, error: "Invalid metric observation.", fields: parsed.error.issues.map((issue) => issue.path.join(".")).filter(Boolean) }, 400);
   const observation = parsed.data;
 
+  const isSpecified = "measurementSpecKey" in observation;
   const isBusinessDuration = observation.measurementKind === "business_processing_duration";
-  const { data, error } = await createAdminClient().rpc("ingest_metric_observation_v2", {
+  const common = {
     target_credential_id: token.credentialId,
     supplied_secret_hash: token.secretHash,
     external_event_key: observation.eventId,
@@ -41,12 +42,27 @@ export async function POST(request: Request) {
     reported_source: observation.source,
     reported_payload_digest: metricSha256(rawBody),
     reported_observation_classification: observationClassification(observation),
-    reported_processing_started_at: isBusinessDuration ? observation.processingStartedAt : null,
-    reported_processing_completed_at: isBusinessDuration ? observation.processingCompletedAt : null,
-    reported_duration_basis: isBusinessDuration ? observation.durationBasis : null,
-    reported_workflow_version: isBusinessDuration ? observation.workflowVersion : null,
-    reported_workflow_execution_id: isBusinessDuration ? observation.executionId : null,
-  });
+  };
+  const { data, error } = isSpecified
+    ? await createAdminClient().rpc("ingest_metric_observation_v3", {
+        ...common,
+        reported_spec_key: observation.measurementSpecKey,
+        reported_measurement_kind: observation.measurementKind,
+        reported_processing_started_at: observation.processingStartedAt ?? null,
+        reported_processing_completed_at: observation.processingCompletedAt ?? null,
+        reported_duration_basis: observation.durationBasis ?? null,
+        reported_workflow_version: observation.workflowVersion ?? null,
+        reported_workflow_execution_id: observation.executionId,
+        reported_measurement_definition_version: observation.measurementDefinitionVersion,
+      })
+    : await createAdminClient().rpc("ingest_metric_observation_v2", {
+        ...common,
+        reported_processing_started_at: isBusinessDuration ? observation.processingStartedAt : null,
+        reported_processing_completed_at: isBusinessDuration ? observation.processingCompletedAt : null,
+        reported_duration_basis: isBusinessDuration ? observation.durationBasis : null,
+        reported_workflow_version: isBusinessDuration ? observation.workflowVersion : null,
+        reported_workflow_execution_id: isBusinessDuration ? observation.executionId : null,
+      });
   if (error) {
     if (error.code === "42501") return response({ accepted: false, error: "Invalid metric reporting credential." }, 401);
     if (error.code === "54000") return response({ accepted: false, error: "Metric reporting rate limit exceeded. Retry after one minute." }, 429);

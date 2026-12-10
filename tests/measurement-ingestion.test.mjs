@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createMetricIntegrationToken, maxMetricObservationBytes, metricObservationSchema, observationClassification, parseMetricIntegrationToken } from "../lib/measurement/ingestion.ts";
+import { createMetricIntegrationToken, maxMetricObservationBytes, metricObservationEventId, metricObservationSchema, observationClassification, parseMetricIntegrationToken } from "../lib/measurement/ingestion.ts";
 import { calculateImprovement } from "../lib/measurement/calculations.ts";
 import { summarizeBaseline } from "../lib/measurement/baseline.ts";
+import { baselineEvidenceState, isObservationEligible } from "../lib/measurement/policy.ts";
 
 test("metric reporting credentials are scoped opaque tokens", () => {
   const generated = createMetricIntegrationToken();
@@ -49,6 +50,42 @@ test("synthetic connectivity checks remain explicitly excluded", () => {
     sourceReference: "Test Email Agent Stage 4A connectivity check", source: "n8n_metric_reporter",
   });
   assert.equal(observationClassification(synthetic), "synthetic_connectivity");
+});
+
+test("versioned workflow measurements use generic deterministic event identity", () => {
+  const duration = {
+    eventId: metricObservationEventId("execution-2153", "processing-duration"), executionId: "execution-2153",
+    measurementSpecKey: "processing-duration", measurementDefinitionVersion: 2, measurementKind: "duration",
+    value: 1.5, unit: "minutes", measuredAt: "2026-12-06T15:01:30.000Z",
+    processingStartedAt: "2026-12-06T15:00:00.000Z", processingCompletedAt: "2026-12-06T15:01:30.000Z",
+    durationBasis: "accepted_to_completed", workflowVersion: "workflow-v7", sampleClassification: "representative",
+    sampleSize: 1, aggregation: "individual completed execution", sourceReference: "n8n execution execution-2153", source: "n8n_metric_reporter",
+  };
+  assert.equal(metricObservationSchema.safeParse(duration).success, true);
+  assert.equal(metricObservationSchema.safeParse({ ...duration, eventId: "email-specific-suffix" }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...duration, value: 90 }).success, false);
+  assert.equal(metricObservationSchema.safeParse({ ...duration, measurementKind: "count" }).success, false);
+});
+
+test("one workflow execution can emit distinct metric-scoped events", () => {
+  const duration = metricObservationEventId("execution-42", "processing-duration");
+  const touches = metricObservationEventId("execution-42", "manual-touch-count");
+  assert.notEqual(duration, touches);
+  assert.equal(new Set([duration, touches]).size, 2);
+});
+
+test("strict and legacy eligibility remain deliberately different", () => {
+  assert.equal(isObservationEligible({ policy: "legacy_compatible", classification: "unclassified" }), true);
+  assert.equal(isObservationEligible({ policy: "strict_production", classification: "unclassified" }), false);
+  assert.equal(isObservationEligible({ policy: "strict_production", classification: "representative", provenanceValidated: true, specificationMatches: true, definitionVersionMatches: true }), true);
+  assert.equal(isObservationEligible({ policy: "strict_production", classification: "representative", provenanceValidated: false, specificationMatches: true, definitionVersionMatches: true }), false);
+  assert.equal(isObservationEligible({ policy: "strict_production", classification: "controlled_internal", provenanceValidated: true, specificationMatches: true, definitionVersionMatches: true }), false);
+});
+
+test("baseline policy rejects one sample and uses metric-specific sufficiency", () => {
+  assert.equal(baselineEvidenceState(1, 5), "insufficient_representative_evidence");
+  assert.equal(baselineEvidenceState(5, 5), "candidate_available");
+  assert.throws(() => baselineEvidenceState(1, 1), /at least two/);
 });
 
 test("baseline summary uses robust statistics and ignores non-finite values", () => {

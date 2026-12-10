@@ -438,11 +438,22 @@ export async function evaluateMetric(metricId: string, organizationId?: string) 
   const rules = await ensureRules(context, metricDefaults(context, Boolean(target)));
   const oldestMinutes = Math.max(...rules.map((rule) => (rule.current_window_minutes ?? 0) + (rule.reference_window_minutes ?? 0)), 44_640);
   const since = new Date(Date.now() - oldestMinutes * 60_000).toISOString();
-  const { data: rows, error: observationError } = await client.from("metric_observations")
+  const { data: specification } = await client.from("measurement_specifications")
+    .select("id,provenance_policy,stage5_eligible,definition_version")
+    .eq("organization_id", metric.organization_id).eq("metric_id", metric.id).eq("status", "active").maybeSingle();
+  let observationQuery = client.from("metric_observations")
     .select("measured_value,measured_at,sample_size,aggregation_method,period_start,period_end,measurement_source_id,observation_classification")
     .eq("organization_id", context.organizationId).eq("metric_id", context.entityId).neq("measurement_status", "rejected")
-    .in("observation_classification", ["unclassified", "representative"])
-    .gte("measured_at", since).order("measured_at", { ascending: false }).limit(1_000);
+    .gte("measured_at", since);
+  if (specification?.provenance_policy === "strict_production") {
+    observationQuery = observationQuery.eq("measurement_specification_id", specification.id)
+      .eq("measurement_definition_version", specification.definition_version)
+      .eq("observation_classification", "representative").eq("provenance_validated", true);
+  } else {
+    observationQuery = observationQuery.in("observation_classification", ["unclassified", "representative"]);
+  }
+  const observationLimit = specification && !specification.stage5_eligible ? 0 : 1_000;
+  const { data: rows, error: observationError } = await observationQuery.order("measured_at", { ascending: false }).limit(observationLimit);
   if (observationError) throw new Error(`Metric history unavailable: ${observationError.code ?? "unknown"}`);
   const sourceId = rows?.find((row) => row.measurement_source_id)?.measurement_source_id ?? null;
   const { status: sourceHealth } = await sourceHealthForObservation(sourceId);

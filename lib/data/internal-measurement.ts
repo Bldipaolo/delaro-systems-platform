@@ -42,11 +42,11 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
   const client = await createClient();
   if (!client) throw new Error("Supabase is unavailable.");
   const organizationId = context.organization.id;
-  const [metricRows, baselines, targets, observations, measurementEvidence, valueEvidence, models, people, systems, measurementSources, sourceMappings] = await Promise.all([
+  const [metricRows, baselines, targets, observations, measurementEvidence, valueEvidence, models, people, systems, measurementSources, sourceMappings, specifications] = await Promise.all([
     rows(client, "measurement_metrics", "id,initiative_id,name,description,unit,improvement_direction,source_system_id,measurement_method,cadence,owner_membership_id,confidence_status,client_visible", organizationId),
-    rows(client, "metric_baselines", "id,metric_id,value,period_start,period_end,source_description,evidence_id,verification_status", organizationId),
+    rows(client, "metric_baselines", "id,metric_id,value,period_start,period_end,source_description,evidence_id,verification_status,verified_at", organizationId),
     rows(client, "metric_targets", "id,metric_id,value,target_date,rationale", organizationId),
-    rows(client, "metric_observations", "id,metric_id,measured_value,measured_at,period_start,period_end,source_description,source_reference,sample_size,evidence_id,verification_status,measurement_status,client_visible,measurement_source_id,source_mapping_id,observation_classification,processing_started_at,processing_completed_at,duration_basis,workflow_version,workflow_execution_id", organizationId),
+    rows(client, "metric_observations", "id,metric_id,measured_value,measured_at,period_start,period_end,source_description,source_reference,sample_size,evidence_id,verification_status,measurement_status,client_visible,measurement_source_id,source_mapping_id,observation_classification,processing_started_at,processing_completed_at,duration_basis,workflow_version,workflow_execution_id,measurement_specification_id,measurement_definition_version,provenance_validated", organizationId),
     rows(client, "measurement_evidence", "id,metric_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "value_evidence", "id,model_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "value_models", "id,name", organizationId),
@@ -54,6 +54,7 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
     rows(client, "systems", "id,name", organizationId),
     rows(client, "measurement_sources", "id,name,status,health_summary,last_successful_at,last_record_at,client_visible", organizationId),
     rows(client, "measurement_source_mappings", "id,source_id,metric_id,status,client_visible", organizationId),
+    rows(client, "measurement_specifications", "id,metric_id,spec_key,measurement_kind,metric_role,provenance_policy,definition_version,minimum_baseline_sample_count,status", organizationId),
   ]);
 
   const evidenceById = new Map(measurementEvidence.map((item) => [String(item.id), item]));
@@ -63,17 +64,22 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
 
   const metrics = metricRows.map((metric): ImpactMetric => {
     const id = String(metric.id);
+    const specification = specifications.find((item) => item.metric_id === id && item.status === "active");
+    const isEligible = (item: Row) => specification?.provenance_policy === "strict_production"
+      ? item.observation_classification === "representative" && item.provenance_validated === true
+        && item.measurement_specification_id === specification.id
+        && item.measurement_definition_version === specification.definition_version
+      : item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal";
     const baselineRows = baselines.filter((item) => item.metric_id === id);
-    const baseline = baselineRows.find((item) => item.verification_status === "verified" && verifiedEvidenceIds.has(String(item.evidence_id)));
+    const baseline = baselineRows.filter((item) => item.verification_status === "verified" && verifiedEvidenceIds.has(String(item.evidence_id)))
+      .sort((a, b) => String(b.verified_at ?? "").localeCompare(String(a.verified_at ?? "")))[0];
     const target = targets.find((item) => item.metric_id === id);
     const verifiedObservations = observations
-      .filter((item) => item.metric_id === id && item.verification_status === "verified"
-        && item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal"
+      .filter((item) => item.metric_id === id && item.verification_status === "verified" && isEligible(item)
         && verifiedEvidenceIds.has(String(item.evidence_id)))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)));
     const current = verifiedObservations[0];
-    const latestObserved = observations.filter((item) => item.metric_id === id
-      && item.observation_classification !== "synthetic_connectivity" && item.observation_classification !== "controlled_internal"
+    const latestObserved = observations.filter((item) => item.metric_id === id && isEligible(item)
       && (item.measurement_status === "observed" || item.measurement_status === "verified"))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)))[0];
     const currentEvidence = evidenceById.get(String(current?.evidence_id));
@@ -94,6 +100,9 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
           processingStartedAt: text(item.processing_started_at), processingCompletedAt: text(item.processing_completed_at),
           durationBasis: text(item.duration_basis), workflowVersion: text(item.workflow_version),
           workflowExecutionId: text(item.workflow_execution_id),
+          measurementSpecificationId: text(item.measurement_specification_id),
+          measurementDefinitionVersion: numeric(item.measurement_definition_version),
+          provenanceValidated: item.provenance_validated === true,
         };
       })
       .filter((item) => Number.isFinite(item.value))
@@ -124,6 +133,12 @@ export async function getInternalMeasurement(): Promise<{ metrics: ImpactMetric[
       evidenceDescription: text(currentEvidence?.description) ?? text(currentEvidence?.source_reference),
       evidenceUrl: safeEvidenceUrl(currentEvidence?.document_url), lastMeasuredAt: text(current?.measured_at),
       ownerName: text(owner?.display_name), observations: metricObservations, demo: false,
+      specificationId: text(specification?.id), specificationKey: text(specification?.spec_key),
+      measurementKind: text(specification?.measurement_kind) as ImpactMetric["measurementKind"],
+      metricRole: text(specification?.metric_role) as ImpactMetric["metricRole"],
+      provenancePolicy: text(specification?.provenance_policy) as ImpactMetric["provenancePolicy"],
+      measurementDefinitionVersion: numeric(specification?.definition_version),
+      minimumBaselineSampleCount: numeric(specification?.minimum_baseline_sample_count),
     };
   });
 

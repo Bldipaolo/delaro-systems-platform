@@ -13,8 +13,11 @@ import { TimeSeriesChart } from "@/components/analytics/time-series-chart";
 export function MeasurementAnalytics({ metrics }: { metrics: ImpactMetric[] }) {
   const [selectedId, setSelectedId] = useState(metrics[0]?.id ?? "");
   const selected = metrics.find((metric) => metric.id === selectedId) ?? metrics[0];
-  const eligibleObservations = useMemo(() => selected?.observations.filter((item) =>
-    item.classification !== "synthetic_connectivity" && item.classification !== "controlled_internal") ?? [], [selected]);
+  const eligibleObservations = useMemo(() => selected?.observations.filter((item) => selected.provenancePolicy === "strict_production"
+    ? item.classification === "representative" && item.provenanceValidated
+      && item.measurementSpecificationId === selected.specificationId
+      && item.measurementDefinitionVersion === selected.measurementDefinitionVersion
+    : item.classification !== "synthetic_connectivity" && item.classification !== "controlled_internal") ?? [], [selected]);
   const series = useMemo(() => buildMetricSeries(eligibleObservations), [eligibleObservations]);
   const verifiedCount = metrics.filter((metric) => metric.currentValue !== null).length;
   const reviewCount = metrics.reduce((total, metric) => total + metric.observations.filter((item) => item.verificationStatus === "submitted"
@@ -47,7 +50,7 @@ export function MeasurementAnalytics({ metrics }: { metrics: ImpactMetric[] }) {
         </AnalyticsDetailPanel>
         <AnalyticsDetailPanel title="Measurement record" meta={<span>{selected.demo ? "Illustrative example" : "Internal definition"}</span>}>
           <div className="metric-value-sequence"><div><span>Baseline</span><strong>{formatUnitValue(selected.baselineValue, selected.unit)}</strong><small>{selected.baselineStatus === "verified" ? "Verified" : selected.baselineStatus === "rejected" ? "Needs revision" : "Review pending"}</small></div><b aria-hidden="true">→</b><div><span>Target</span><strong>{formatUnitValue(selected.targetValue, selected.unit)}</strong><small>Expected</small></div><b aria-hidden="true">→</b><div><span>Latest verified</span><strong>{formatUnitValue(selected.currentValue, selected.unit)}</strong><small>{selected.currentValue === null ? "Evidence pending" : "Verified actual"}</small></div></div>
-          <dl className="analytics-facts"><div><dt>Method</dt><dd>{selected.measurementMethod ?? "Not specified"}</dd></div><div><dt>Cadence</dt><dd>{selected.cadence ?? "Not specified"}</dd></div><div><dt>Owner</dt><dd>{selected.ownerName ?? "Not assigned"}</dd></div><div><dt>Source</dt><dd>{selected.source ?? "Not recorded"}</dd></div><div><dt>Last verified</dt><dd>{formatDate(selected.lastMeasuredAt)}</dd></div><div><dt>Confidence</dt><dd>{selected.evidenceConfidence}</dd></div></dl>
+          <dl className="analytics-facts"><div><dt>Metric role</dt><dd>{selected.metricRole?.replaceAll("_", " ") ?? "Not classified"}</dd></div><div><dt>Provenance policy</dt><dd>{selected.provenancePolicy === "strict_production" ? "Strict production" : selected.provenancePolicy === "legacy_compatible" ? "Legacy-compatible" : "No specification"}</dd></div><div><dt>Definition version</dt><dd>{selected.measurementDefinitionVersion ? `v${selected.measurementDefinitionVersion}` : "Not versioned"}</dd></div><div><dt>Method</dt><dd>{selected.measurementMethod ?? "Not specified"}</dd></div><div><dt>Cadence</dt><dd>{selected.cadence ?? "Not specified"}</dd></div><div><dt>Owner</dt><dd>{selected.ownerName ?? "Not assigned"}</dd></div><div><dt>Source</dt><dd>{selected.source ?? "Not recorded"}</dd></div><div><dt>Last verified</dt><dd>{formatDate(selected.lastMeasuredAt)}</dd></div><div><dt>Confidence</dt><dd>{selected.evidenceConfidence}</dd></div></dl>
         </AnalyticsDetailPanel>
       </div>}
     </section>

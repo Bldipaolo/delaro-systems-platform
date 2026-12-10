@@ -92,12 +92,12 @@ export async function submitMetricBaseline(formData: FormData) {
   const { data: evidence } = await client.from("measurement_evidence").select("id")
     .eq("organization_id", organizationId).eq("metric_id", input.metricId).eq("id", input.evidenceId).maybeSingle();
   if (!evidence) throw new Error("Select evidence for this metric.");
-  const { error } = await client.from("metric_baselines").upsert({
+  const { error } = await client.from("metric_baselines").insert({
     organization_id: organizationId, metric_id: input.metricId, value: input.value,
     period_start: input.periodStart || null, period_end: input.periodEnd || null,
     evidence_id: input.evidenceId, source_description: input.sourceDescription || null,
-    verification_status: "submitted",
-  }, { onConflict: "organization_id,metric_id" });
+    verification_status: "submitted", statistic_used: "manual",
+  });
   if (error) { console.error("Baseline submit failed", { code: error.code }); throw new Error("Unable to submit this baseline. A verified baseline cannot be replaced."); }
   refresh();
 }
@@ -147,9 +147,87 @@ export async function reviewMetricResult(formData: FormData) {
 
 export type MetricCredentialState = { token: string | null; error: string | null };
 
+export async function saveMeasurementSpecification(formData: FormData) {
+  const input = z.object({
+    metricId: z.string().uuid(), workflowId: z.string().uuid(),
+    specKey: z.string().trim().regex(/^[a-z][a-z0-9-]{2,63}$/), name: z.string().trim().min(2).max(160),
+    description: z.string().trim().max(2000), measurementKind: z.enum(["duration","count","rate","percentage","currency","quantity","binary","ratio"]),
+    metricRole: z.enum(["system_health","workflow_performance","process_performance","business_outcome","economic_outcome"]),
+    measurementBasis: z.string().trim().min(3).max(1000), startBoundary: z.string().trim().max(1000), completionBoundary: z.string().trim().max(1000),
+    expectedSampleSize: z.coerce.number().int().positive().max(1_000_000), expectedAggregation: z.string().trim().min(1).max(160),
+    provenancePolicy: z.enum(["legacy_compatible","strict_production"]), minimumBaselineSampleCount: z.coerce.number().int().min(2).max(10_000),
+    baselineStatistic: z.enum(["median","mean","latest"]), workflowVersionPolicy: z.enum(["not_required","warn_on_change","require_consistent"]),
+    strictAcknowledgement: z.string().optional(),
+  }).parse(Object.fromEntries(formData));
+  if (input.measurementKind === "duration" && (!input.startBoundary || !input.completionBoundary)) throw new Error("Duration measures require explicit start and completion boundaries.");
+  if (input.provenancePolicy === "strict_production" && input.strictAcknowledgement !== "on") throw new Error("Confirm that strict provenance instrumentation is already configured.");
+  const { client, organizationId, membershipId } = await workspace();
+  const [{ data: metric }, { data: link }, { data: source }] = await Promise.all([
+    client.from("measurement_metrics").select("id,unit").eq("organization_id", organizationId).eq("id", input.metricId).maybeSingle(),
+    client.from("workflow_metrics").select("workflow_id").eq("organization_id", organizationId).eq("workflow_id", input.workflowId).eq("metric_id", input.metricId).maybeSingle(),
+    client.from("measurement_sources").select("id").eq("organization_id", organizationId).eq("workflow_id", input.workflowId).neq("status", "disabled").order("created_at").limit(1).maybeSingle(),
+  ]);
+  if (!metric || !link) throw new Error("The workflow must be linked to this metric.");
+  const { error } = await client.from("measurement_specifications").insert({
+    organization_id: organizationId, metric_id: input.metricId, workflow_id: input.workflowId,
+    measurement_source_id: source?.id ?? null, spec_key: input.specKey, name: input.name, description: input.description || null,
+    measurement_kind: input.measurementKind, canonical_unit: metric.unit, metric_role: input.metricRole,
+    measurement_basis: input.measurementBasis, start_boundary_description: input.startBoundary || null,
+    completion_boundary_description: input.completionBoundary || null, expected_sample_size: input.expectedSampleSize,
+    expected_aggregation: input.expectedAggregation, provenance_mode: input.measurementKind === "duration" ? "explicit_boundaries" : "reported_value",
+    provenance_policy: input.provenancePolicy, minimum_baseline_sample_count: input.minimumBaselineSampleCount,
+    baseline_statistic: input.baselineStatistic, workflow_version_policy: input.workflowVersionPolicy,
+    stage5_eligible: true, definition_version: 1, status: "active", created_by_membership_id: membershipId,
+  });
+  if (error) { console.error("Measurement specification save failed", { code: error.code }); throw new Error("Unable to save this specification. Retire or version the existing active specification first."); }
+  refresh();
+}
+
+export async function generateBaselineCandidate(formData: FormData) {
+  const input = z.object({ specificationId: z.string().uuid() }).parse(Object.fromEntries(formData));
+  const { client } = await workspace();
+  const { error } = await client.rpc("generate_metric_baseline_candidate", { target_specification_id: input.specificationId });
+  if (error) {
+    if (error.code === "23514" || error.message.includes("Insufficient representative evidence")) throw new Error("Insufficient representative evidence. Continue collecting normal live activity.");
+    throw new Error("Unable to generate a baseline candidate.");
+  }
+  refresh();
+}
+
+export async function reviewBaselineCandidate(formData: FormData) {
+  const input = z.object({
+    candidateId: z.string().uuid(), outcome: z.enum(["verified","rejected","more_data_required"]),
+    evidenceId: optionalUuid, reviewNotes: z.string().trim().max(2000),
+  }).parse(Object.fromEntries(formData));
+  if (input.outcome === "verified" && !input.evidenceId) throw new Error("Choose verified published evidence before approving the baseline.");
+  const { client } = await workspace();
+  const { error } = await client.rpc("review_metric_baseline_candidate", {
+    target_candidate_id: input.candidateId, review_outcome: input.outcome,
+    target_evidence_id: input.evidenceId || null, review_comment: input.reviewNotes || null,
+  });
+  if (error) { console.error("Baseline candidate review failed", { code: error.code }); throw new Error("Unable to complete baseline review. Confirm evidence, source health, and sample sufficiency."); }
+  refresh();
+}
+
+export async function excludeMetricObservation(formData: FormData) {
+  const input = z.object({
+    observationId: z.string().uuid(), metricId: z.string().uuid(), specificationId: optionalUuid,
+    reason: z.enum(["instrumentation_failure","duplicate","known_nonrepresentative","corrupted_boundaries"]),
+    explanation: z.string().trim().min(3).max(2000),
+  }).parse(Object.fromEntries(formData));
+  const { client, organizationId, membershipId } = await workspace();
+  const { error } = await client.from("metric_observation_exclusions").insert({
+    organization_id: organizationId, metric_id: input.metricId, observation_id: input.observationId,
+    measurement_specification_id: input.specificationId || null, reason: input.reason,
+    explanation: input.explanation, excluded_by_membership_id: membershipId,
+  });
+  if (error) { console.error("Observation exclusion failed", { code: error.code }); throw new Error("Unable to record this exclusion."); }
+  refresh();
+}
+
 export async function rotateMetricCredential(_: MetricCredentialState, formData: FormData): Promise<MetricCredentialState> {
   const parsed = z.object({
-    metricId: z.string().uuid(), workflowId: optionalUuid,
+    metricId: z.string().uuid(), workflowId: optionalUuid, specificationId: optionalUuid,
     label: z.string().trim().min(2).max(160), rateLimit: z.coerce.number().int().min(1).max(600),
   }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { token: null, error: "Review the metric reporter settings." };
@@ -157,12 +235,14 @@ export async function rotateMetricCredential(_: MetricCredentialState, formData:
   const { data: metric } = await client.from("measurement_metrics").select("id").eq("organization_id", organizationId).eq("id", parsed.data.metricId).maybeSingle();
   if (!metric) return { token: null, error: "Metric not found in this organization." };
   const credential = createMetricIntegrationToken();
-  const { error } = await client.rpc("rotate_metric_ingestion_credential", {
+  const credentialArgs = {
     target_metric_id: parsed.data.metricId, target_workflow_id: parsed.data.workflowId || null,
     new_credential_id: credential.credentialId, new_secret_hash: credential.secretHash,
-    new_token_hint: credential.tokenHint, credential_label: parsed.data.label,
-    credential_rate_limit: parsed.data.rateLimit,
-  });
+    new_token_hint: credential.tokenHint, credential_label: parsed.data.label, credential_rate_limit: parsed.data.rateLimit,
+  };
+  const { error } = parsed.data.specificationId
+    ? await client.rpc("rotate_metric_ingestion_credential_v2", { ...credentialArgs, target_specification_id: parsed.data.specificationId })
+    : await client.rpc("rotate_metric_ingestion_credential", credentialArgs);
   if (error) { console.error("Metric credential rotation failed", { code: error.code }); return { token: null, error: "Unable to create this scoped reporting credential." }; }
   revalidatePath("/measurement");
   return { token: credential.token, error: null };

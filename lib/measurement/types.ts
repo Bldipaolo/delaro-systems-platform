@@ -2,6 +2,9 @@ export type EvidenceStatus = "pending" | "submitted" | "verified" | "rejected";
 export type ImprovementDirection = "increase" | "decrease" | "target";
 export type MeasurementTrustState = "unverified" | "estimated" | "observed" | "verified";
 export type ObservationClassification = "unclassified" | "representative" | "controlled_internal" | "synthetic_connectivity";
+export type ProvenancePolicy = "legacy_compatible" | "strict_production";
+export type MeasurementKind = "duration" | "count" | "rate" | "percentage" | "currency" | "quantity" | "binary" | "ratio";
+export type MetricRole = "system_health" | "workflow_performance" | "process_performance" | "business_outcome" | "economic_outcome";
 
 export type MetricObservation = {
   id: string;
@@ -29,6 +32,9 @@ export type MetricObservation = {
   durationBasis?: string | null;
   workflowVersion?: string | null;
   workflowExecutionId?: string | null;
+  measurementSpecificationId?: string | null;
+  measurementDefinitionVersion?: number | null;
+  provenanceValidated?: boolean;
 };
 
 export type ImpactMetric = {
@@ -61,6 +67,13 @@ export type ImpactMetric = {
   evidenceUrl: string | null;
   lastMeasuredAt: string | null;
   ownerName: string | null;
+  specificationId?: string | null;
+  specificationKey?: string | null;
+  measurementKind?: MeasurementKind | null;
+  metricRole?: MetricRole | null;
+  provenancePolicy?: ProvenancePolicy | null;
+  measurementDefinitionVersion?: number | null;
+  minimumBaselineSampleCount?: number | null;
   observations: MetricObservation[];
   demo: boolean;
 };
