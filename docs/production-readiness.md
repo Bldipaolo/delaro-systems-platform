@@ -1,8 +1,34 @@
 # Production readiness acceptance record
 
-Updated 6 December 2026.
+Updated 10 December 2026.
 
-**Status: The tested Stage 1–6A.1 controls pass at the database and application layers. Authenticated workflow telemetry is live, but the platform is not yet operationally validated for a pilot because the selected workflow has no real verified measurement baseline. Email-provider configuration, short-interval incident scheduling, leaked-password protection, live client-only acceptance, live HubSpot acceptance, dependency advisories, and document operating procedures also remain open.**
+**Status: The tested Stage 1–6A.1 controls pass at the database and application layers. Reusable strict workflow measurement is live and four representative Test Email Agent samples reconcile to n8n, but the platform is not yet operationally validated for a pilot because the configured five-sample floor and human-reviewed verified baseline have not been reached. Email-provider configuration, short-interval incident scheduling, leaked-password protection, live client-only acceptance, live HubSpot acceptance, dependency advisories, and document operating procedures also remain open.**
+
+## Reusable measurement framework hardening — 10 December 2026
+
+| Control or journey | Result | Actual verification | Evidence / limitation |
+| --- | --- | --- | --- |
+| Versioned measurement specification | PASS | Applied production migrations and queried the Test Email Agent reference specification. | Declarative kind, unit, basis, boundaries, role, provenance policy, baseline policy, Stage 5 policy, workflow version, and definition version are tenant-scoped. No executable code is stored. |
+| Generic event identity and multi-metric execution | PASS | Unit tests plus live rollback SQL reported a duration and a count metric from one fixture execution. | `<executionId>-<measurementSpecKey>` remained idempotent per metric and did not collide across metrics. Existing Test Email Agent v2 identity remains compatible. |
+| Strict versus legacy policy | PASS | Unit and SQL tests exercised representative, unclassified, controlled, and connectivity classifications. | Strict production accepts only version-matched, provenance-validated representative records for source health, baseline, verification, and Stage 5A. Legacy-compatible metrics intentionally retain representative/unclassified analytics. |
+| Duration and non-duration compatibility | PASS | SQL ingestion accepted explicit-boundary duration and boundary-free count observations after the forward constraint migration. | Duration values reconcile to seconds/minutes/hours. Count/rate-style metrics retain workflow execution identity without fake duration boundaries. |
+| Baseline candidate governance | PASS | SQL rejected one sample, generated a two-sample median candidate, required verified published evidence and human review, then created a verified immutable baseline. | Candidate statistics are descriptive; stale candidates are rejected; raw exclusions remain retained and attributed. Fixture transaction rolled back. |
+| Prior baseline preservation | PASS | Schema and SQL review path permit multiple verified baselines and link a new baseline to the prior verified baseline. | Verified history is immutable; one open submitted review per metric is enforced. Production has no verified pilot baseline yet. |
+| Tenant and role isolation | PASS | SQL switched to client and suspended identities and queried governance records. | Both received zero specification/candidate rows; internal actions and RPCs derive active reviewer membership server-side. |
+| Stage 4/5 regression | PASS | Re-ran Stage 4A ingestion/live-pilot, Stage 4C mapping/source, and Stage 5A live rollback suites. | All passed after the measurement migrations; fixtures rolled back. |
+| Full SQL acceptance directory | PASS | Executed every file in `supabase/tests` against production after all three migrations. | 19 of 19 scripts passed; each fixture transaction rolled back. |
+| Unit suite / TypeScript / production build | PASS | `npm test`, `npm run typecheck`, and `npm run build` with existing production configuration. | 125 tests passed; TypeScript exited 0; Next.js built all 46 routes. |
+| Live Test Email Agent reconciliation | PASS for four samples | Compared n8n executions 2153–2156 and total runtimes with stored IDs, versions, UTC boundaries, values, and receipt timestamps. | Exact boundary deltas: 18.565s, 24.415s, 23.287s, 22.027s. Same workflow and definition versions. Source healthy. |
+| Live verified baseline | NOT TESTED / NOT ELIGIBLE | Production query counted 4 eligible representative, 12 connectivity, 0 controlled, 0 verified observations, and 0 verified baselines. | The specification requires 5 samples. No candidate or baseline was forced; descriptive median 22.657s is not a baseline. |
+| Post-migration database advisors | PASS WITH FOLLOW-UP | Ran Supabase security, performance, and health advisors after migration. | Health returned no findings. The security advisor reports the intentionally inaccessible private source tables, three guarded authenticated `SECURITY DEFINER` RPCs, and leaked-password protection disabled. Performance reports broader legacy foreign-key/index work. The guarded RPCs are role/tenant checked and covered by negative SQL tests, but should receive explicit risk acceptance or later private-schema redesign. |
+
+Applied migrations:
+
+- `measurement_framework_hardening`
+- `measurement_framework_non_duration_boundaries`
+- `measurement_framework_guard_fix`
+
+Remaining measurement blocker: allow normal representative activity to continue, reconcile at least the next eligible sample, review time coverage/version consistency/source evidence, generate the candidate, and complete explicit internal baseline review. Stage 6B remains blocked until that real milestone or stronger pilot evidence changes the roadmap.
 
 This record covers the Stage 1 hardening performed after commit `4c0e44b04dacd1499d1a7ad63e2bece09c8f1895` and the focused Stage 2 implementation-management verification appended below.
 
@@ -283,9 +309,9 @@ This pass hardens the existing Stage 6A system and records the first real pilot 
 
 | Capability | Classification | Actual evidence | Result |
 | --- | --- | --- | --- |
-| Test Email Agent telemetry | Live production accepted | Atlantic Operations Group has 35 authenticated execution records: 33 successful and 2 failed. Latest record is n8n execution 2153 from 6 December 2026 at 21:19 ET. | Workflow transport and tenant attribution are live. |
+| Test Email Agent telemetry | Live production accepted | Atlantic Operations Group has 38 authenticated execution records: 36 successful and 2 failed. Latest record is n8n execution 2156 from 10 December 2026 at 09:32 ET. | Workflow transport and tenant attribution are live. |
 | Controlled failure transport | Controlled internal accepted | Two failure records came from the documented isolated failure harness and n8n error reporter. | Failure reporting works; this is not evidence of a normal-production business failure. |
-| Real business measurement instrumentation | Live production accepted; baseline not yet live accepted | The Test Email Agent captures UTC start at `Normalize Incoming Email` and UTC completion after Gmail draft creation plus validated-audit persistence. Published n8n execution 2153 succeeded and produced one representative 18.565-second observation with matching boundaries, version, source, and execution identity. Production contains 1 representative, 0 controlled, 12 synthetic, and 0 verified observations; source status is healthy. | Outcome B achieved: real measurement and source freshness are live, while one sample remains insufficient for a verified baseline. |
+| Real business measurement instrumentation | Live production accepted; baseline not yet live accepted | The Test Email Agent captures UTC start at `Normalize Incoming Email` and UTC completion after Gmail draft creation plus validated-audit persistence. Executions 2153–2156 produced four representative observations with matching boundaries, versions, sources, and identities. Production contains 4 representative, 0 controlled, 12 synthetic, and 0 verified observations; source status is healthy. | Outcome B remains correct: real measurement and source freshness are live, while 4 samples remain below the configured candidate floor of 5. |
 | Stage 5A signal | Not yet live accepted | Production contains no qualifying real metric evidence for this pilot. | **No real signal crossed configured thresholds during the pilot window.** |
 | Stage 5B constraint | Not yet live accepted | Production contains no eligible trusted signal cluster. | **No real constraint candidate was eligible.** |
 | Stage 5C investigation/recommendation | Not yet live accepted | No human-confirmed real constraint exists. | No production investigation or recommendation was eligible. |
@@ -296,7 +322,7 @@ See `docs/first-live-pilot.md` for the full evidence chain and rerun criteria.
 
 ### Remaining blockers
 
-1. **Real measurement baseline:** Real business-boundary instrumentation, the first representative observation, source freshness, and one-sample n8n reconciliation are live accepted. Only one representative sample exists, so a representative collection window, multi-sample reconciliation, evidence review, and human baseline verification remain pending. Do not use the 12 retained synthetic checks for Stage 5 intelligence or value realization.
+1. **Real measurement baseline:** Real business-boundary instrumentation, source freshness, and four-sample n8n reconciliation are live accepted. Four eligible representative samples remain below the configured minimum of five, so candidate generation, evidence review, and human baseline verification remain pending. Do not use the 12 retained synthetic checks for Stage 5 intelligence or value realization.
 2. **Email delivery:** `RESEND_API_KEY` and `INCIDENT_ALERT_FROM_EMAIL` are absent from Vercel production. Add an authorized Resend secret and verified sender, redeploy, and run one internal-only delivery test. Verify provider reference, delivered state, audit history, retry deduplication, and log redaction. **Live email delivery acceptance pending.**
 3. **Scheduler frequency:** Vercel Hobby currently runs the incident cycle daily at 06:20 UTC. Production escalation is not five-minute capable. Upgrade to Vercel Pro or configure an authenticated external scheduler against the existing endpoint and `CRON_SECRET`; do not create a second worker architecture.
 4. **Leaked-password protection:** The Supabase security advisor still reports this setting disabled. Enable it in Supabase Dashboard under Auth password security, then execute login, password reset/change, invitation, and current-user regression. It was not changed because the dashboard required a fresh interactive sign-in.

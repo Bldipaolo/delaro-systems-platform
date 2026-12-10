@@ -46,11 +46,11 @@ insert into public.measurement_specifications(
 
 select public.rotate_metric_ingestion_credential_v2(
   'd4140000-0000-4000-8000-000000000001',(select id from public.implementation_workflows where external_workflow_id='measurement-workflow'),
-  'd4160000-0000-4000-8000-000000000001','d4150000-0000-4000-8000-000000000001',repeat('b',64),'metricdur','Duration reporter',60
+  'd4160000-0000-4000-8000-000000000001','d4150000-0000-4000-8000-000000000001',repeat('b',64),'metrdur1','Duration reporter',60
 );
 select public.rotate_metric_ingestion_credential_v2(
   'd4140000-0000-4000-8000-000000000002',(select id from public.implementation_workflows where external_workflow_id='measurement-workflow'),
-  'd4160000-0000-4000-8000-000000000002','d4150000-0000-4000-8000-000000000002',repeat('c',64),'metrictch','Count reporter',60
+  'd4160000-0000-4000-8000-000000000002','d4150000-0000-4000-8000-000000000002',repeat('c',64),'metrtch1','Count reporter',60
 );
 reset role;
 
