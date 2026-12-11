@@ -1,5 +1,7 @@
 # First live measurement pilot acceptance record
 
+On 11 December 2026 the consultant command-center projection returned six representative observations for Test Email Agent, a healthy source and a median of 20.893 seconds. The review threshold is five. Both the pending candidate and verified baseline were absent. The metric is internal-only. The dated acceptance record below describes the earlier four-sample checkpoint.
+
 Updated 10 December 2026.
 
 ## Outcome

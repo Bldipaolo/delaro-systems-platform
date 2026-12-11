@@ -11,6 +11,7 @@ import type { CalculatedValueModel } from "@/lib/economic-impact/types";
 import { formatCurrency } from "@/lib/analytics/format";
 import type { IncidentSummary } from "@/lib/incidents/types";
 import { incidentSeverityLabel, incidentStatusLabel } from "@/lib/incidents/types";
+import { operationStatus } from "@/lib/measurement/operation-status";
 
 const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -93,9 +94,19 @@ export function WorkflowDetail({ workflow, production, valueModels = [], inciden
   const analytics = workflowAnalytics([workflow], period);
   const failures = workflow.executions.filter((item) => item.status === "failed");
   const activeIncident=incidents.find((item)=>!["resolved","closed","dismissed"].includes(item.status));
+  const metric = workflow.businessMetrics.find(item => item.id === selectedMetricId);
+  const status = operationStatus({
+    connection: connectionState(workflow.monitoringStatus,workflow.lastReportedAt),
+    incident: Boolean(activeIncident), signal: false, failed: workflow.lastExecutionStatus === "failed",
+    source: metric?.sourceStatus, baseline: metric ? metric.baselineValue !== null : undefined,
+    verifiedPerformance: metric?.currentValue != null,
+  });
   return <main className="content workflows-page"><Link className="workflow-back" href="/workflows">← All workflows</Link>
     <header className="workflow-page-header workflow-detail-header"><div><h1>{workflow.name}</h1><p>{workflow.purpose ?? "Operating context is being documented."}</p><Connection workflow={workflow}/></div><WorkflowRealtime enabled={production}/></header>
     {workflow.demo && <div className="workflow-demo-note"><strong>Illustrative demo data</strong><span>This execution history is not a production record.</span></div>}
+    <section className="command-status-line" aria-label="Operating status"><div><strong>{status}</strong>
+      <small>{metric ? `${metric.name} · ${metric.baselineValue == null ? "Awaiting verified baseline" : `Verified baseline ${metric.baselineValue} ${metric.unit}`}` : "Awaiting a published performance measure"}</small></div>
+      {metric && <Link href="/impact">View measurement evidence →</Link>}</section>
     <section className="workflow-command-summary"><div className="workflow-command-primary"><span>Latest outcome</span><strong className={`workflow-outcome-${workflow.lastExecutionStatus ?? "unknown"}`}>{statusLabel(workflow.lastExecutionStatus)}</strong><small>Last reported {observed(workflow.lastReportedAt)}</small></div><dl><div><dt>Reliability</dt><dd>{analytics.successRate === null ? "—" : `${(analytics.successRate * 100).toFixed(1)}%`}</dd></div><div><dt>Executions</dt><dd>{analytics.total}</dd></div><div><dt>Failures</dt><dd>{analytics.failed}</dd></div><div><dt>Average runtime</dt><dd>{durationLabel(analytics.averageDurationMs)}</dd></div></dl></section>
     <section className="workflow-performance"><div className="workflow-section-heading"><div><h2>Execution performance</h2><p>Outcome history for this workflow.</p></div><PeriodControl value={period} onChange={setPeriod}/></div><ReliabilityChart workflows={[workflow]} period={period}/></section>
     <section className="workflow-performance" aria-labelledby="workflow-business-performance"><div className="workflow-section-heading"><div><h2 id="workflow-business-performance">Business performance</h2><p>Linked operating measures remain separate from technical execution health. Observed values are not presented as verified.</p></div><Link href="/impact">Open Impact →</Link></div>{workflow.businessMetrics.length ? <MetricComparisonTable metrics={workflow.businessMetrics} selectedId={selectedMetricId} onSelect={setSelectedMetricId}/> : <div className="workflow-empty"><h2>No business measure published</h2><p>Execution monitoring is live, but a baseline, target, and client-visible metric have not yet been connected.</p></div>}</section>

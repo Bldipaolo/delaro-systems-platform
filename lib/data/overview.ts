@@ -3,17 +3,17 @@ import { getCurrentUserContext, isSupabaseConfigured } from "@/lib/auth/context"
 import { getClientEconomicImpact } from "@/lib/data/economic-impact";
 
 function money(value: number | null, currencyCode: string | null) {
-  if (value === null || !currencyCode) return "$—";
+  if (value === null || !currencyCode) return "Pending evidence";
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currencyCode, maximumFractionDigits: 0 }).format(value);
 }
 
 export async function getClientOverview(): Promise<ClientOverview> {
   if (!isSupabaseConfigured()) return demoOverview;
   const context = await getCurrentUserContext();
-  if (!context) return { ...demoOverview, organizationName: "Workspace unavailable", organizationIndustry: "", activeInitiatives: [], priorities: [] };
+  if (!context) throw new Error("Workspace unavailable");
 
   const supabase = await (await import("@/lib/supabase/server")).createClient();
-  if (!supabase) return { ...demoOverview, organizationName: "Workspace unavailable", organizationIndustry: "", activeInitiatives: [], priorities: [] };
+  if (!supabase) throw new Error("Workspace unavailable");
   const [{ data, error }, economic] = await Promise.all([
     supabase.from("initiatives").select("id,title,objective,current_phase,owner_id,progress,next_milestone,status").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
     getClientEconomicImpact(),

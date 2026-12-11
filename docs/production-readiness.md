@@ -1,5 +1,9 @@
 # Production readiness acceptance record
 
+## Operational command center · 11 December 2026
+
+The client overview uses published incidents and signals, workflow telemetry, open decisions, improvements and the existing economic summary. The consultant home groups active incidents, source problems, signals, constraints, investigations and recommendations for the selected organization. Counts come from tenant-filtered queries under the signed-in session. The internal measurement view uses invoker permissions and limits each displayed median to the latest 100 eligible observations. Candidate review and verification still take place in Measurement.
+
 Updated 10 December 2026.
 
 **Status: The tested Stage 1–6A.1 controls pass at the database and application layers. Reusable strict workflow measurement is live and four representative Test Email Agent samples reconcile to n8n, but the platform is not yet operationally validated for a pilot because the configured five-sample floor and human-reviewed verified baseline have not been reached. Email-provider configuration, short-interval incident scheduling, leaked-password protection, live client-only acceptance, live HubSpot acceptance, dependency advisories, and document operating procedures also remain open.**
