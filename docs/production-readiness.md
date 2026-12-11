@@ -1,5 +1,11 @@
 # Production readiness acceptance record
 
+## Command center attention · December 2026
+
+The client queue uses open published incidents, actionable published signals, unresolved workflow failures, open exceptions and decisions. Workflow-level failure signals take precedence over raw failures for the same workflow. Open workflow incidents take precedence over both. Other signals retain their own entries. A successful terminal report clears older failure warnings, including on paginated detail views. Execution history and reliability counts retain failures. Baseline evidence review stays in the consultant queue.
+
+Atlantic's production observations at inspection comprised 38 successes, two historical failures, six representative timing samples and a healthy source. The latest execution succeeded, with zero open incidents or signals and no verified baseline. Client-role browser acceptance requires an authenticated client session.
+
 ## Operational command center · 11 December 2026
 
 The client overview uses published incidents and signals, workflow telemetry, open decisions, improvements and the existing economic summary. The consultant home groups active incidents, source problems, signals, constraints, investigations and recommendations for the selected organization. Counts come from tenant-filtered queries under the signed-in session. The internal measurement view uses invoker permissions and limits each displayed median to the latest 100 eligible observations. Candidate review and verification still take place in Measurement.

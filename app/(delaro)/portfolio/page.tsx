@@ -3,6 +3,7 @@ import { getConsultantCommand } from "@/lib/data/consultant-command";
 
 export default async function PortfolioPage() {
   const {name,queue,measurements}=await getConsultantCommand();
+  const baselineReviews = measurements.filter(m=>m.baseline_value == null && (m.candidate_id || m.n >= m.required_count));
   return <main className="content command-center">
     <header className="command-header"><div><p className="eyebrow">{name}</p><h1>Command center</h1></div><Link href="/clients">Switch client</Link></header>
     <section className="command-workflows"><h2>Operations now</h2>
@@ -15,7 +16,8 @@ export default async function PortfolioPage() {
       <Link href="/internal/workflows">Open workflow monitoring →</Link></section>
     <section className="command-attention"><h2>Consultant work queue</h2>
       <div className="command-attention-list">{queue.map(item=><Link key={item.href} href={item.href}><strong>{item.label}</strong><small>{item.count} open</small></Link>)}</div>
-      {!queue.length && <p>No open incidents, source problems or intelligence reviews in this queue.</p>}</section>
+      {baselineReviews.map(m=><Link className="text-link" key={m.id} href="/measurement#measurement-workbench-title">Consulting work · Review baseline evidence for {m.name}</Link>)}
+      {!baselineReviews.length && !queue.length && <p>No open incidents, source problems or intelligence reviews in this queue.</p>}</section>
     <section className="command-value-decision"><div><h2>Measured impact</h2><Link href="/internal/value-realization">Review realized value and supporting evidence →</Link></div><div><h2>Current work</h2><Link href="/internal/implementations">Review implementation milestones →</Link></div></section>
   </main>;
 }

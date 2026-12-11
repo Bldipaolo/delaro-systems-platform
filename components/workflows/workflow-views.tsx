@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ClientWorkflow, ClientWorkflowDetail, WorkflowExecution } from "@/lib/workflow-observability/types";
 import { connectionState, durationLabel, statusLabel } from "@/lib/workflow-observability/types";
-import { workflowAnalytics, workflowAttention, type WorkflowPeriod } from "@/lib/workflow-observability/analytics";
+import { workflowAnalytics, workflowAttention, unresolvedFailure, type WorkflowPeriod } from "@/lib/workflow-observability/analytics";
 import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { MetricComparisonTable } from "@/components/analytics/metric-comparison-table";
 import type { CalculatedValueModel } from "@/lib/economic-impact/types";
@@ -88,16 +88,16 @@ export function WorkflowsOverview({ workflows, production }: { workflows: Client
   </main>;
 }
 
-export function WorkflowDetail({ workflow, production, valueModels = [], incidents = [] }: { workflow: ClientWorkflowDetail; production: boolean; valueModels?: CalculatedValueModel[]; incidents?: IncidentSummary[] }) {
+export function WorkflowDetail({ workflow, production, valueModels = [], incidents = [], activeSignal = false, failureSignal = false }: { workflow: ClientWorkflowDetail; production: boolean; valueModels?: CalculatedValueModel[]; incidents?: IncidentSummary[]; activeSignal?: boolean; failureSignal?: boolean }) {
   const [period, setPeriod] = useState<WorkflowPeriod>("30d");
   const [selectedMetricId, setSelectedMetricId] = useState(workflow.businessMetrics[0]?.id ?? "");
   const analytics = workflowAnalytics([workflow], period);
-  const failures = workflow.executions.filter((item) => item.status === "failed");
+  const failure = unresolvedFailure(workflow);
   const activeIncident=incidents.find((item)=>!["resolved","closed","dismissed"].includes(item.status));
   const metric = workflow.businessMetrics.find(item => item.id === selectedMetricId);
   const status = operationStatus({
     connection: connectionState(workflow.monitoringStatus,workflow.lastReportedAt),
-    incident: Boolean(activeIncident), signal: false, failed: workflow.lastExecutionStatus === "failed",
+    incident: Boolean(activeIncident), signal: activeSignal, failed: Boolean(failure), successful:workflow.lastExecutionStatus==="successful",
     source: metric?.sourceStatus, baseline: metric ? metric.baselineValue !== null : undefined,
     verifiedPerformance: metric?.currentValue != null,
   });
@@ -112,7 +112,7 @@ export function WorkflowDetail({ workflow, production, valueModels = [], inciden
     <section className="workflow-performance" aria-labelledby="workflow-business-performance"><div className="workflow-section-heading"><div><h2 id="workflow-business-performance">Business performance</h2><p>Linked operating measures remain separate from technical execution health. Observed values are not presented as verified.</p></div><Link href="/impact">Open Impact →</Link></div>{workflow.businessMetrics.length ? <MetricComparisonTable metrics={workflow.businessMetrics} selectedId={selectedMetricId} onSelect={setSelectedMetricId}/> : <div className="workflow-empty"><h2>No business measure published</h2><p>Execution monitoring is live, but a baseline, target, and client-visible metric have not yet been connected.</p></div>}</section>
     <section className="workflow-performance" aria-labelledby="workflow-economic-impact"><div className="workflow-section-heading"><div><h2 id="workflow-economic-impact">Economic impact</h2><p>Published economic models are shown only where the workflow has a documented value mechanism.</p></div><Link href="/impact">Inspect calculations →</Link></div>{valueModels.length ? <div className="workflow-value-ledger">{valueModels.map((model) => <article key={model.id}><div><strong>{model.name}</strong><span>{model.economicMechanism ?? model.calculationMethod}</span></div><dl><div><dt>Expected annual</dt><dd>{formatCurrency(model.expectedAnnualValue, model.currencyCode)}</dd></div><div><dt>Realized</dt><dd>{formatCurrency(model.realizedValue, model.currencyCode)}</dd></div><div><dt>Verified</dt><dd>{formatCurrency(model.verifiedRealizedValue, model.currencyCode)}</dd></div></dl></article>)}</div> : <div className="workflow-empty"><h2>No economic model established</h2><p>This workflow may still create operational value. Delaro has not assigned a financial amount without sufficient evidence.</p></div>}</section>
     {activeIncident&&<section className="workflow-incident"><div><span>{incidentSeverityLabel[activeIncident.severity]} incident</span><h2>{activeIncident.title}</h2><p>{activeIncident.summary}</p></div><div><strong>{activeIncident.reference}</strong><span>{incidentStatusLabel[activeIncident.status]}</span><Link href={`/incidents/${activeIncident.id}`}>Open incident →</Link></div></section>}
-    {failures.length > 0 && <section className="workflow-warning" aria-labelledby="workflow-warning-heading"><span>Requires attention</span><h2 id="workflow-warning-heading">{failures[0].errorSummary ?? "A workflow execution failed."}</h2><p>Recorded {observed(failures[0].lastEventAt)}. Review the source system and established support procedure before retrying.</p></section>}
+    {failure && !activeIncident && !failureSignal && <section className="workflow-warning" aria-labelledby="workflow-warning-heading"><span>Requires attention</span><h2 id="workflow-warning-heading">{failure.execution?.errorSummary ?? "A workflow execution failed."}</h2><p>Recorded {observed(new Date(failure.failedAt).toISOString())}. Review the source system and established support procedure before retrying.</p></section>}
     <section className="workflow-history" aria-labelledby="workflow-history-heading"><div className="workflow-section-heading"><div><h2 id="workflow-history-heading">Execution history</h2><p>{workflow.executionTotal} authenticated records</p></div><span>Page {workflow.executionPage} of {workflow.executionPageCount}</span></div>{workflow.executions.length ? workflow.executions.map((item) => <ExecutionRow execution={item} workflowId={workflow.id} key={item.id}/>) : <div className="workflow-empty"><h2>No execution events</h2><p>The workflow is registered, but Delaro has not received an authenticated execution report.</p></div>}{workflow.executionPageCount > 1 && <nav className="workflow-pagination" aria-label="Execution history pages">{workflow.executionPage > 1 && <Link href={`?page=${workflow.executionPage - 1}`}>← Newer</Link>}<span>{workflow.executionPage} / {workflow.executionPageCount}</span>{workflow.executionPage < workflow.executionPageCount && <Link href={`?page=${workflow.executionPage + 1}`}>Older →</Link>}</nav>}</section>
   </main>;
 }

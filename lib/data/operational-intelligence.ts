@@ -117,13 +117,14 @@ export async function getInternalOperationalSignals(filters: SignalFilters = {})
   return { signals: await hydrateSignals((data ?? []) as SignalRow[], names, true), organizations, selectedOrganizationId, owners };
 }
 
-export async function getClientOperationalSignals(options: { includeResolved?: boolean; limit?: number } = {}) {
+export async function getClientOperationalSignals(options: { workflowId?: string; includeResolved?: boolean; limit?: number } = {}) {
   const context = await requireCurrentUserContext();
   if (!context) return demoOperationalSignals.filter((signal) => options.includeResolved || signal.status !== "resolved").slice(0, options.limit);
   const client = await createClient();
   if (!client) throw new Error("Operational attention is unavailable.");
   let query = client.from("operational_signals").select(signalSelect)
     .eq("organization_id", context.organization.id).eq("visibility_status", "client_visible").order("last_observed_at", { ascending: false });
+  if (options.workflowId) query=query.eq('workflow_id',options.workflowId);
   if (!options.includeResolved) query = query.in("status", ["active", "monitoring", "acknowledged"]);
   if (options.limit) query = query.limit(options.limit);
   const { data, error } = await query;

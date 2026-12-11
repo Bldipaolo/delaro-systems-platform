@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { connectionState, durationLabel } from "../lib/workflow-observability/types.ts";
 import { createIntegrationToken, maxWorkflowEventBytes, parseIntegrationToken, sanitizeErrorSummary, workflowEventSchema } from "../lib/workflow-observability/protocol.ts";
 import { parseWorkflowReference } from "../lib/workflow-observability/registration.ts";
-import { workflowAnalytics, workflowAttention } from "../lib/workflow-observability/analytics.ts";
+import { workflowAnalytics, workflowAttention, unresolvedFailure, publishedActionSignal, isFailureSignal, clientWorkflowAttention } from "../lib/workflow-observability/analytics.ts";
 
 test("workflow integration tokens are parseable but do not reveal their stored hash", () => {
   const generated = createIntegrationToken();
@@ -132,4 +132,30 @@ test("command-center workflow layouts retain narrow-screen alternatives", async 
   assert.match(css, /\.workflow-toolbar \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.activity-workflow-list > a \{ grid-template-columns: minmax\(0, 1fr\) auto;/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test("a later success clears failure attention even on an older history page", () => {
+  const recovered = {...analyticsWorkflow,lastSuccessAt:"2026-11-25T00:00:00Z",lastExecutionStatus:"running",
+    executions:[analyticsWorkflow.executions[1],{...analyticsWorkflow.executions[1],id:"older",lastEventAt:"2026-11-22T00:00:00Z"}]};
+  assert.equal(unresolvedFailure(recovered),null);
+  assert.deepEqual(workflowAttention([recovered]),[]);
+  assert.equal(recovered.executions.length,2);
+});
+test("one unresolved terminal failure survives a newer running execution", () => {
+  assert.equal(unresolvedFailure({...analyticsWorkflow,lastExecutionStatus:"running"})?.execution.id,"failure");
+});
+test("only published open adverse signals can require client attention after recovery", () => {
+  const s={visibility:"client_visible",status:"active",signalType:"workflow_failure_rate"};
+  assert.ok(publishedActionSignal(s) && isFailureSignal(s));
+  assert.equal(publishedActionSignal({...s,visibility:"internal_only"}),false);
+  assert.equal(publishedActionSignal({...s,status:"resolved"}),false);
+  assert.equal(publishedActionSignal({...s,signalType:"metric_improvement"}),false);
+});
+test("an active incident takes precedence while an unrelated signal remains visible", () => {
+  const signal={workflowId:analyticsWorkflow.id,visibility:"client_visible",status:"active",signalType:"workflow_failure_rate"};
+  const independent={...signal,signalType:"workflow_duration"};
+  const queue=clientWorkflowAttention([analyticsWorkflow],[{workflowId:analyticsWorkflow.id}],[signal,independent]);
+  assert.deepEqual(queue.visibleSignals,[independent]);
+  assert.deepEqual(queue.failures,[]);
+  assert.deepEqual(clientWorkflowAttention([analyticsWorkflow],[],[signal]).failures,[]);
 });

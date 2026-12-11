@@ -9,6 +9,6 @@ import { getClientOperationalSignals } from "@/lib/data/operational-intelligence
 import { getClientIncidents } from "@/lib/data/incidents";
 
 export default async function OverviewPage() {
-  const [overview, decisions, activity, workflows, signals, incidents] = await Promise.all([getClientOverview(), getClientDecisions(), getClientOperationalActivity(), getClientWorkflows(), getClientOperationalSignals({ limit: 6 }), getClientIncidents({ limit: 6 })]);
+  const [overview, decisions, activity, workflows, signals, incidents] = await Promise.all([getClientOverview(), getClientDecisions(), getClientOperationalActivity(), getClientWorkflows(), getClientOperationalSignals(), getClientIncidents()]);
   return <ClientOverview overview={overview} attention={decisions.filter(needsAttention)} activity={activity} workflows={workflows} signals={signals} incidents={incidents} production={isSupabaseConfigured()}/>;
 }

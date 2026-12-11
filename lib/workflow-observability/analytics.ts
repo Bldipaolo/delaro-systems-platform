@@ -106,10 +106,48 @@ export function workflowAnalytics(
   };
 }
 
+function timestamp(value: string | null) {
+  return value ? Date.parse(value) || 0 : 0;
+}
+
+// Summary timestamps cover successes outside the loaded execution page.
+export function unresolvedFailure(workflow: ClientWorkflow) {
+  let success = timestamp(workflow.lastSuccessAt);
+  let failure: WorkflowExecution | undefined;
+  for (const execution of workflow.executions) {
+    const at = timestamp(execution.lastEventAt);
+    if (execution.status === "successful") success = Math.max(success, at);
+    if (execution.status === "failed" && (!failure || at > timestamp(failure.lastEventAt))) failure = execution;
+  }
+  const failedAt = Math.max(timestamp(workflow.lastFailureAt), timestamp(failure?.lastEventAt ?? null));
+  if (failedAt <= success || workflow.lastExecutionStatus === "successful") return null;
+  return { execution: failure && timestamp(failure.lastEventAt) >= failedAt ? failure : null, failedAt };
+}
+
 export function workflowAttention(workflows: ClientWorkflow[]) {
-  return workflows
-    .flatMap((workflow) => workflow.executions
-      .filter((execution) => execution.status === "failed")
-      .map((execution) => ({ workflow, execution })))
-    .sort((a, b) => Date.parse(executionTimestamp(b.execution)) - Date.parse(executionTimestamp(a.execution)));
+  return workflows.flatMap(workflow => {
+    const failure = unresolvedFailure(workflow);
+    return failure?.execution ? [{workflow, execution:failure.execution}] : [];
+  }).sort((a,b)=>timestamp(b.execution.lastEventAt)-timestamp(a.execution.lastEventAt));
+}
+
+export function publishedActionSignal(signal: { visibility:string; status:string; signalType:string }) {
+  return signal.visibility === "client_visible" && ["active","monitoring","acknowledged"].includes(signal.status)
+    && signal.signalType !== "metric_improvement";
+}
+
+export function isFailureSignal(signal: {signalType:string}) {
+  return ["workflow_repeated_failures","workflow_failure_rate"].includes(signal.signalType);
+}
+
+export function clientWorkflowAttention(workflows: ClientWorkflow[], incidents: {workflowId:string|null}[], signals: import("../operational-intelligence/view-types").OperationalSignalView[]) {
+  const covered = new Set(incidents.map(i=>i.workflowId).filter(Boolean));
+  const active = signals.filter(publishedActionSignal);
+  const visibleSignals = active.filter(s=>!(isFailureSignal(s) && covered.has(s.workflowId)));
+  const failures = workflows.flatMap(workflow=>{
+    if (covered.has(workflow.id) || visibleSignals.some(s=>s.workflowId===workflow.id && isFailureSignal(s))) return [];
+    const failure = unresolvedFailure(workflow);
+    return failure ? [{workflow,...failure}] : [];
+  }).sort((a,b)=>b.failedAt-a.failedAt);
+  return {active,visibleSignals,failures};
 }

@@ -1,5 +1,11 @@
 # First live measurement pilot acceptance record
 
+## Command center attention · December 2026
+
+The client queue uses open published incidents, actionable published signals, unresolved workflow failures, open exceptions and decisions. Workflow-level failure signals take precedence over raw failures for the same workflow. Open workflow incidents take precedence over both. Other signals retain their own entries. A successful terminal report clears older failure warnings, including on paginated detail views. Execution history and reliability counts retain failures. Baseline evidence review stays in the consultant queue.
+
+Atlantic's production observations at inspection comprised 38 successes, two historical failures, six representative timing samples and a healthy source. The latest execution succeeded, with zero open incidents or signals and no verified baseline. Client-role browser acceptance requires an authenticated client session.
+
 On 11 December 2026 the consultant command-center projection returned six representative observations for Test Email Agent, a healthy source and a median of 20.893 seconds. The review threshold is five. Both the pending candidate and verified baseline were absent. The metric is internal-only. The dated acceptance record below describes the earlier four-sample checkpoint.
 
 Updated 10 December 2026.
