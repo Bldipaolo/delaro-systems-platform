@@ -90,7 +90,7 @@ export async function getClientWorkflow(workflowId: string, page = 1, pageSize =
   if (!isSupabaseConfigured() || workflow.demo) {
     const start = (page - 1) * pageSize;
     const executionTotal = workflow.executions.length;
-    return { ...workflow, executions: workflow.executions.slice(start, start + pageSize), executionTotal,
+    return { ...workflow, recentExecutions:workflow.executions, executions: workflow.executions.slice(start, start + pageSize), executionTotal,
       executionPage: page, executionPageSize: pageSize, executionPageCount: Math.max(1, Math.ceil(executionTotal / pageSize)), businessMetrics: [] };
   }
   const context = await requireCurrentUserContext();
@@ -99,18 +99,21 @@ export async function getClientWorkflow(workflowId: string, page = 1, pageSize =
   const safePage = Math.max(1, Math.floor(page));
   const safePageSize = Math.min(50, Math.max(10, Math.floor(pageSize)));
   const from = (safePage - 1) * safePageSize;
-  const [{ data, error, count }, linkResult, impactMetrics] = await Promise.all([client.from("workflow_executions")
+  const [{ data, error, count }, linkResult, impactMetrics, implementation] = await Promise.all([client.from("workflow_executions")
     .select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at", { count: "exact" })
     .eq("organization_id", context.organization.id).eq("workflow_id", workflowId)
     .order("last_event_at", { ascending: false }).range(from, from + safePageSize - 1),
     client.from("workflow_metrics").select("metric_id").eq("organization_id", context.organization.id).eq("workflow_id", workflowId),
     getClientImpact(),
+    workflow.implementationId ? client.from("implementations").select("name,status,client_solution_summary,client_progress_summary,actual_deployment_date").eq("organization_id",context.organization.id).eq("client_visible",true).eq("id",workflow.implementationId).maybeSingle().throwOnError() : null,
   ]);
   if (error) throw new Error(`Unable to load workflow execution history: ${error.message}`);
   if (linkResult.error) throw new Error(`Unable to load workflow business measures: ${linkResult.error.message}`);
   const linkedMetricIds = new Set((linkResult.data ?? []).map((item) => item.metric_id));
+  const primary=linkedMetricIds.size===1 ? impactMetrics.find(m=>linkedMetricIds.has(m.id)) : null;
+  const published=primary ? await client.rpc("published_workflow_performance",{org:context.organization.id,workflow:workflowId,metric:primary.id}).throwOnError() : null;
   const executionTotal = count ?? 0;
-  return { ...workflow, executions: ((data ?? []) as unknown as Row[]).map(execution), executionTotal,
+  return { ...workflow, recentExecutions:workflow.executions,publishedImplementation:implementation?.data,publishedPerformance:published?.data ? {...published.data,metricId:primary!.id} : null, executions: ((data ?? []) as unknown as Row[]).map(execution), executionTotal,
     executionPage: safePage, executionPageSize: safePageSize,
     executionPageCount: Math.max(1, Math.ceil(executionTotal / safePageSize)),
     businessMetrics: impactMetrics.filter((metric) => linkedMetricIds.has(metric.id)) };

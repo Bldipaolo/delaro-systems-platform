@@ -1,3 +1,4 @@
+import {canViewInternalWorkspace} from "@/lib/auth/permissions";
 import { requireCurrentUserContext, requireInternalUserContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { calculateValueModel, summarizeEconomicImpact } from "@/lib/economic-impact/calculate";
@@ -88,7 +89,7 @@ function resolveInput(input: Row, metricRows: Row[], baselineRows: Row[], observ
   };
 }
 
-async function getEconomicImpact(internal: boolean): Promise<{ models: CalculatedValueModel[]; summary: EconomicSummary; realizationReviews: RealizationReviewRecord[] }> {
+async function getEconomicImpact(internal: boolean, requested?:string): Promise<{ models: CalculatedValueModel[]; summary: EconomicSummary; realizationReviews: RealizationReviewRecord[] }> {
   const context = internal ? await requireInternalUserContext() : await requireCurrentUserContext();
   if (!context) {
     const models = demoValueModels.map(calculateValueModel);
@@ -96,7 +97,8 @@ async function getEconomicImpact(internal: boolean): Promise<{ models: Calculate
   }
   const client = await createClient();
   if (!client) throw new Error("Supabase is not configured.");
-  const organizationId = context.organization.id;
+  const organizationId = requested ?? context.organization.id;
+  if (requested && (!internal || !context.memberships.some(m=>m.organizationId===requested && canViewInternalWorkspace(m.role)))) throw new Error("Organization access required");
   const [modelRows, inputRows, evidenceRows, snapshotRows, initiativeRows, metricRows, baselineRows, observationRows, sourceRows, metricLinkRows, workflowLinkRows, costRows, validationRows] = await Promise.all([
     rows(client, "value_models", "id,organization_id,initiative_id,opportunity_id,workflow_id,metric_id,name,category,formula_kind,calculation_method,annualization_basis,currency_code,benefit_stream_key,recoverable_percentage,expected_capture_percentage,confidence,confidence_rationale,economic_mechanism,time_horizon,attribution_percentage,attribution_rationale,client_visible,status,aggregation_approved_at", organizationId),
     rows(client, "value_model_inputs", "id,organization_id,model_id,input_key,label,role,value,unit,origin,source_description,evidence_id,metric_id,derivation,stale_after_days,sensitivity_low,sensitivity_high,client_visible,sort_order", organizationId),
@@ -148,11 +150,11 @@ async function getEconomicImpact(internal: boolean): Promise<{ models: Calculate
         id: String(validation.id), status: validation.status as ValueValidation["status"], requestNote: text(validation.request_note),
         responseNote: text(validation.response_note), respondedAt: text(validation.responded_at),
       }));
-      const metricIds = [...new Set([text(row.metric_id), ...metricLinkRows.filter((link) => link.model_id === id).map((link) => text(link.metric_id))].filter((value): value is string => Boolean(value)))];
+      const metricIds = [...new Set([text(row.metric_id), ...metricLinkRows.filter((link) => link.model_id === id && (internal || link.client_visible === true)).map((link) => text(link.metric_id))].filter((value): value is string => Boolean(value)))];
       const model: ValueModel = {
         id, initiativeId: text(row.initiative_id), initiativeName: initiativeNames.get(String(row.initiative_id)) ?? null,
         opportunityId: text(row.opportunity_id), workflowId: text(row.workflow_id), metricId: text(row.metric_id), metricIds,
-        workflowIds: [...new Set([text(row.workflow_id), ...workflowLinkRows.filter((link) => link.model_id === id).map((link) => text(link.workflow_id))].filter((value): value is string => Boolean(value)))],
+        workflowIds: [...new Set([text(row.workflow_id), ...workflowLinkRows.filter((link) => link.model_id === id && (internal || link.client_visible === true)).map((link) => text(link.workflow_id))].filter((value): value is string => Boolean(value)))],
         name: String(row.name), category: row.category as ValueCategory, formulaKind: row.formula_kind as ValueModel["formulaKind"],
         calculationMethod: String(row.calculation_method), annualizationBasis: String(row.annualization_basis), currencyCode: String(row.currency_code),
         benefitStreamKey: String(row.benefit_stream_key), recoverablePercentage: numeric(row.recoverable_percentage),
@@ -183,4 +185,4 @@ export async function getClientEconomicImpact() {
   const { models, summary } = await getEconomicImpact(false);
   return { models, summary };
 }
-export async function getInternalEconomicImpact() { return getEconomicImpact(true); }
+export async function getInternalEconomicImpact(org?:string) { return getEconomicImpact(true,org); }

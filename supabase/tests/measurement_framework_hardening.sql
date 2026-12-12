@@ -151,7 +151,13 @@ begin
   end;
 end $$;
 
+select set_config('test.story_workflow',(select id::text from public.implementation_workflows where external_workflow_id='measurement-workflow'),true);
 select set_config('request.jwt.claim.sub','d4100000-0000-4000-8000-000000000002',true);
+do $story$ begin
+  if public.published_workflow_performance('d4110000-0000-4000-8000-000000000001',current_setting('test.story_workflow')::uuid,'d4140000-0000-4000-8000-000000000001') is not null then
+    raise exception 'Internal metric was visible to client role';
+  end if;
+end $story$;
 do $$ begin
   if exists(select 1 from public.command_measurements) then raise exception 'Client accessed internal command measurements'; end if;
   if (select count(*) from public.measurement_specifications)<>0 or (select count(*) from public.metric_baseline_candidates)<>0 then

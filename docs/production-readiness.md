@@ -1,5 +1,7 @@
 # Production readiness acceptance record
 
+The workflow-detail release adds a tenant-authorized internal story and a published-performance database function. The client projection checks active membership, workflow visibility, the metric link, metric publication and verified visible evidence. The measurement SQL fixture checks the client cannot retrieve the internal pilot metric through this function.
+
 ## Command center attention · December 2026
 
 The client queue uses open published incidents, actionable published signals, unresolved workflow failures, open exceptions and decisions. Workflow-level failure signals take precedence over raw failures for the same workflow. Open workflow incidents take precedence over both. Other signals retain their own entries. A successful terminal report clears older failure warnings, including on paginated detail views. Execution history and reliability counts retain failures. Baseline evidence review stays in the consultant queue.

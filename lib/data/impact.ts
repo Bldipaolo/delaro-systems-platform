@@ -40,8 +40,8 @@ export async function getClientImpact(): Promise<ImpactMetric[]> {
   const client = await createClient();
   if (!client) throw new Error("Supabase is not configured.");
   const organizationId = context.organization.id;
-  const canReviewSubmitted = context.role === "delaro_admin" || context.role === "delaro_consultant";
-  const [metrics, baselines, targets, observations, evidence, people, systems, measurementSources, sourceMappings] = await Promise.all([
+
+  const [metrics, baselines, targets, observationRows, evidence, people, systems, measurementSources, sourceMappings] = await Promise.all([
     rows(client, "measurement_metrics", "id,organization_id,initiative_id,process_id,process_step_id,name,description,unit,improvement_direction,source_system_id,measurement_method,cadence,owner_membership_id,confidence_status,client_visible", organizationId),
     rows(client, "metric_baselines", "id,organization_id,metric_id,value,period_start,period_end,source_description,evidence_id,verification_status", organizationId),
     rows(client, "metric_targets", "id,organization_id,metric_id,value,target_date,rationale", organizationId),
@@ -55,6 +55,7 @@ export async function getClientImpact(): Promise<ImpactMetric[]> {
   const visibleEvidence = new Map(evidence.filter((item) => item.client_visible === true).map((item) => [item.id, item]));
   const verifiedEvidence = new Map([...visibleEvidence].filter(([, item]) => item.verification_status === "verified"));
 
+  const observations = observationRows.filter(row=>row.client_visible===true && row.verification_status==="verified" && verifiedEvidence.has(row.evidence_id));
   return metrics.filter((metric) => metric.client_visible === true).map((metric) => {
     const id = String(metric.id);
     const baseline = baselines.find((row) => row.metric_id === id && row.verification_status === "verified" && verifiedEvidence.has(row.evidence_id));
@@ -66,9 +67,7 @@ export async function getClientImpact(): Promise<ImpactMetric[]> {
     const latestObserved = observations.filter((row) => row.metric_id === id && (row.measurement_status === "observed" || row.measurement_status === "verified"))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)))[0];
     const metricObservations: MetricObservation[] = observations
-      // Client roles receive only published verified rows. Internal roles can inspect submitted rows
-      // in the same presentation without weakening the RLS publication boundary.
-      .filter((row) => row.metric_id === id && (row.verification_status === "verified" || (canReviewSubmitted && row.verification_status === "submitted")))
+      .filter(row=>row.metric_id===id)
       .map((row) => {
         const itemEvidence = visibleEvidence.get(row.evidence_id);
         return {

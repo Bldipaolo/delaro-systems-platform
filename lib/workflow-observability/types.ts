@@ -41,6 +41,9 @@ export type ClientWorkflowDetail = ClientWorkflow & {
   executionPage: number;
   executionPageSize: number;
   executionPageCount: number;
+  publishedImplementation?: {name:string;status:string;client_solution_summary:string|null;client_progress_summary:string|null;actual_deployment_date:string|null}|null;
+  publishedPerformance?: {metricId:string;points:{id:string;date:string;value:number}[];baseline:{value:number;verifiedAt:string;end:string}|null}|null;
+  recentExecutions?: WorkflowExecution[];
   businessMetrics: import("@/lib/measurement/types").ImpactMetric[];
 };
 

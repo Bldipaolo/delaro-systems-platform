@@ -111,7 +111,7 @@ function timestamp(value: string | null) {
 }
 
 // Summary timestamps cover successes outside the loaded execution page.
-export function unresolvedFailure(workflow: ClientWorkflow) {
+export function unresolvedFailure(workflow: Pick<ClientWorkflow,"lastSuccessAt"|"lastFailureAt"|"executions"|"lastExecutionStatus">) {
   let success = timestamp(workflow.lastSuccessAt);
   let failure: WorkflowExecution | undefined;
   for (const execution of workflow.executions) {

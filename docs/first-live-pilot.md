@@ -1,5 +1,7 @@
 # First live measurement pilot acceptance record
 
+The workflow-detail inspection found six eligible measurements, median 20.893 seconds, 38 successful executions and two historical failures. The source was healthy and the organization had zero open incidents or signals. Baseline review remains pending. Processing duration is internal-only.
+
 ## Command center attention · December 2026
 
 The client queue uses open published incidents, actionable published signals, unresolved workflow failures, open exceptions and decisions. Workflow-level failure signals take precedence over raw failures for the same workflow. Open workflow incidents take precedence over both. Other signals retain their own entries. A successful terminal report clears older failure warnings, including on paginated detail views. Execution history and reliability counts retain failures. Baseline evidence review stays in the consultant queue.

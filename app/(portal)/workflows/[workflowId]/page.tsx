@@ -18,5 +18,5 @@ export default async function WorkflowPage({ params, searchParams }: { params: P
   ]);
   if (!workflow) notFound();
   const active = signals.filter(s=>s.workflowId===workflowId && publishedActionSignal(s));
-  return <WorkflowDetail activeSignal={active.length>0} failureSignal={active.some(isFailureSignal)} workflow={workflow} production={isSupabaseConfigured()} valueModels={economic.models.filter((model) => model.workflowIds?.includes(workflowId))} incidents={incidents}/>;
+  return <WorkflowDetail activeSignal={active.length>0} failureSignal={active.some(isFailureSignal)} workflow={workflow} production={isSupabaseConfigured()} valueModels={economic.models.filter((model) => model.valid && model.workflowIds?.includes(workflowId))} incidents={incidents}/>;
 }
