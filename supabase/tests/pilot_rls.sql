@@ -200,6 +200,7 @@ begin
   update public.value_realization_snapshots set verification_status='verified',
     verified_by_membership_id='a3120000-0000-4000-8000-000000000003'
     where id='a3250000-0000-4000-8000-000000000001';
+  if not exists(select 1 from public.consultant_action_center('a3110000-0000-4000-8000-000000000001') where record_id='a3250000-0000-4000-8000-000000000001' and section='outcome' and title='Verified realized value') then raise exception 'Verified period missing from portfolio'; end if;
   select verified_by_membership_id into stamped from public.value_realization_snapshots
     where id='a3250000-0000-4000-8000-000000000001';
   if stamped <> 'a3120000-0000-4000-8000-000000000001' then
@@ -463,6 +464,7 @@ begin
     where id='a3300000-0000-4000-8000-000000000001';
   update public.implementations set status='development'
     where id='a3300000-0000-4000-8000-000000000001';
+  if not exists(select 1 from public.consultant_action_center('a3110000-0000-4000-8000-000000000001') where kind='implementation' and section='work' and title='Development') then raise exception 'Active implementation missing from current work'; end if;
   update public.implementations set status='internal_testing'
     where id='a3300000-0000-4000-8000-000000000001';
   update public.implementations set status='client_acceptance'
@@ -505,7 +507,7 @@ begin
     acceptance_status,rollback_procedure,operational_owner_membership_id,support_responsibility
   ) values (
     'a3390000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000001',
-    'a3300000-0000-4000-8000-000000000001','1.0.0','production',now(),
+    'a3300000-0000-4000-8000-000000000001','1.0.0','production',now()-interval '1 day',
     'a3120000-0000-4000-8000-000000000003','approved','Disable workflow and resume manual process',
     'a3120000-0000-4000-8000-000000000002','Client owns infrastructure; Delaro supports workflow logic'
   );
@@ -635,5 +637,73 @@ begin
     raise exception 'Failed provisioning left a partial organization';
   end if;
 end $$;
+-- Run the portfolio comparison through governed baseline and ingestion entry points.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a3100000-0000-4000-8000-000000000001',true);
+insert into public.measurement_metrics(id,organization_id,name,unit,improvement_direction,metric_type,client_visible,auto_publish_observations)
+values
+  ('d4140000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000001','Processing duration','seconds','decrease','duration',false,false),
+  ('d4140000-0000-4000-8000-000000000002','a3110000-0000-4000-8000-000000000001','Manual touches','count','decrease','count',false,false);
+insert into public.workflow_metrics(organization_id,workflow_id,metric_id,relationship)
+select 'a3110000-0000-4000-8000-000000000001',workflow.id,metric.id,'Acceptance metric'
+from public.implementation_workflows workflow
+cross join public.measurement_metrics metric
+where workflow.id='a3320000-0000-4000-8000-000000000001' and metric.id in ('d4140000-0000-4000-8000-000000000001','d4140000-0000-4000-8000-000000000002');
+
+insert into public.measurement_specifications(
+  id,organization_id,metric_id,workflow_id,spec_key,name,measurement_kind,canonical_unit,metric_role,measurement_basis,
+  start_boundary_description,completion_boundary_description,expected_sample_size,expected_aggregation,provenance_mode,
+  provenance_policy,minimum_baseline_sample_count,baseline_statistic,workflow_version_policy,definition_version,status
+) values
+  ('d4160000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000001','d4140000-0000-4000-8000-000000000001',
+    'a3320000-0000-4000-8000-000000000001',
+    'processing-duration','Processing duration','duration','seconds','process_performance','accepted_to_completed',
+    'Execution accepted','Business processing completed',1,'individual completed execution','explicit_boundaries','strict_production',2,'median','require_consistent',1,'active'),
+  ('d4160000-0000-4000-8000-000000000002','a3110000-0000-4000-8000-000000000001','d4140000-0000-4000-8000-000000000002',
+    'a3320000-0000-4000-8000-000000000001',
+    'manual-touch-count','Manual touches','count','count','workflow_performance','manual_touch_count',null,null,1,
+    'individual completed execution','reported_value','strict_production',2,'median','warn_on_change',1,'active');
+
+select public.rotate_metric_ingestion_credential_v2(
+  'd4140000-0000-4000-8000-000000000001','a3320000-0000-4000-8000-000000000001',
+  'd4160000-0000-4000-8000-000000000001','d4150000-0000-4000-8000-000000000001',repeat('b',64),'metrdur1','Duration reporter',60
+);
+select public.rotate_metric_ingestion_credential_v2(
+  'd4140000-0000-4000-8000-000000000002','a3320000-0000-4000-8000-000000000001',
+  'd4160000-0000-4000-8000-000000000002','d4150000-0000-4000-8000-000000000002',repeat('c',64),'metrtch1','Count reporter',60
+);
+reset role;
+do $$ declare t timestamptz:=now()-interval '3 days'; run text;
+begin
+  for n in 1..2 loop
+    run:='reference-'||n;
+    perform public.ingest_metric_observation_v3('d4150000-0000-4000-8000-000000000001',repeat('b',64),'processing-duration',
+      run||'-processing-duration','duration',12,'seconds',t,null,null,1,'individual completed execution','Rollback test',
+      'n8n_metric_reporter',repeat('d',64),'representative',t-interval '12 seconds',t,'accepted_to_completed','workflow-v1',run,1);
+  end loop;
+end $$;
+set local role authenticated;
+insert into public.measurement_evidence(id,organization_id,metric_id,source_type,source_reference,description,verification_status,client_visible)
+values('d4170000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000001','d4140000-0000-4000-8000-000000000001',
+  'audit','Authenticated n8n execution history','Reconciled workflow execution boundaries','submitted',true);
+update public.measurement_evidence set verification_status='verified' where id='d4170000-0000-4000-8000-000000000001';
+
+select public.review_metric_baseline_candidate(public.generate_metric_baseline_candidate('d4160000-0000-4000-8000-000000000001'),'verified','d4170000-0000-4000-8000-000000000001','Reviewed rollback fixture references.');
+reset role;
+do $$ declare t timestamptz:=now()-interval '1 minute'; run text;
+begin
+  for n in 1..2 loop
+    run:='post-'||n;
+    perform public.ingest_metric_observation_v3('d4150000-0000-4000-8000-000000000001',repeat('b',64),'processing-duration',
+      run||'-processing-duration','duration',9,'seconds',t,null,null,1,'individual completed execution','Rollback test',
+      'n8n_metric_reporter',repeat('d',64),'representative',t-interval '9 seconds',t,'accepted_to_completed','workflow-v1',run,1);
+  end loop;
+end $$;
+set local role authenticated;
+do $$ begin
+  if not exists(select 1 from public.consultant_action_center('a3110000-0000-4000-8000-000000000001')
+    where kind='comparison' and section='action' and reason like '%2 post-change measurements%') then raise exception 'Missing supported comparison'; end if;
+end $$;
+
 rollback;
 select 'pilot RLS, Stage 1, Stage 2, and Stage 3A workflow ingestion, idempotency, ordering, and tenancy assertions passed (all fixtures rolled back)' as result;

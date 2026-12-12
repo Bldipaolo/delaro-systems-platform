@@ -502,3 +502,5 @@ Stage 5C release limitations and follow-up:
 ## Consultant Action Center · December 12, 2026
 
 Portfolio reads each active internal membership through a bounded, security-invoker RPC. Rollback SQL fixtures cover baseline eligibility, incident precedence, investigation and recommendation review, degraded sources, and denial for client, suspended and foreign memberships. The Atlantic pilot has baseline evidence ready for human review. Production post-change and financial outcomes await supporting records. See [the Action Center rules](consultant-action-center.md).
+
+The signed-in internal browser showed both permitted organizations, opened Atlantic's workflow story and selected measurement workbench, and displayed the candidate-generation control. At 390 × 844 the portfolio's document width matched its content width. The signed-in session was internal only. Client-role, suspended-role and cross-client denials were exercised through PostgreSQL fixtures. The pilot SQL suite also exercises verified realization, implementation underway and post-deployment review using disposable records.

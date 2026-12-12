@@ -162,6 +162,9 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
+do $$ begin if exists(select 1 from public.consultant_action_center('e5010000-0000-4000-8000-000000000001')
+  where record_id='e5050000-0000-4000-8000-000000000002') then raise exception 'Resolved signal still in portfolio'; end if; end $$;
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
 do $$ begin
   if (select count(*) from public.operational_signals) <> 2 then raise exception 'Automatic infrastructure publication is not client-visible'; end if;

@@ -23,8 +23,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const rows = visible.flatMap(c => c.records.map(r => ({ ...r, clientId:c.id,clientName:c.name }))).sort(compareRecords);
   const actions = rows.filter(r => r.section==="action");
   const filtered = actions.filter(r => (!filters.type || r.kind===filters.type) && (!filters.severity || r.severity===filters.severity));
-  const types = new Map(actions.map(r => [r.kind,r.kind.replaceAll("_"," ")]));
-  const pipeline = rows.filter(r => r.section==="work" && r.kind!=="workflow" || r.section==="action" && ["investigation","recommendation","implementation","comparison"].includes(r.kind));
+  const types = new Map(actions.map(r => [r.kind,r.title]));
+  const pipeline = rows.filter(r => ["investigation","recommendation","implementation","comparison"].includes(r.kind));
   return <main className="content command-center portfolio-console">
     <header className="command-header"><div><p className="eyebrow">{demo?"Demo workspace":"Internal workspace"}</p><h1>Consultant Action Center</h1></div></header>
     <form className="portfolio-filter" method="get"><label>Client<select name="client" defaultValue={filters.client ?? ""}><option value="">All clients</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -34,7 +34,10 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     <section><h2>Requires action</h2><Records rows={filtered} activeId={activeId} empty={actions.length?"No actions match these filters.":"No actions require Delaro review right now."}/></section>
     <section><h2>Operations</h2>{visible.map(c=>{
       const count=sectionCount(c.records,"action");
+      const breakdown = new Map(c.records.filter(r=>r.section==="action").map(r=>[r.kind, r]));
+      const summary = [...breakdown.values()].map(r=>`${r.title} (${r.total})`).join(" · ");
       return <div className="portfolio-client" key={c.id}><h3>{c.name}</h3><p>{clientState(c.records)} · {count ? `${count} action${count===1?"":"s"}` : "No action required"}</p>
+        {summary && <p>{summary}</p>}
         <Records rows={rows.filter(r=>r.clientId===c.id && r.kind==="workflow")} activeId={activeId} empty="No workflows registered for monitoring."/></div>;
     })}{!visible.length && <p>No client workspaces in this selection.</p>}</section>
     <section><h2>Improvement pipeline</h2><Records rows={pipeline} activeId={activeId} empty="No investigations, recommendations, implementations or post-change reviews in progress."/></section>

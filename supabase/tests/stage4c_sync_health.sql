@@ -46,6 +46,17 @@ set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','e4200000-0000-4000-8000-000000000001',true);
 do $$ begin if not exists(select 1 from public.consultant_action_center('e4210000-0000-4000-8000-000000000001') where kind='source') then raise exception 'Missing degraded source action'; end if; end $$;
+-- A capped preview retains the complete count. Fixtures disappear on rollback.
+insert into public.measurement_sources(organization_id,name,provider_type,connection_mode,status)
+select 'e4210000-0000-4000-8000-000000000001','Unhealthy fixture '||n,'manual','manual','degraded' from generate_series(1,31) n;
+insert into public.measurement_sources(organization_id,name,provider_type,connection_mode,status)
+values ('e4210000-0000-4000-8000-000000000001','Healthy fixture','manual','manual','healthy');
+do $$ declare preview integer; matches integer;
+begin
+  select count(*),max(total) into preview,matches from public.consultant_action_center('e4210000-0000-4000-8000-000000000001') where kind='source';
+  if preview<>30 or matches<>32 then raise exception 'Source preview or total incorrect: %, %',preview,matches; end if;
+  if exists(select 1 from public.consultant_action_center('e4210000-0000-4000-8000-000000000001') where subject='Healthy fixture' and section='action') then raise exception 'Healthy source in action queue'; end if;
+end $$;
 select public.request_measurement_source_sync('e4230000-0000-4000-8000-000000000001');
 reset role;
 
