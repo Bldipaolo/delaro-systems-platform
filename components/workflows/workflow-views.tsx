@@ -16,7 +16,7 @@ import type { IncidentSummary } from "@/lib/incidents/types";
 import { incidentSeverityLabel, incidentStatusLabel } from "@/lib/incidents/types";
 import { operationStatus } from "@/lib/measurement/operation-status";
 
-const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
 
 function observed(value: string | null) {
   if (!value) return "No event received";
