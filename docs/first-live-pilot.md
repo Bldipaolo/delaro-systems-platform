@@ -126,3 +126,7 @@ Allow the published workflow to continue processing normal representative email 
 5. Re-evaluate Stage 5A with normal source-freshness, reference-sample, current-sample, threshold, and persistence controls; do not lower thresholds to force a signal.
 
 Stage 6B remains out of scope until this evidence milestone is genuinely reached or an explicit operating decision is made.
+
+## December 12, 2026 · consultant baseline review
+
+Portfolio now surfaces Atlantic's Test Email Agent directly. The acceptance read found eight eligible observations, a 21.486-second median and a healthy source. The five-observation minimum has been met. Review the representative window and evidence in the measurement workbench. Baseline approval is pending.

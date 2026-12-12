@@ -65,6 +65,7 @@ end $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','d4100000-0000-4000-8000-000000000001',true);
+do $$ begin if exists(select 1 from public.consultant_action_center('d4110000-0000-4000-8000-000000000001') where kind='baseline') then raise exception 'Premature baseline action'; end if; end $$;
 do $$ begin
   begin
     perform public.generate_metric_baseline_candidate('d4160000-0000-4000-8000-000000000001');
@@ -104,6 +105,9 @@ end $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','d4100000-0000-4000-8000-000000000001',true);
+do $$ begin if not exists(select 1 from public.consultant_action_center('d4110000-0000-4000-8000-000000000001') where kind='baseline' and subject='Measurement workflow') then raise exception 'Missing ready baseline'; end if; end $$;
+do $$ begin if exists(select 1 from public.consultant_action_center('d4110000-0000-4000-8000-000000000001') where kind='comparison') then raise exception 'Unsupported comparison'; end if; end $$;
+do $$ begin if not exists(select 1 from public.consultant_action_center('d4110000-0000-4000-8000-000000000001') where kind='workflow' and reason like '%Business purpose not documented%') then raise exception 'Missing setup context'; end if; end $$;
 do $$
 declare candidate_id uuid;
 begin
@@ -153,6 +157,7 @@ end $$;
 
 select set_config('test.story_workflow',(select id::text from public.implementation_workflows where external_workflow_id='measurement-workflow'),true);
 select set_config('request.jwt.claim.sub','d4100000-0000-4000-8000-000000000002',true);
+do $$ begin begin perform public.consultant_action_center('d4110000-0000-4000-8000-000000000001'); raise exception 'Unauthorized portfolio access'; exception when insufficient_privilege then null; end; end $$;
 do $story$ begin
   if public.published_workflow_performance('d4110000-0000-4000-8000-000000000001',current_setting('test.story_workflow')::uuid,'d4140000-0000-4000-8000-000000000001') is not null then
     raise exception 'Internal metric was visible to client role';
@@ -165,6 +170,7 @@ do $$ begin
   end if;
 end $$;
 select set_config('request.jwt.claim.sub','d4100000-0000-4000-8000-000000000003',true);
+do $$ begin begin perform public.consultant_action_center('d4110000-0000-4000-8000-000000000001'); raise exception 'Unauthorized portfolio access'; exception when insufficient_privilege then null; end; end $$;
 do $$ begin
   if exists(select 1 from public.command_measurements) then raise exception 'Suspended user accessed internal command measurements'; end if;
   if (select count(*) from public.measurement_specifications)<>0 then raise exception 'Suspended user accessed specifications'; end if;

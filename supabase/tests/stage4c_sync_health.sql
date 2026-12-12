@@ -45,6 +45,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','e4200000-0000-4000-8000-000000000001',true);
+do $$ begin if not exists(select 1 from public.consultant_action_center('e4210000-0000-4000-8000-000000000001') where kind='source') then raise exception 'Missing degraded source action'; end if; end $$;
 select public.request_measurement_source_sync('e4230000-0000-4000-8000-000000000001');
 reset role;
 

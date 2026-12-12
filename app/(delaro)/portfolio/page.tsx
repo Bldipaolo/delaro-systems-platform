@@ -1,23 +1,44 @@
 import Link from "next/link";
 import { getConsultantCommand } from "@/lib/data/consultant-command";
+import { clientState, compareRecords, sectionCount, type ActionRecord } from "@/lib/portfolio/action-center";
+import { openClientRecord } from "./actions";
+import "./portfolio.css";
 
-export default async function PortfolioPage() {
-  const {name,queue,measurements}=await getConsultantCommand();
-  const baselineReviews = measurements.filter(m=>m.baseline_value == null && (m.candidate_id || m.n >= m.required_count));
-  return <main className="content command-center">
-    <header className="command-header"><div><p className="eyebrow">{name}</p><h1>Command center</h1></div><Link href="/clients">Switch client</Link></header>
-    <section className="command-workflows"><h2>Operations now</h2>
-      <div className="command-attention-list">{measurements.map(m=><Link key={m.id} href="/measurement#measurement-workbench-title">
-        <span>{m.workflow_name} · Source {m.source_status ?? "unavailable"}</span><strong>{m.name}</strong>
-        <small>{m.n ? `${Number(m.median_value).toLocaleString("en-US")} ${m.unit} median across the latest ${m.n} representative measurements` : "Awaiting the first representative measurement"}</small>
-        <small>{m.baseline_value != null ? `Verified baseline · ${m.baseline_value} ${m.unit}` : m.candidate_id ? "Baseline awaiting review" : m.n >= m.required_count ? "Sample threshold reached · Review baseline evidence" : `Establishing baseline · ${m.n} of ${m.required_count} samples`}</small>
-        {m.last_measured_at && <time dateTime={m.last_measured_at}>Last measured {new Date(m.last_measured_at).toUTCString()}</time>}
-      </Link>)}</div>{!measurements.length && <p>No active strict workflow measurements.</p>}
-      <Link href="/internal/workflows">Open workflow monitoring →</Link></section>
-    <section className="command-attention"><h2>Consultant work queue</h2>
-      <div className="command-attention-list">{queue.map(item=><Link key={item.href} href={item.href}><strong>{item.label}</strong><small>{item.count} open</small></Link>)}</div>
-      {baselineReviews.map(m=><Link className="text-link" key={m.id} href="/measurement#measurement-workbench-title">Consulting work · Review baseline evidence for {m.name}</Link>)}
-      {!baselineReviews.length && !queue.length && <p>No open incidents, source problems or intelligence reviews in this queue.</p>}</section>
-    <section className="command-value-decision"><div><h2>Measured impact</h2><Link href="/internal/value-realization">Review realized value and supporting evidence →</Link></div><div><h2>Current work</h2><Link href="/internal/implementations">Review implementation milestones →</Link></div></section>
+type PortfolioRow = ActionRecord & { clientId: string; clientName: string };
+
+function Records({ rows, activeId, empty }: { rows: PortfolioRow[]; activeId: string; empty: string }) {
+  if (!rows.length) return <p className="portfolio-empty">{empty}</p>;
+  return <ul className="portfolio-records">{rows.map(row => <li key={[row.clientId,row.kind,row.record_id].join("/")}>
+    <div><small>{row.clientName}{row.severity && ` · ${row.severity} severity`}</small>
+      <h3>{row.title}</h3><strong>{row.subject}</strong><p>{row.reason}</p>
+      {row.changed_at && <small>{row.kind==="baseline"?"Last measured":"Updated"} <time dateTime={row.changed_at}>{new Date(row.changed_at).toUTCString()}</time></small>}</div>
+    {row.clientId===activeId ? <Link href={row.href} aria-label={`${row.title} · ${row.subject}`}>Open →</Link>
+      : <form action={openClientRecord.bind(null,row.clientId,row.href)}><button aria-label={`${row.title} · ${row.clientName}`}>Open →</button></form>}
+  </li>)}</ul>;
+}
+
+export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{client?:string;type?:string;severity?:string}> }) {
+  const [{ clients, activeId, demo }, filters] = await Promise.all([getConsultantCommand(),searchParams]);
+  const visible = clients.filter(c => !filters.client || c.id===filters.client);
+  const rows = visible.flatMap(c => c.records.map(r => ({ ...r, clientId:c.id,clientName:c.name }))).sort(compareRecords);
+  const actions = rows.filter(r => r.section==="action");
+  const filtered = actions.filter(r => (!filters.type || r.kind===filters.type) && (!filters.severity || r.severity===filters.severity));
+  const types = new Map(actions.map(r => [r.kind,r.kind.replaceAll("_"," ")]));
+  const pipeline = rows.filter(r => r.section==="work" && r.kind!=="workflow" || r.section==="action" && ["investigation","recommendation","implementation","comparison"].includes(r.kind));
+  return <main className="content command-center portfolio-console">
+    <header className="command-header"><div><p className="eyebrow">{demo?"Demo workspace":"Internal workspace"}</p><h1>Consultant Action Center</h1></div></header>
+    <form className="portfolio-filter" method="get"><label>Client<select name="client" defaultValue={filters.client ?? ""}><option value="">All clients</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Action type<select name="type" defaultValue={filters.type ?? ""}><option value="">All actions</option>{[...types].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Severity<select name="severity" defaultValue={filters.severity ?? ""}><option value="">All severities</option>{["critical","high","medium","low"].map(v=><option key={v}>{v}</option>)}</select></label>
+      <button>Apply filters</button></form>
+    <section><h2>Requires action</h2><Records rows={filtered} activeId={activeId} empty={actions.length?"No actions match these filters.":"No actions require Delaro review right now."}/></section>
+    <section><h2>Operations</h2>{visible.map(c=>{
+      const count=sectionCount(c.records,"action");
+      return <div className="portfolio-client" key={c.id}><h3>{c.name}</h3><p>{clientState(c.records)} · {count ? `${count} action${count===1?"":"s"}` : "No action required"}</p>
+        <Records rows={rows.filter(r=>r.clientId===c.id && r.kind==="workflow")} activeId={activeId} empty="No workflows registered for monitoring."/></div>;
+    })}{!visible.length && <p>No client workspaces in this selection.</p>}</section>
+    <section><h2>Improvement pipeline</h2><Records rows={pipeline} activeId={activeId} empty="No investigations, recommendations, implementations or post-change reviews in progress."/></section>
+    <section><h2>Measured outcomes</h2><Records rows={rows.filter(r=>r.section==="outcome")} activeId={activeId} empty="No supported operational improvement or realized value to report."/></section>
+    {rows.some(r=>r.total>30) && <p>Showing the highest-priority 30 records per client and category. Client action counts include all matches.</p>}
   </main>;
 }

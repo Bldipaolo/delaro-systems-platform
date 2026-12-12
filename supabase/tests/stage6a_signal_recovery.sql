@@ -51,6 +51,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','f8100000-0000-4000-8000-000000000001',true);
+do $$ begin if not exists(select 1 from public.consultant_action_center('f8110000-0000-4000-8000-000000000001') where kind='signal') then raise exception 'Missing material signal'; end if; end $$;
 do $$ declare first_id uuid; retry_id uuid;
 begin
   select public.open_incident_from_signal(
@@ -72,6 +73,8 @@ begin
   end if;
 end $$;
 
+do $$ begin if exists(select 1 from public.consultant_action_center('f8110000-0000-4000-8000-000000000001') where kind='signal') then raise exception 'Duplicate incident signal'; end if; end $$;
+do $$ begin if not exists(select 1 from public.consultant_action_center('f8110000-0000-4000-8000-000000000001') where kind='incident' and priority=1) then raise exception 'Missing high priority incident'; end if; end $$;
 update public.incidents set status='acknowledged' where organization_id='f8110000-0000-4000-8000-000000000001';
 update public.incidents set status='investigating' where organization_id='f8110000-0000-4000-8000-000000000001';
 update public.incidents set status='resolved' where organization_id='f8110000-0000-4000-8000-000000000001';

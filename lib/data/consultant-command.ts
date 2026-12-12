@@ -1,29 +1,23 @@
 import { requireInternalUserContext } from "@/lib/auth/context";
+import { canViewInternalWorkspace } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
-
-const queues = [
-  ["incidents", ["open","acknowledged","investigating","mitigating","monitoring"], "Review active incidents", "/internal/incidents"],
-  ["measurement_sources", ["stale","failed","authentication_required","degraded"], "Restore measurement sources", "/internal/data-sources"],
-  ["operational_signals", ["active","acknowledged"], "Review operational signals", "/internal/intelligence"],
-  ["constraint_hypotheses", ["candidate"], "Review possible constraints", "/internal/intelligence/constraints"],
-  ["constraint_investigations", ["open","gathering_evidence","analyzing","ready_for_recommendation"], "Continue investigations", "/internal/intelligence/investigations"],
-  ["investigation_recommendations", ["under_review"], "Review recommendations", "/internal/intelligence/recommendations"],
-] as const;
+import type { ActionRecord, ClientWorkspace } from "@/lib/portfolio/action-center";
 
 export async function getConsultantCommand() {
   const context = await requireInternalUserContext();
-  if (!context) return { name: "Demo workspace", measurements: [], queue: [] };
-  const client = await createClient();
-  if (!client) throw new Error("Client workspace unavailable");
-  const org = context.organization.id;
-  const [metrics, queue] = await Promise.all([
-    client.from("command_measurements").select("*").eq("organization_id",org).order("workflow_name").limit(30),
-    Promise.all(queues.map(async ([table,statuses,label,href]) => {
-      const {count,error} = await client.from(table).select("id",{count:"exact",head:true}).eq("organization_id",org).in("status",[...statuses]);
-      if (error) throw new Error("Unable to load consultant queue");
-      return {label,href,count:count ?? 0};
-    })),
-  ]);
-  if (metrics.error) throw new Error("Unable to load workflow measurements");
-  return { name:context.organization.name, measurements:metrics.data ?? [], queue:queue.filter(item=>item.count>0) };
+  if (!context) return { clients: [] as ClientWorkspace[], activeId: "", demo: true };
+  const db = await createClient();
+  if (!db) throw new Error("The consultant workspace is unavailable.");
+  const allowed = new Set(context.memberships.filter(m => m.status === "active" && canViewInternalWorkspace(m.role)).map(m => m.organizationId));
+  const organizations = context.organizations.filter(o => allowed.has(o.id)).sort((a,b) => a.name.localeCompare(b.name));
+  const clients: ClientWorkspace[] = [];
+  for (let offset = 0; offset < organizations.length; offset += 6) {
+    const batch = await Promise.all(organizations.slice(offset, offset+6).map(async org => {
+      const { data, error } = await db.rpc("consultant_action_center", { client_id: org.id });
+      if (error) throw new Error("Unable to load the consultant action center.", { cause: error });
+      return { id: org.id, name: org.name, records: (data ?? []) as ActionRecord[] };
+    }));
+    clients.push(...batch);
+  }
+  return { clients, activeId: context.organization.id, demo: false };
 }

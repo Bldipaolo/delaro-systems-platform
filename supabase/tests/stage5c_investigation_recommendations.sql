@@ -18,6 +18,7 @@ insert into public.organization_memberships(id,organization_id,user_id,role,stat
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','f7000000-0000-4000-8000-000000000001',true);
+do $$ begin begin perform public.consultant_action_center('f7010000-0000-4000-8000-000000000002'); raise exception 'Unauthorized portfolio access'; exception when insufficient_privilege then null; end; end $$;
 insert into public.operational_areas(id,organization_id,name)
 values('f7030000-0000-4000-8000-000000000001','f7010000-0000-4000-8000-000000000001','Customer operations');
 insert into public.processes(id,organization_id,operational_area_id,name,status)
@@ -97,7 +98,9 @@ insert into public.intervention_option_evaluations(organization_id,option_id,dim
 
 insert into public.investigation_recommendations(id,organization_id,investigation_id,selected_option_id,rationale,simplest_reliable_rationale,expected_operational_outcome,economic_context)
 values('f70e0000-0000-4000-8000-000000000001','f7010000-0000-4000-8000-000000000001',(select id from public.constraint_investigations where organization_id='f7010000-0000-4000-8000-000000000001'),'f70d0000-0000-4000-8000-000000000003','Synthetic evidence supports deterministic handling of low-risk cases.','Rules are simpler, more auditable, and better supported than AI assistance.','Reduce median review time without increasing error or escalation rates.','Economic comparison unavailable.');
+do $$ begin if not exists(select 1 from public.consultant_action_center('f7010000-0000-4000-8000-000000000001') where kind='investigation') then raise exception 'Missing active investigation'; end if; end $$;
 update public.investigation_recommendations set status='under_review' where id='f70e0000-0000-4000-8000-000000000001';
+do $$ begin if not exists(select 1 from public.consultant_action_center('f7010000-0000-4000-8000-000000000001') where kind='recommendation') then raise exception 'Missing recommendation review'; end if; end $$;
 do $$ begin
   begin update public.investigation_recommendations set status='recommended' where id='f70e0000-0000-4000-8000-000000000001'; raise exception 'Incomplete tradeoff review became recommended';
   exception when check_violation then null; end;

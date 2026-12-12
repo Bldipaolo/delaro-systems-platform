@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { excludeMetricObservation, generateBaselineCandidate, reviewBaselineCandidate, reviewMetricResult, saveMeasurementSpecification, saveMetric, saveMetricTarget, submitMetricBaseline, submitMetricEvidence, submitMetricObservation } from "./actions";
 import { MetricIngestionPanel } from "@/components/measurement/metric-ingestion-panel";
 
-export default async function MeasurementPage() {
+export default async function MeasurementPage({ searchParams }: { searchParams: Promise<{ metric?: string }> }) {
+  const selected = (await searchParams).metric;
   const context = await requireInternalUserContext();
   const { metrics } = await getInternalMeasurement();
   const client = context ? await createClient() : null;
@@ -72,7 +73,7 @@ export default async function MeasurementPage() {
             ? item.observation_classification === "representative" && item.provenance_validated
               && item.measurement_specification_id === specification.id && item.measurement_definition_version === specification.definition_version
             : !["synthetic_connectivity", "controlled_internal"].includes(item.observation_classification))).length;
-        return <details className="workbench-record" key={metric.id}><summary><span><strong>{metric.name}</strong><small>{metric.measurementMethod ?? "Measurement method not documented"}</small></span><span><EvidenceState status={pending.length ? "submitted" : metric.currentValue === null ? "pending" : "verified"} label={pending.length ? `${pending.length} awaiting review` : metric.currentValue === null ? "No verified actual" : formatUnitValue(metric.currentValue, metric.unit)}/></span></summary>
+        return <details className="workbench-record" id={`metric-${metric.id}`} open={selected===metric.id} key={metric.id}><summary><span><strong>{metric.name}</strong><small>{metric.measurementMethod ?? "Measurement method not documented"}</small></span><span><EvidenceState status={pending.length ? "submitted" : metric.currentValue === null ? "pending" : "verified"} label={pending.length ? `${pending.length} awaiting review` : metric.currentValue === null ? "No verified actual" : formatUnitValue(metric.currentValue, metric.unit)}/></span></summary>
           <div className="pilot-editors">
             {!specification ? <details className="pilot-editor"><summary>Define workflow measurement</summary><form action={saveMeasurementSpecification} className="pilot-form">
               <input type="hidden" name="metricId" value={metric.id}/>
@@ -115,7 +116,7 @@ export default async function MeasurementPage() {
             </form></details>
             <MetricIngestionPanel metricId={metric.id} metricName={metric.name} unit={metric.unit} workflows={linkedWorkflows.map((workflow) => ({ id: workflow.id, name: workflow.workflow_name }))} specification={specification ? { id: specification.id, key: specification.spec_key, kind: specification.measurement_kind, version: specification.definition_version, basis: specification.measurement_basis, aggregation: specification.expected_aggregation, sampleSize: specification.expected_sample_size } : null}/>
             {specification && !candidate && <form action={generateBaselineCandidate} className="methodology-inline-form"><input type="hidden" name="specificationId" value={specification.id}/><span>{eligibleCount >= specification.minimum_baseline_sample_count ? "Eligible evidence is ready for a descriptive candidate." : "Insufficient representative evidence. Candidate creation remains locked."}</span><button type="submit" disabled={eligibleCount < specification.minimum_baseline_sample_count}>Generate baseline candidate</button></form>}
-            {candidate && <details className="pilot-editor" open={candidate.status === "pending"}><summary>Baseline candidate · {candidate.status.replaceAll("_", " ")}</summary><div className="pilot-form">
+            {candidate && <details id={`candidate-${candidate.id}`} className="pilot-editor" open={candidate.status === "pending"}><summary>Baseline candidate · {candidate.status.replaceAll("_", " ")}</summary><div className="pilot-form">
               <p>{candidate.sample_count} eligible samples · {candidate.statistic_used} {formatUnitValue(Number(candidate.candidate_value), metric.unit)} · window {new Date(candidate.window_start).toLocaleDateString("en-US")}–{new Date(candidate.window_end).toLocaleDateString("en-US")}</p>
               <p>Range {formatUnitValue(Number(candidate.minimum), metric.unit)}–{formatUnitValue(Number(candidate.maximum), metric.unit)} · p75 {formatUnitValue(Number(candidate.p75), metric.unit)} · p90 {formatUnitValue(Number(candidate.p90), metric.unit)} · IQR {formatUnitValue(Number(candidate.iqr), metric.unit)} · MAD {formatUnitValue(Number(candidate.mad), metric.unit)}</p>
               <p>{candidate.provenance_status.replaceAll("_", " ")} · workflow versions {candidate.workflow_versions.length ? candidate.workflow_versions.join(", ") : "not reported"} · definition versions {candidate.measurement_definition_versions.join(", ")}</p>

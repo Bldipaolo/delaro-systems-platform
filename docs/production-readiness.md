@@ -498,3 +498,7 @@ Stage 5C release limitations and follow-up:
 2. Keep client publication separate and evidence-limited; Stage 5C records remain internal-only.
 3. Optional AI assistance remains intentionally unimplemented until a grounded, bounded, reviewable provider path is approved.
 4. Enable Supabase leaked-password protection and retain the existing Auth, dependency, live HubSpot, and document-governance blockers above.
+
+## Consultant Action Center · December 12, 2026
+
+Portfolio reads each active internal membership through a bounded, security-invoker RPC. Rollback SQL fixtures cover baseline eligibility, incident precedence, investigation and recommendation review, degraded sources, and denial for client, suspended and foreign memberships. The Atlantic pilot has baseline evidence ready for human review. Production post-change and financial outcomes await supporting records. See [the Action Center rules](consultant-action-center.md).
