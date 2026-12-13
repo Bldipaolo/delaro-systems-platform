@@ -27,7 +27,7 @@ export default async function WorkflowPage({ params, searchParams }: { params: P
   const counts=usage(flows), time=timeLabel(scope);
   const performance=flows.length ? <div className="op-dashboard"><dl className="op-kpis">
     <Kpi label="Executions to date" value={number(counts.runs)}/><Kpi label="Successful" value={counts.reliability===null?"Pending":number(counts.reliability)+"%"}/>
-    <Kpi label="Time saved to date" value={time.value} note={time.note}/><Kpi label="Verified value to date" value={valueLabel(scope.amounts)}/>
+    <Kpi label="Time impact to date" value={time.value} note={time.note}/><Kpi label="Verified value to date" value={valueLabel(scope.amounts)}/>
   </dl><Volume flows={flows}/>{timeGroups(scope).map(([title,records])=><Trend key={title} title={title} records={records}/>)}{valueGroups(scope.amounts).map(g=><Trend key={g[0].category+g[0].currency} title={g[0].category.replaceAll("_"," ")} currency={g[0].currency} records={g.map(r=>({month:r.month,value:r.amount}))}/>)}</div> : undefined;
   return <WorkflowDetail performance={performance} activeSignal={active.length>0} failureSignal={active.some(isFailureSignal)} workflow={workflow} production={isSupabaseConfigured()} valueModels={economic.models.filter((model) => model.valid && model.workflowIds?.includes(workflowId))} incidents={incidents}/>;
 }

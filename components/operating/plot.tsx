@@ -23,11 +23,12 @@ export function Plot({points,label,format}:{points:Reading[];label:string;format
       <svg viewBox="0 0 1000 176" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id={id} x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="currentColor" stopOpacity=".25"/><stop offset="1" stopColor="currentColor" stopOpacity=".015"/></linearGradient></defs>
         {[12,50,88,126,164].map(v=><line className="instrument-grid" key={v} x2="1000" y1={v} y2={v}/>)}
-        <path fill={'url(#'+id+')'} d={path+' L'+x(points.length-1)+' '+y(0)+' L'+x(0)+' '+y(0)+' Z'}/>
+        <path className="instrument-area" fill={'url(#'+id+')'} d={path+' L'+x(points.length-1)+' '+y(0)+' L'+x(0)+' '+y(0)+' Z'}/>
         <path className="instrument-line" pathLength="1" d={path}/>
         {points.map((p,i)=>p.failure?<line className="instrument-failure" key={p.date} x1={x(i)} x2={x(i)} y1={y(0)} y2={y(p.failure)}/>:null)}
         {selected!==null&&<line className="instrument-guide" x1={x(index)} x2={x(index)} y2="176"/>}
       </svg>
+      {points.length<=12 && points.map((p,i)=><i aria-hidden="true" key={p.date} className="instrument-milestone" style={{left:x(i)/10+"%",top:y(p.value)/176*100+"%"}}/>)}
       <i className="instrument-point" style={{left:x(index)/10+"%",top:y(active.value)/176*100+"%"}}/>
       {selected!==null&&<div className="instrument-tip" style={{[x(index)>500?"right":"left"]:(x(index)>500?100-x(index)/10:x(index)/10)+"%"}}><strong>{active.date}</strong>{active.details.map(s=><span key={s}>{s}</span>)}</div>}
     </div><footer><time>{points[0].date}</time><time>{points.at(-1)!.date}</time></footer></div>;
