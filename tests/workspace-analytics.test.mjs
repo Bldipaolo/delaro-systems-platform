@@ -43,3 +43,15 @@ test('verified fixture exposes signed time categories, cumulative USD and safe s
  assert.equal(contribution(fixture.amounts)[0].id,"route");
  assert.equal(contribution(fixture.amounts)[0].share,2/3);
 });
+
+import {illustrativeImpact} from '../lib/operating/illustrative-impact.ts';
+test('display example reconciles the financial timeline, latest month and workflow rankings',()=>{
+  const {amounts,month}=illustrativeImpact;
+  const timeline=series(amounts.map(a=>({month:a.month,value:a.amount})));
+  assert.equal(timeline.length,6);
+  assert.equal(timeline.at(-1).month,month);
+  assert.equal(timeline.at(-1).value,5300);
+  assert.equal(timeline.at(-1).cumulative,19150);
+  assert.equal(contribution(amounts).reduce((sum,r)=>sum+r.value,0),19150);
+  assert.ok(amounts.every(a=>a.workflow.startsWith('example-') && a.amount===50*a.hours));
+});

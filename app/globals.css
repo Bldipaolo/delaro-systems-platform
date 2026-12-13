@@ -2249,3 +2249,5 @@ h3 { font-size: 16px; letter-spacing: -.015em; margin-bottom: 8px; }
 .op-impact>dl.op-kpis {background:linear-gradient(105deg,var(--op-surface),var(--op-canvas));padding:var(--op-pad);border-block:1px solid var(--op-rule)}
 .op-impact>dl.op-kpis>div:first-child dd:not([data-pending="true"]) {font-size:var(--op-display);color:var(--op-accent)}
 .op-impact>.op-kpis+section .op-empty {min-height:120px;display:flex;align-items:center;max-width:none;border-bottom:1px dashed var(--op-rule)}
+.op-impact .impact-example-note {margin:0 0 1.5rem;color:var(--op-muted);line-height:1.6}
+.impact-example-note strong {color:var(--op-accent)}
