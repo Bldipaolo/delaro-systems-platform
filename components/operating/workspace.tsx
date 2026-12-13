@@ -5,8 +5,8 @@ import Link from "next/link";
 import {contribution,health,money,number,timeGroups,usage,valueGroups,valueLabel,type WorkspaceAnalytics,type Flow} from "@/lib/operating/analytics";
 import {Trend,Volume} from "./charts";
 
-export function Kpi({label,value,note}:{label:string;value:string;note?:string}) {
-  return <div><dt>{label}</dt><dd data-pending={value==="Pending"}><Reading value={value}/></dd>{note&&<small>{note}</small>}</div>;
+export function Kpi({label,value,note,animate=true}:{label:string;value:string;note?:string;animate?:boolean}) {
+  return <div><dt>{label}</dt><dd data-pending={value==="Pending"}>{animate?<Reading value={value}/>:value}</dd>{note&&<small>{note}</small>}</div>;
 }
 export function timeLabel(data:WorkspaceAnalytics,month?:string) {
   const groups=timeGroups(data).map(([name,rows])=>({name,rows:rows.filter(r=>!month||r.month===month)})).filter(g=>g.rows.length);
@@ -25,8 +25,8 @@ export function FlowRow({flow,data,internalOrg}:{flow:Flow;data:WorkspaceAnalyti
   const usageData=usage([flow]),amounts=data.amounts.filter(a=>a.workflow===flow.id);
   const time=timeLabel({...data,flows:[flow],time:data.time.filter(t=>t.workflow===flow.id),amounts});
   return <article className="op-flow"><div><small className="op-health" data-state={health(flow)}>{health(flow)}</small><h3><Link href={internalOrg?`/internal/workflows/${flow.id}?organizationId=${internalOrg}`:`/workflows/${flow.id}`}>{flow.name} →</Link></h3>
-    {flow.purpose && <p>{flow.purpose}</p>}<Spark flows={[flow]}/></div><dl><Kpi label="Executions" value={number(usageData.runs)}/><Kpi label="Successful" value={usageData.reliability===null?"Pending":number(usageData.reliability)+"%"}/>
-    <Kpi label="Time saved" value={time.value} note={time.value!=="Pending"?time.note:undefined}/><Kpi label="Verified value" value={valueLabel(amounts)}/></dl></article>;
+    {flow.purpose && <p>{flow.purpose}</p>}<Spark flows={[flow]}/></div><dl><Kpi animate={false} label="Executions" value={number(usageData.runs)}/><Kpi animate={false} label="Successful" value={usageData.reliability===null?"Pending":number(usageData.reliability)+"%"}/>
+    <Kpi animate={false} label="Time saved" value={time.value} note={time.value!=="Pending"?time.note:undefined}/><Kpi animate={false} label="Verified value" value={valueLabel(amounts)}/></dl></article>;
 }
 export function ImpactFigures({data}:{data:WorkspaceAnalytics}) {
   const groups=valueGroups(data.amounts), times=timeGroups(data), time=timeLabel(data);

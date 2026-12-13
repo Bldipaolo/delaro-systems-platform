@@ -2244,3 +2244,8 @@ h3 { font-size: 16px; letter-spacing: -.015em; margin-bottom: 8px; }
 .op-dashboard .op-flow h3,.op-dashboard .op-client h2 {color:var(--op-ink)}
 .op-dashboard .op-kpis small,.op-flow dt,.op-dashboard small {color:var(--op-muted)}
 @media(min-width:1000px){.op-title{align-items:end}.op-kpis{padding-block:1.7rem}.op-flow{grid-template-columns:minmax(200px,1.15fr) 2fr}.op-flow>div:first-child{position:relative}.op-dashboard>.op-volume {margin-top:1.65rem}}
+.portal-main:has(> .op-dashboard)>.topbar .support-link {color:var(--op-ink)}
+.portal-main:has(> .op-dashboard)>.topbar .support-link:hover {color:var(--op-accent)}
+.op-impact>dl.op-kpis {background:linear-gradient(105deg,var(--op-surface),var(--op-canvas));padding:var(--op-pad);border-block:1px solid var(--op-rule)}
+.op-impact>dl.op-kpis>div:first-child dd:not([data-pending="true"]) {font-size:var(--op-display);color:var(--op-accent)}
+.op-impact>.op-kpis+section .op-empty {min-height:120px;display:flex;align-items:center;max-width:none;border-bottom:1px dashed var(--op-rule)}
