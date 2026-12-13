@@ -20,3 +20,26 @@ test('workflows sharing a display name retain distinct process-hour series',()=>
   const time=flows.map(({id})=>({workflow:id,month:'2026-12',hours:-2}));
   assert.equal(timeGroups({flows,time,amounts:[]}).length,2);
 });
+
+import {executionWindow} from '../lib/operating/analytics.ts';
+const fixture={
+ flows:[{id:"mail",name:"Email intake",days:[{day:"2026-10-01",runs:8,ok:8,failed:0},{day:"2026-12-10",runs:3,ok:2,failed:1}],issues:1},
+        {id:"route",name:"Routing",days:[{day:"2026-12-10",runs:7,ok:7,failed:0}],issues:0}],
+ amounts:["mail","route"].flatMap((workflow,i)=>["2026-10-01","2026-11-01","2026-12-01"].map(month=>({workflow,category:"labor_savings",currency:"USD",month,amount:100*(i+1),hours:2*(i+1)}))),
+ time:[{workflow:"mail",month:"2026-12-01",hours:4,samples:8}]
+};
+test('volume periods preserve UTC gaps, status counts and multi-workflow totals',()=>{
+ for(const range of [7,30,90]){
+  const result=executionWindow(fixture.flows,range,"2026-12-13");
+  assert.equal(result.points.length,range);
+  assert.deepEqual(result.points.find(p=>p.day==="2026-12-10"),{day:"2026-12-10",runs:10,ok:9,failed:1});
+  assert.equal(result.points.at(-1).runs,0);
+ }
+ assert.deepEqual(executionWindow([],90,"2026-12-13").ranges,[7]);
+});
+test('verified fixture exposes signed time categories, cumulative USD and safe shares',()=>{
+ assert.equal(timeGroups(fixture).length,2);
+ assert.equal(series(fixture.amounts.map(a=>({value:a.amount,month:a.month}))).at(-1).cumulative,900);
+ assert.equal(contribution(fixture.amounts)[0].id,"route");
+ assert.equal(contribution(fixture.amounts)[0].share,2/3);
+});

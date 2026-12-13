@@ -1,3 +1,4 @@
+import {WorkflowRealtime} from "@/components/workflows/workflow-realtime";
 import Link from "next/link";
 import type { InternalOperationalEvent, OperationalActivity, OperationalEvent, OperationalException } from "@/lib/operational-events/types";
 import type { ClientWorkflow } from "@/lib/workflow-observability/types";
@@ -32,7 +33,7 @@ export function ActivityWorkspace({ activity, workflows = [], incidents = [] }: 
   const executions = workflows.flatMap((workflow) => workflow.executions.map((execution) => ({ workflow, execution })))
     .sort((a, b) => Date.parse(b.execution.lastEventAt) - Date.parse(a.execution.lastEventAt)).slice(0, 30);
   return <main className="content activity-page">
-    <section className="page-intro compact"><div><h1>Activity</h1><p className="intro-copy">What happened across your operation, what changed, and where intervention is required. Technical logs stay with Delaro.</p></div>{activity.demo && <span className="activity-demo-label">Illustrative demo examples</span>}</section>
+    <section className="page-intro compact"><div><h1>Activity</h1><p className="intro-copy">Recent executions, operational changes and issues.</p></div>{!activity.demo && <WorkflowRealtime enabled/>}{activity.demo && <span className="activity-demo-label">Illustrative demo examples</span>}</section>
     <IncidentOverview incidents={incidents}/>
     <section className="activity-section" aria-labelledby="activity-attention-title"><div className="section-heading"><div><h2 id="activity-attention-title">Requires attention</h2><p className="activity-section-intro">Open issues affecting the work. Items waiting for your decision link to the decision record.</p></div></div>
       {activity.exceptions.length ? <div className="activity-exception-list">{activity.exceptions.map((item) => <ExceptionRow key={item.id} item={item}/>)}</div> : <p className="activity-empty">No open exceptions have been shared.</p>}

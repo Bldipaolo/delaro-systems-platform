@@ -1,3 +1,4 @@
+import {Spark} from "./spark";
 import Link from "next/link";
 import {openClientRecord} from "@/app/(delaro)/portfolio/actions";
 import {portfolioAnalytics} from "@/lib/data/workspace-analytics";
@@ -13,7 +14,7 @@ export function ClientRollup({c}:{c:Client}) {
   const problems=a.flows.filter(f=>health(f)!=="Healthy").length;
   return <article className="op-client"><header><h2>{c.name}</h2><Link href={"/internal/fleet?client="+c.id}>Open workflows →</Link></header>
     <p>{a.flows.length? `${a.flows.length} workflows · ${a.flows.length-problems} healthy`:"No workflows registered"} · {a.issues?a.issues+" active issues":"No active incidents or material signals"}</p>
-    <dl className="op-kpis"><Kpi label="Executions this month" value={number(monthly.runs)}/><Kpi label="Time saved this month" value={time.value} note={time.note}/>
+    <Spark flows={a.flows}/><dl className="op-kpis"><Kpi label="Executions this month" value={number(monthly.runs)}/><Kpi label="Time saved this month" value={time.value} note={time.note}/>
       <Kpi label="Verified value this month" value={valueLabel(a.amounts.filter(v=>v.month===a.month))}/><Kpi label="Verified value to date" value={valueLabel(a.amounts)}/></dl>
     {c.records.filter(r=>r.kind==="baseline").slice(0,2).map(r=><p key={r.record_id}>{r.subject} · Baseline ready for review</p>)}</article>;
 }

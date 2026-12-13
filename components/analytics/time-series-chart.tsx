@@ -11,20 +11,22 @@ function coordinates(points: AnalyticsSeriesPoint[], references: ReferenceLine[]
   const low = minimum - padding;
   const high = maximum + padding;
   const range = high - low || 1;
-  const x = (index: number) => points.length === 1 ? 360 : 54 + (index / (points.length - 1)) * 626;
+  const start=Date.parse(points[0].date), span=Date.parse(points.at(-1)!.date)-start;
+  const dateX=(date:string)=>span?54+(Date.parse(date)-start)/span*626:360;
+  const x=(index:number)=>dateX(points[index].date);
   const y = (value: number) => 28 + ((high - value) / range) * 176;
-  return { low, high, x, y };
+  return { low, high, x, y, dateX };
 }
 
 export function TimeSeriesChart({
   points,
-  references = [],
+  references = [], deployedAt,
   valueFormatter,
   emptyTitle = "No verified history yet",
   emptyCopy = "The chart will begin when a measured period and its supporting evidence have been verified.",
 }: {
   points: AnalyticsSeriesPoint[];
-  references?: ReferenceLine[];
+  references?: ReferenceLine[]; deployedAt?:string|null;
   valueFormatter: (value: number) => string;
   emptyTitle?: string;
   emptyCopy?: string;
@@ -43,6 +45,7 @@ export function TimeSeriesChart({
     <div className="analytics-chart-plot" tabIndex={0} aria-label="Historical performance chart. Scroll horizontally on smaller screens."><svg viewBox="0 0 734 242" role="img" aria-label="Historical performance chart">
       {ticks.map((tick) => <g key={tick}><line x1="54" x2="680" y1={plot.y(tick)} y2={plot.y(tick)} className="analytics-grid-line"/><text x="46" y={plot.y(tick) + 4} textAnchor="end">{valueFormatter(tick)}</text></g>)}
       {references.map((line) => <g key={line.label}><line x1="54" x2="680" y1={plot.y(line.value)} y2={plot.y(line.value)} className={`analytics-reference analytics-reference-${line.tone}`}/><text x="680" y={plot.y(line.value) - 7} textAnchor="end" className="analytics-reference-label">{line.label}</text></g>)}
+      {deployedAt && points.length>1 && Date.parse(deployedAt)>=Date.parse(points[0].date) && Date.parse(deployedAt)<=Date.parse(points.at(-1)!.date) && <g><line className="instrument-guide" x1={plot.dateX(deployedAt)} x2={plot.dateX(deployedAt)} y1="26" y2="205"/><text x={plot.dateX(deployedAt)} y="18" textAnchor="middle">Deployment</text><title>{formatDate(deployedAt)} · Timing alone does not establish attribution.</title></g>}
       {verifiedPath && <path d={verifiedPath} className="analytics-series-line"/>}
       {points.map((point, index) => <g key={point.id}>
         <circle cx={plot.x(index)} cy={plot.y(point.value)} r={point.status === "verified" ? 4 : 5} className={`analytics-series-point analytics-series-point-${point.status}`}/>
