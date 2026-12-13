@@ -8,5 +8,6 @@ export function Spark({flows}:{flows:Flow[]}) {
   const values=Array.from({length:14},(_,i)=>days.get(new Date(today-(13-i)*86400000).toISOString().slice(0,10))??0);
   if(!values.some(Boolean))return null;
   const peak=Math.max(...values);
-  return <figure className="op-spark"><svg viewBox="0 0 104 24" role="img" aria-label={values.join(", ")+" daily executions, oldest first"}><title>{values.join(" · ")} daily executions, oldest first</title><path pathLength="1" d={values.map((n,i)=>(i?"L":"M")+(i*7.8+1)+" "+(23-21*n/peak)).join(" ")}/></svg><figcaption>14-day volume</figcaption></figure>;
+  const description=values.join(", ")+" daily executions, oldest first";
+  return <figure className="op-spark"><svg viewBox="0 0 104 24" role="img" aria-label={description}><title>{description}</title><path pathLength="1" d={values.map((n,i)=>(i?"L":"M")+(i*7.8+1)+" "+(23-21*n/peak)).join(" ")}/></svg><figcaption>14-day volume</figcaption></figure>;
 }
