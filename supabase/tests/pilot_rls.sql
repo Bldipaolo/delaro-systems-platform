@@ -705,5 +705,21 @@ do $$ begin
     where kind='comparison' and section='action' and reason like '%2 post-change measurements%') then raise exception 'Missing supported comparison'; end if;
 end $$;
 
+do $$ declare org constant uuid:='a3110000-0000-4000-8000-000000000001'; total numeric;
+begin
+  if exists(select from public.workflow_process_hours(org,true)) then raise exception 'Unverified result counted'; end if;
+  update public.metric_observations set verification_status='verified', evidence_id='d4170000-0000-4000-8000-000000000001'
+    where organization_id=org and measurement_specification_id='d4160000-0000-4000-8000-000000000001' and workflow_execution_id in ('post-1','post-2');
+  select sum(hours) into total from public.workflow_process_hours(org,true);
+  if total is null or abs(total*3600-6)>0.000001 then raise exception 'Expected six seconds of measured process reduction, got % hours',total; end if;
+  perform set_config('request.jwt.claim.sub','a3100000-0000-4000-8000-000000000002',true);
+  if exists(select from public.workflow_process_hours(org,false)) then raise exception 'Private hours exposed'; end if;
+  begin
+    perform public.workspace_analytics(org,true);
+    raise exception 'Client read internal analytics';
+  exception when insufficient_privilege then null; end;
+  perform public.workspace_analytics(org,false);
+end $$;
+
 rollback;
 select 'pilot RLS, Stage 1, Stage 2, and Stage 3A workflow ingestion, idempotency, ordering, and tenancy assertions passed (all fixtures rolled back)' as result;

@@ -5,23 +5,12 @@ import Link from "next/link";
 import { CloseIcon, DecisionIcon, DocumentIcon, InitiativeIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon, ReviewIcon } from "./icons";
 import { useMobileNavigation } from "./use-mobile-navigation";
 
-const navigation = [
-  { label: "Monitor", items: [
-    { label: "Command center", href: "/overview", icon: OverviewIcon },
-    { label: "Workflows", href: "/workflows", icon: OperationsIcon },
-    { label: "Operational health", href: "/incidents", icon: ReviewIcon },
-    { label: "Activity", href: "/activity", icon: PerformanceIcon },
-  ] },
-  { label: "Improve", items: [
-    { label: "Improvements", href: "/improvements", icon: InitiativeIcon },
-    { label: "Decisions", href: "/decisions", icon: DecisionIcon },
-  ] },
-  { label: "Understand", items: [
-    { label: "Operations", href: "/operations", icon: OperationsIcon },
-    { label: "Impact", href: "/impact", icon: PerformanceIcon },
-    { label: "Files", href: "/documents", icon: DocumentIcon },
-  ] },
-] as const;
+const navigation = [{label:"Workspace",items:[
+  {label:"Overview",href:"/overview",icon:OverviewIcon},
+  {label:"Workflows",href:"/workflows",icon:OperationsIcon},
+  {label:"Impact",href:"/impact",icon:PerformanceIcon},
+  {label:"Activity",href:"/activity",icon:ReviewIcon},
+]}] as const;
 
 export function Sidebar({ organizationName, userName, userRole }: { organizationName: string; userName: string; userRole: string }) {
   const { open, setOpen, panelRef, triggerRef } = useMobileNavigation();

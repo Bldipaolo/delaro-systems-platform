@@ -1,10 +1,10 @@
-import { ImpactWorkspace } from "@/components/impact/impact-workspace";
-import { getClientImpact } from "@/lib/data/impact";
-import { getClientEconomicImpact } from "@/lib/data/economic-impact";
-
-export default async function ImpactPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const [metrics, economic] = await Promise.all([getClientImpact(), getClientEconomicImpact()]);
-  const requestedId = (await searchParams).id;
-  const initialId = metrics.some((item) => item.id === requestedId) ? requestedId : metrics[0]?.id;
-  return <ImpactWorkspace metrics={metrics} initialId={initialId} valueModels={economic.models} economicSummary={economic.summary}/>;
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {clientAnalytics} from "@/lib/data/workspace-analytics";
+import {ImpactFigures} from "@/components/operating/workspace";
+export default async function ImpactPage({searchParams}:{searchParams:Promise<{id?:string}>}) {
+  const {id}=await searchParams;
+  if(id) redirect("/impact/records?id="+encodeURIComponent(id));
+  return <main className="content op-dashboard"><h1>Impact</h1><ImpactFigures data={await clientAnalytics()}/>
+    <nav className="op-links"><Link href="/impact/records">Operational measures, estimates and supporting evidence →</Link></nav></main>;
 }

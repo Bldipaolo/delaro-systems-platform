@@ -130,3 +130,7 @@ Stage 6B remains out of scope until this evidence milestone is genuinely reached
 ## December 12, 2026 · consultant baseline review
 
 Portfolio now surfaces Atlantic's Test Email Agent directly. The acceptance read found eight eligible observations, a 21.486-second median and a healthy source. The five-observation minimum has been met. Review the representative window and evidence in the measurement workbench. Baseline approval is pending.
+
+### Simplified analytics acceptance
+
+The Atlantic Test Email Agent reported 40 successful executions and two historical failures at the redesign check. The source had eight eligible duration measurements with a median of 21.486 seconds. Its baseline was pending. No verified economic realization period supported a financial claim. Overview, Workflows and Impact should therefore show telemetry while withholding savings and financial value. These counts describe the acceptance sample and will change as reports arrive.

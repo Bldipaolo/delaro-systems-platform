@@ -129,7 +129,7 @@ async function getEconomicImpact(internal: boolean, requested?:string): Promise<
         description: text(item.description), documentUrl: safeEvidenceUrl(item.document_url),
         verificationStatus: item.verification_status as ValueEvidence["verificationStatus"],
       }));
-      const snapshots = snapshotRows.filter((snapshot) => snapshot.model_id === id && snapshot.verification_status !== "rejected")
+      const snapshots = snapshotRows.filter((snapshot) => snapshot.model_id === id && snapshot.verification_status !== "rejected" && (internal || snapshot.client_visible === true))
         .map((snapshot) => ({
           id: String(snapshot.id), periodStart: String(snapshot.period_start), periodEnd: String(snapshot.period_end),
           measuredAt: String(snapshot.measured_at), realizedUnits: numeric(snapshot.realized_units) ?? Number.NaN,

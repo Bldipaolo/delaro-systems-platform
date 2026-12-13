@@ -76,7 +76,7 @@ export function calculateValueModel(model: ValueModel): CalculatedValueModel {
   const recovery = valid ? percent(attributed, model.recoverablePercentage) : null;
   const expected = percent(recovery, model.expectedCapturePercentage);
   const verifiedEvidenceIds = new Set(model.evidence.filter((evidence) => evidence.verificationStatus === "verified").map((evidence) => evidence.id));
-  const verifiedSnapshots = model.snapshots.filter((snapshot) => (snapshot.verificationStatus ?? "verified") === "verified" && validSnapshot(snapshot, verifiedEvidenceIds));
+  const verifiedSnapshots = model.snapshots.filter((snapshot) => (snapshot.verificationStatus ?? "verified") === "verified" && (snapshot.realizationState ?? "realized") === "realized" && validSnapshot(snapshot, verifiedEvidenceIds));
   const canTotalSnapshots = nonOverlapping(verifiedSnapshots);
   const verifiedCents = valid && canTotalSnapshots && verifiedSnapshots.length
     ? verifiedSnapshots.reduce((total, snapshot) => total + (productCents([snapshot.realizedUnits, snapshot.unitValue]) ?? BigInt(0)), BigInt(0))

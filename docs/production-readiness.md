@@ -504,3 +504,7 @@ Stage 5C release limitations and follow-up:
 Portfolio reads each active internal membership through a bounded, security-invoker RPC. Rollback SQL fixtures cover baseline eligibility, incident precedence, investigation and recommendation review, degraded sources, and denial for client, suspended and foreign memberships. The Atlantic pilot has baseline evidence ready for human review. Production post-change and financial outcomes await supporting records. See [the Action Center rules](consultant-action-center.md).
 
 The signed-in internal browser showed both permitted organizations, opened Atlantic's workflow story and selected measurement workbench, and displayed the candidate-generation control. At 390 × 844 the portfolio's document width matched its content width. The signed-in session was internal only. Client-role, suspended-role and cross-client denials were exercised through PostgreSQL fixtures. The pilot SQL suite also exercises verified realization, implementation underway and post-deployment review using disposable records.
+
+### Workspace analytics
+
+The workspace summary reads authenticated tenant projections and verified period records. The regression suite covers lifetime versus windowed volume, completed-run reliability, signed cumulative movement, pending value, mixed currencies, shared attribution and duplicate workflow names. See the analytics model for publication and evidence criteria. A production account with positive verified periods is still needed to validate the populated financial charts against a client ledger.

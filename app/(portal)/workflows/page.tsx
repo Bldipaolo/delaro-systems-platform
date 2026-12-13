@@ -1,7 +1,7 @@
-import { WorkflowsOverview } from "@/components/workflows/workflow-views";
-import { getClientWorkflows } from "@/lib/data/workflow-observability";
-import { isSupabaseConfigured } from "@/lib/auth/context";
-
+import {clientAnalytics} from "@/lib/data/workspace-analytics";
+import {FlowRow} from "@/components/operating/workspace";
+import {Volume} from "@/components/operating/charts";
 export default async function WorkflowsPage() {
-  return <WorkflowsOverview workflows={await getClientWorkflows()} production={isSupabaseConfigured()}/>;
+  const data=await clientAnalytics();
+  return <main className="content op-dashboard"><h1>Workflows</h1>{data.flows.length?data.flows.map(f=><FlowRow key={f.id} flow={f} data={data}/>):<p>No workflows published yet.</p>}<Volume flows={data.flows}/></main>;
 }

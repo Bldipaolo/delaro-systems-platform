@@ -1,0 +1,34 @@
+import {cache} from "react";
+import {requireCurrentUserContext,requireInternalUserContext} from "@/lib/auth/context";
+import {canViewInternalWorkspace} from "@/lib/auth/permissions";
+import {createClient} from "@/lib/supabase/server";
+import type {WorkspaceAnalytics} from "@/lib/operating/analytics";
+import {getClientWorkflows} from "@/lib/data/workflow-observability";
+import {getConsultantCommand} from "@/lib/data/consultant-command";
+
+const read=cache(async(org:string,internal:boolean)=>{
+  const db=await createClient();
+  if(!db) throw new Error("Workspace unavailable.");
+  const {data,error}=await db.rpc("workspace_analytics",{org,internal_view:internal});
+  if(error || !data) throw new Error("Unable to load workflow analytics.",{cause:error});
+  return data as WorkspaceAnalytics;
+});
+export const clientAnalytics=cache(async()=>{
+  const ctx=await requireCurrentUserContext();
+  if(ctx) return read(ctx.organization.id,false);
+  const demo=await getClientWorkflows();
+  return {month:new Date().toISOString().slice(0,7)+"-01",issues:0,time:[],amounts:[],flows:demo.map(w=>({
+    id:w.id,name:w.name,purpose:w.purpose,state:w.monitoringStatus,reported:w.lastReportedAt,issues:0,
+    days:w.executions.map(e=>({day:e.lastEventAt.slice(0,10),runs:1,ok:Number(e.status==="successful"),failed:Number(e.status==="failed")}))
+  }))} satisfies WorkspaceAnalytics;
+});
+export const portfolioAnalytics=cache(async()=>{
+  const context=await requireInternalUserContext();
+  if(!context) return [];
+  const command=await getConsultantCommand();
+  const allowed=new Set(context.memberships.filter(m=>canViewInternalWorkspace(m.role)).map(m=>m.organizationId));
+  const clients=command.clients.filter(c=>allowed.has(c.id));
+  const result=[];
+  for(let i=0;i<clients.length;i+=6) result.push(...await Promise.all(clients.slice(i,i+6).map(async c=>({...c,analytics:await read(c.id,true),active:c.id===command.activeId}))));
+  return result;
+});

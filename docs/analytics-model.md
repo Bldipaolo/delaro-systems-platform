@@ -1,0 +1,11 @@
+# Workspace analytics
+
+Each request resolves an active organization membership. Internal queries require an internal role for each requested organization. The invoker RPC applies RLS and explicitly restricts client queries to published workflows and published financial records, including when an internal operator previews a client. The narrow process-duration projection checks membership and publication before returning grouped hours.
+
+Execution volume counts execution records by their latest event day in UTC. Reliability divides successful runs by successful plus failed runs. The server returns daily counts for 90 days and one earlier bucket for lifetime totals. A historical failure contributes to reliability even after recovery. Active issues use current incident and material signal states.
+
+Process hours equal the sum of verified baseline median duration minus actual verified duration for each comparable individual execution, converted to hours. The definition, unit, workflow version, production provenance, measurement period, representative classification and evidence must qualify. Ambiguous or duplicate execution comparisons are excluded. Negative differences remain negative. Process elapsed time is distinct from labor time. Explicit labor and capacity hours come from verified realization records with a recorded hour or minute unit.
+
+Monthly financial value uses closed verified realization periods with verified evidence and an approved model. Each period contributes once in its ending month. Annual projections, observed values and forecasts remain in the supporting records. Totals retain category and currency. Overlapping periods in a benefit stream withhold the affected category/currency rollup. The past 12 months have individual buckets; earlier periods seed cumulative totals. A missing period has no plotted measurement. Only fully attributed groups receive percentage rankings. Missing evidence appears as pending.
+
+The chart contract carries UTC dates, integer execution counts and signed numeric period amounts. A null month represents earlier history. Monthly and cumulative charts use the same underlying records. Daily count tables and labeled chart points expose readings without relying on color.

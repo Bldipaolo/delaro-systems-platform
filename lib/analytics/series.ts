@@ -50,7 +50,7 @@ export function buildVerifiedValueSeries(models: CalculatedValueModel[]): Realiz
   for (const model of eligible) {
     const verifiedEvidence = new Set(model.evidence.filter((item) => item.verificationStatus === "verified").map((item) => item.id));
     for (const snapshot of model.snapshots) {
-      if (!verifiedEvidence.has(snapshot.evidenceId)) continue;
+      if ((snapshot.verificationStatus ?? "verified") !== "verified" || (snapshot.realizationState ?? "realized") !== "realized" || !verifiedEvidence.has(snapshot.evidenceId)) continue;
       const key = monthKey(snapshot.periodEnd);
       const entry = grouped.get(key) ?? { date: snapshot.periodEnd, value: 0, ids: [] };
       entry.value += snapshot.realizedValue;
