@@ -1,7 +1,8 @@
 import {WorkflowRealtime} from "@/components/workflows/workflow-realtime";
 import Link from "next/link";
 import type { InternalOperationalEvent, OperationalActivity, OperationalEvent, OperationalException } from "@/lib/operational-events/types";
-import type { ClientWorkflow } from "@/lib/workflow-observability/types";
+import type {Report,ReportFilters} from "@/lib/data/report-feed";
+import {executionStatuses} from "@/lib/workflow-observability/types";
 import { durationLabel, statusLabel } from "@/lib/workflow-observability/types";
 import type { IncidentSummary } from "@/lib/incidents/types";
 import { IncidentOverview } from "@/components/incidents/incident-views";
@@ -29,14 +30,18 @@ function EventRow({ item }: { item: OperationalEvent }) {
   </article>;
 }
 
-export function ActivityWorkspace({ activity, workflows = [], incidents = [] }: { activity: OperationalActivity; workflows?: ClientWorkflow[]; incidents?: IncidentSummary[] }) {
-  const executions = workflows.flatMap((workflow) => workflow.executions.map((execution) => ({ workflow, execution })))
-    .sort((a, b) => Date.parse(b.execution.lastEventAt) - Date.parse(a.execution.lastEventAt)).slice(0, 30);
+export function ActivityWorkspace({ activity, workflows, incidents, reports, filters }: { activity: OperationalActivity; workflows: {id:string;name:string}[]; incidents: IncidentSummary[]; reports:Report[];filters:ReportFilters }) {
   return <main className="content activity-page">
     <section className="page-intro compact"><div><h1>Activity</h1><p className="intro-copy">Recent executions, operational changes and issues.</p></div>{!activity.demo && <WorkflowRealtime enabled/>}{activity.demo && <span className="activity-demo-label">Illustrative demo examples</span>}</section>
     <IncidentOverview incidents={incidents}/>
     <section className="activity-section" aria-labelledby="activity-workflow-title"><div className="section-heading"><div><h2 id="activity-workflow-title">Workflow activity</h2><p className="activity-section-intro">Latest authenticated execution reports across connected workflows.</p></div><Link href="/workflows" className="text-link">Open monitoring →</Link></div>
-      {executions.length ? <div className="activity-workflow-list">{executions.map(({ workflow, execution }) => <Link href={`/workflows/${workflow.id}/executions/${execution.id}`} key={execution.id}><time dateTime={execution.lastEventAt}>{occurredAt(execution.lastEventAt)}</time><div className="feed-subject"><strong>{workflow.name}</strong><small>Workflow execution</small></div><span className={`workflow-status workflow-status-${execution.status}`}>{statusLabel(execution.status)}</span><small>{durationLabel(execution.durationMs)}</small><b aria-hidden="true">→</b></Link>)}</div> : <p className="activity-empty">No authenticated workflow activity has been received.</p>}
+      <form className="op-filter feed-filter" action="/activity#activity-workflow-title">
+        <label>Workflow<select name="workflow" defaultValue={filters.workflow}><option value="">All workflows</option>{workflows.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+        <label>Status<select name="status" defaultValue={filters.status}><option value="">All statuses</option>{executionStatuses.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
+        <label>Period<select name="period" defaultValue={filters.day??filters.period??"30"}>{filters.day&&<option value={filters.day}>{filters.day} UTC</option>}<option value="1">Past 24 hours</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
+        <button>Apply</button></form>
+      {filters.day && <p>Selected UTC date · {filters.day} <Link href="/activity">Clear date →</Link></p>}
+      {reports.length ? <div className="activity-workflow-list">{reports.map(r => <Link href={`/workflows/${r.workflowId}/executions/${r.id}`} key={r.id}><time dateTime={r.date}>{occurredAt(r.date)}</time><div className="feed-subject"><strong>{r.name}</strong><small>Execution report</small></div><span className={`workflow-status workflow-status-${r.status}`}>{statusLabel(r.status)}</span><small>{durationLabel(r.duration)}</small><b aria-hidden="true">→</b></Link>)}{reports.length===30 && <small>Showing the latest 30 matching reports.</small>}</div> : <p className="activity-empty">No execution reports match this selection.</p>}
     </section>
     <section className="activity-section" aria-labelledby="activity-attention-title"><div className="section-heading"><div><h2 id="activity-attention-title">Requires attention</h2><p className="activity-section-intro">Open issues affecting the work. Items waiting for your decision link to the decision record.</p></div></div>
       {activity.exceptions.length ? <div className="activity-exception-list">{activity.exceptions.map((item) => <ExceptionRow key={item.id} item={item}/>)}</div> : <p className="activity-empty">No open exceptions have been shared.</p>}

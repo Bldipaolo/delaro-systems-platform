@@ -1,11 +1,16 @@
 import {connectionState} from "../workflow-observability/types.ts";
 
 export type Day = {day:string|null; runs:number; ok:number; failed:number};
-export type Flow = {id:string;name:string;purpose:string|null;state:string;reported:string|null;issues:number;days:Day[]};
+export type Flow = {id:string;name:string;purpose:string|null;measure?:string|null;state:string;reported:string|null;issues:number;days:Day[]};
 export type Amount = {workflow:string|null;category:string;currency:string;month:string|null;amount:number;hours:number|null};
 export type TimeRecord = {workflow:string;month:string|null;hours:number;samples:number};
 export type WorkspaceAnalytics = {flows:Flow[];amounts:Amount[];time:TimeRecord[];month:string;issues:number};
 export type Period = {month:string|null; value:number};
+export function reportDay(input:unknown) {
+  if(typeof input!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(input)) return undefined;
+  const stamp=Date.parse(input);
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10)===input ? input : undefined;
+}
 export function usage(flows:Flow[], since?:string) {
   let runs=0, ok=0, failed=0;
   for(const f of flows) for(const d of f.days) {
@@ -79,4 +84,15 @@ export function executionWindow(flows:Flow[],range:number,today:string) {
   const days=ranges.includes(range)?range:ranges.at(-1)!;
   const points=Array.from({length:days},(_,i)=>{const day=dayAt(days-1-i);return {day,...(byDate.get(day)??{ok:0,failed:0,runs:0})}});
   return {days,points,ranges};
+}
+
+/** Compare only adjacent months with recorded values. Missing evidence is not zero. */
+export function monthlyChange(records:Period[],month:string) {
+  const date=new Date(month);
+  const previous=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()-1,1)).toISOString().slice(0,10);
+  const periods=series(records);
+  const current=periods.find(p=>p.month===month);
+  const prior=periods.find(p=>p.month===previous);
+  if(!current || !prior || prior.value<=0) return null;
+  return 100*(current.value-prior.value)/prior.value;
 }

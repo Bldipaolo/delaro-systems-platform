@@ -21,7 +21,11 @@ test('workflows sharing a display name retain distinct process-hour series',()=>
   assert.equal(timeGroups({flows,time,amounts:[]}).length,2);
 });
 
-import {executionWindow} from '../lib/operating/analytics.ts';
+import {executionWindow,reportDay} from '../lib/operating/analytics.ts';
+test('activity drill-down preserves only a single valid UTC date',()=>{
+ assert.equal(reportDay('2024-02-29'),'2024-02-29');
+ for(const value of ['2026-02-29','2026-12-33','2026-12-14T00:00:00Z',['2026-12-14'],'7',undefined]) assert.equal(reportDay(value),undefined);
+});
 const fixture={
  flows:[{id:"mail",name:"Email intake",days:[{day:"2026-10-01",runs:8,ok:8,failed:0},{day:"2026-12-10",runs:3,ok:2,failed:1}],issues:1},
         {id:"route",name:"Routing",days:[{day:"2026-12-10",runs:7,ok:7,failed:0}],issues:0}],
@@ -54,4 +58,12 @@ test('display example reconciles the financial timeline, latest month and workfl
   assert.equal(timeline.at(-1).cumulative,19150);
   assert.equal(contribution(amounts).reduce((sum,r)=>sum+r.value,0),19150);
   assert.ok(amounts.every(a=>a.workflow.startsWith('example-') && a.amount===50*a.hours));
+});
+
+import {monthlyChange} from '../lib/operating/analytics.ts';
+test('period comparisons require adjacent measured months and a positive denominator',()=>{
+  const periods=[{month:'2026-12-01',value:40},{month:'2027-01-01',value:30}];
+  assert.equal(monthlyChange(periods,'2027-01-01'),-25);
+  assert.equal(monthlyChange(periods,'2027-02-01'),null);
+  assert.equal(monthlyChange([{...periods[0],value:0},periods[1]],'2027-01-01'),null);
 });

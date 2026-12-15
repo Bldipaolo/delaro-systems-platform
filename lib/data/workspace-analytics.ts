@@ -3,7 +3,7 @@ import {requireCurrentUserContext,requireInternalUserContext} from "@/lib/auth/c
 import {canViewInternalWorkspace} from "@/lib/auth/permissions";
 import {createClient} from "@/lib/supabase/server";
 import type {WorkspaceAnalytics} from "@/lib/operating/analytics";
-import {getClientWorkflows} from "@/lib/data/workflow-observability";
+import {getClientWorkflows,publishedMeasures} from "@/lib/data/workflow-observability";
 import {getConsultantCommand} from "@/lib/data/consultant-command";
 
 const read=cache(async(org:string,internal:boolean)=>{
@@ -11,7 +11,16 @@ const read=cache(async(org:string,internal:boolean)=>{
   if(!db) throw new Error("Workspace unavailable.");
   const {data,error}=await db.rpc("workspace_analytics",{org,internal_view:internal});
   if(error || !data) throw new Error("Unable to load workflow analytics.",{cause:error});
-  return data as WorkspaceAnalytics;
+  const analytics=data as WorkspaceAnalytics;
+  if(!analytics.flows.length) return analytics;
+  const ids=analytics.flows.map(f=>f.id);
+  const links=internal ? (await db.from("workflow_metrics").select("workflow_id,measurement_metrics!inner(name)")
+    .eq("organization_id",org).in("workflow_id",ids).order("created_at").throwOnError()).data.map(row=>({
+      workflowId:row.workflow_id,name:(Array.isArray(row.measurement_metrics)?row.measurement_metrics[0]:row.measurement_metrics).name
+    })) : await publishedMeasures(db,org,ids);
+  const names=new Map<string,string[]>();
+  for(const {workflowId,name} of links) names.set(workflowId,[...(names.get(workflowId)??[]),name]);
+  return {...analytics,flows:analytics.flows.map(f=>({...f,measure:names.get(f.id)?.join(" · ")??null}))};
 });
 export const clientAnalytics=cache(async()=>{
   const ctx=await requireCurrentUserContext();

@@ -5,6 +5,20 @@ import type { ClientWorkflow, ClientWorkflowDetail, ExecutionStatus, WorkflowExe
 import { getClientImpact } from "@/lib/data/impact";
 
 type Row = Record<string, unknown>;
+// workflow_metrics is internal-only. A client association requires all three
+// publication flags, including for staff viewing the client portal.
+export async function publishedMeasures(client:NonNullable<Awaited<ReturnType<typeof createClient>>>, org:string, workflowIds:string[]) {
+  const {data}=await client.from("measurement_source_mappings")
+    .select("metric_id,measurement_sources!inner(workflow_id),measurement_metrics!inner(name)")
+    .eq("organization_id",org).eq("status","active").eq("client_visible",true)
+    .eq("measurement_sources.client_visible",true).eq("measurement_metrics.client_visible",true)
+    .in("measurement_sources.workflow_id",workflowIds).order("created_at").throwOnError();
+  return data.map(row=>{
+    const source=Array.isArray(row.measurement_sources)?row.measurement_sources[0]:row.measurement_sources;
+    const metric=Array.isArray(row.measurement_metrics)?row.measurement_metrics[0]:row.measurement_metrics;
+    return {workflowId:source.workflow_id,metricId:row.metric_id,name:metric.name};
+  });
+}
 export type InternalWorkflow = ClientWorkflow & {
   instanceReference: string;
   externalWorkflowId: string;
@@ -103,13 +117,12 @@ export async function getClientWorkflow(workflowId: string, page = 1, pageSize =
     .select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at", { count: "exact" })
     .eq("organization_id", context.organization.id).eq("workflow_id", workflowId)
     .order("last_event_at", { ascending: false }).range(from, from + safePageSize - 1),
-    client.from("workflow_metrics").select("metric_id").eq("organization_id", context.organization.id).eq("workflow_id", workflowId),
+    publishedMeasures(client,context.organization.id,[workflowId]),
     getClientImpact(),
     workflow.implementationId ? client.from("implementations").select("name,status,client_solution_summary,client_progress_summary,actual_deployment_date").eq("organization_id",context.organization.id).eq("client_visible",true).eq("id",workflow.implementationId).maybeSingle().throwOnError() : null,
   ]);
   if (error) throw new Error(`Unable to load workflow execution history: ${error.message}`);
-  if (linkResult.error) throw new Error(`Unable to load workflow business measures: ${linkResult.error.message}`);
-  const linkedMetricIds = new Set((linkResult.data ?? []).map((item) => item.metric_id));
+  const linkedMetricIds = new Set(linkResult.map(item=>item.metricId));
   const primary=linkedMetricIds.size===1 ? impactMetrics.find(m=>linkedMetricIds.has(m.id)) : null;
   const published=primary ? await client.rpc("published_workflow_performance",{org:context.organization.id,workflow:workflowId,metric:primary.id}).throwOnError() : null;
   const executionTotal = count ?? 0;

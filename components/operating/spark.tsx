@@ -11,3 +11,10 @@ export function Spark({flows}:{flows:Flow[]}) {
   const description=values.join(", ")+" daily executions, oldest first";
   return <figure className="op-spark"><svg viewBox="0 0 104 24" role="img" aria-label={description}><title>{description}</title><path pathLength="1" d={values.map((n,i)=>(i?"L":"M")+(i*7.8+1)+" "+(23-21*n/peak)).join(" ")}/></svg><figcaption>14-day volume</figcaption></figure>;
 }
+
+export function MeasureSpark({values,label}:{values:number[];label:string}) {
+  if(values.length<2)return null;
+  const low=Math.min(...values),range=Math.max(...values)-low;
+  const path=values.map((v,i)=>(i?"L":"M")+(2+100*i/(values.length-1))+" "+(range?22-20*(v-low)/range:12)).join(" ");
+  return <figure className="op-spark"><svg viewBox="0 0 104 24" role="img" aria-label={label}><title>{label}</title><path pathLength="1" d={path}/></svg><figcaption>{label}</figcaption></figure>;
+}
