@@ -77,7 +77,7 @@ export function OverviewAnalytics({data,updates,reports=[]}:{data:WorkspaceAnaly
     <div className="telemetry-split"><Volume flows={data.flows}/>
       <aside className="report-rail"><header><h2>Latest reports</h2><Link href="/activity">Activity →</Link></header>
         {reports.length?<ol>{reports.map(r=><li key={r.id} data-status={r.status}><Link href={`/workflows/${r.workflowId}/executions/${r.id}`}>
-          <time dateTime={r.date}>{reportDate(r.date)} UTC</time><strong>{r.name}</strong><span>{statusLabel(r.status)} · {durationLabel(r.duration)}</span>
+          <time dateTime={r.date}>{reportDate(r.date)} UTC</time><strong>{r.name}</strong><span>{statusLabel(r.status)}{r.duration!=null?" · "+durationLabel(r.duration):""}</span>
         </Link></li>)}</ol>:<p>No execution reports in the last 30 days.</p>}
       </aside></div>
     <section><header><h2>Workflow health</h2><Link href="/workflows">View all →</Link></header>
