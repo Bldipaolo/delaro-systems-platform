@@ -121,6 +121,14 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.portal-shell .topbar-actions .internal-connect-action {
+  color: var(--op-canvas);
+  background: var(--op-accent);
+}
+.portal-shell .topbar-actions .internal-connect-action:hover {
+  color: var(--op-canvas);
+  background: var(--op-ink);
+}
 .topbar .breadcrumbs {
   color: var(--op-muted);
   min-width: 0;

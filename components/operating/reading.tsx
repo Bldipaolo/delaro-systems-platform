@@ -14,7 +14,7 @@ export function Reading({value}:{value:string}){
     const decimals=end[2].split(".")[1]?.length??0, fmt=new Intl.NumberFormat("en-US",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
     const began=performance.now();let frame=0;
     function draw(now:number){
-      const t=Math.min(1,(now-began)/460);
+      const t=Math.max(0,Math.min(1,(now-began)/460));
       target!.textContent=t===1?value:end![1]+fmt.format(from+(to-from)*(1-(1-t)**3))+(end![3]??"");
       if(t<1)frame=requestAnimationFrame(draw);
     }
