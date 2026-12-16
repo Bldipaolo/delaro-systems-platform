@@ -1,3 +1,4 @@
+import {getClientIncidents} from "@/lib/data/incidents";
 import {cache} from "react";
 import {requireCurrentUserContext,requireInternalUserContext} from "@/lib/auth/context";
 import {canViewInternalWorkspace} from "@/lib/auth/permissions";
@@ -22,12 +23,13 @@ const read=cache(async(org:string,internal:boolean)=>{
   for(const {workflowId,name} of links) names.set(workflowId,[...(names.get(workflowId)??[]),name]);
   return {...analytics,flows:analytics.flows.map(f=>({...f,measure:names.get(f.id)?.join(" · ")??null}))};
 });
-export const clientAnalytics=cache(async()=>{
+export const clientAnalytics=cache(async():Promise<WorkspaceAnalytics>=>{
   const ctx=await requireCurrentUserContext();
   if(ctx) return read(ctx.organization.id,false);
-  const demo=await getClientWorkflows();
-  return {month:new Date().toISOString().slice(0,7)+"-01",issues:0,time:[],amounts:[],flows:demo.map(w=>({
-    id:w.id,name:w.name,purpose:w.purpose,state:w.monitoringStatus,reported:w.lastReportedAt,issues:0,
+  const [demo,incidents]=await Promise.all([getClientWorkflows(),getClientIncidents()]);
+  const active=incidents.filter(i=>i.status!=="resolved");
+  return {month:new Date().toISOString().slice(0,7)+"-01",issues:active.length,time:[],amounts:[],flows:demo.map(w=>({
+    id:w.id,name:w.name,purpose:w.purpose,state:w.monitoringStatus,reported:w.lastReportedAt,issues:active.filter(i=>i.workflowId===w.id).length,
     days:w.executions.map(e=>({day:e.lastEventAt.slice(0,10),runs:1,ok:Number(e.status==="successful"),failed:Number(e.status==="failed")}))
   }))} satisfies WorkspaceAnalytics;
 });

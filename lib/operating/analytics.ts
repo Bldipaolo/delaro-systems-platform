@@ -72,7 +72,7 @@ export function valueLabel(rows:Amount[]) {
   return money(rows.reduce((n,v)=>n+v.amount,0),rows[0].currency);
 }
 
-export function executionWindow(flows:Flow[],range:number,today:string) {
+export function executionWindow(flows:Flow[],range:number,today:string,exact=false) {
   const byDate=new Map<string,{ok:number;failed:number;runs:number}>();
   for(const f of flows) for(const d of f.days) if(d.day) {
     const entry=byDate.get(d.day)??{ok:0,failed:0,runs:0};
@@ -81,7 +81,7 @@ export function executionWindow(flows:Flow[],range:number,today:string) {
   const dayAt=(n:number)=>new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10);
   const oldest=[...byDate.keys()].sort()[0];
   const ranges=[7,30,90].filter((n,i)=>i===0 || oldest && oldest<dayAt(i===1?6:29));
-  const days=ranges.includes(range)?range:ranges.at(-1)!;
+  const days=(exact&&[7,30,90].includes(range))||ranges.includes(range)?range:ranges.at(-1)!;
   const points=Array.from({length:days},(_,i)=>{const day=dayAt(days-1-i);return {day,...(byDate.get(day)??{ok:0,failed:0,runs:0})}});
   return {days,points,ranges};
 }

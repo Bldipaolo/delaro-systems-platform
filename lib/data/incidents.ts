@@ -130,7 +130,12 @@ export async function getInternalIncident(incidentId:string):Promise<IncidentDet
 }
 
 export async function getClientIncidents(options:{includeClosed?:boolean;limit?:number;workflowId?:string;sourceId?:string}={}):Promise<IncidentSummary[]>{
-  if(!isSupabaseConfigured()) return demoIncidents.filter((item)=>options.includeClosed||!(["closed","dismissed"] as string[]).includes(item.status)).slice(0,options.limit);
+  if (!isSupabaseConfigured()) return demoIncidents.filter(item =>
+    item.clientVisible &&
+    (!options.workflowId || item.workflowId === options.workflowId) &&
+    (!options.sourceId || item.sourceId === options.sourceId) &&
+    (options.includeClosed || !["closed", "dismissed"].includes(item.status))
+  ).slice(0, options.limit);
   const context=await requireCurrentUserContext(); if(!context) return [];
   const client=await createClient(); if(!client) throw new Error("Operational health is unavailable.");
   let query=client.from("client_incidents").select("incident_id,organization_id,reference,title,summary,severity,status,workflow_id,measurement_source_id,system_id,process_id,operational_area_id,metric_id,started_at,resolved_at,updated_at").eq("organization_id",context.organization.id).order("started_at",{ascending:false});

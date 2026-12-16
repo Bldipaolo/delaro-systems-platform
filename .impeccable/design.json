@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T04:01:07Z",
+  "title": "Design System: Delaro Systems Dashboard",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Deep Navy",
+        "canonical": "#0b131b",
+        "tonalRamp": [
+          "oklch(15% 0.02052 249.01)",
+          "oklch(26% 0.02052 249.01)",
+          "oklch(38% 0.02052 249.01)",
+          "oklch(49% 0.02052 249.01)",
+          "oklch(61% 0.02052 249.01)",
+          "oklch(72% 0.02052 249.01)",
+          "oklch(84% 0.02052 249.01)",
+          "oklch(95% 0.02052 249.01)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#15222c",
+        "tonalRamp": [
+          "oklch(15% 0.02636 242.22)",
+          "oklch(26% 0.02636 242.22)",
+          "oklch(38% 0.02636 242.22)",
+          "oklch(49% 0.02636 242.22)",
+          "oklch(61% 0.02636 242.22)",
+          "oklch(72% 0.02636 242.22)",
+          "oklch(84% 0.02636 242.22)",
+          "oklch(95% 0.02636 242.22)"
+        ]
+      },
+      "surface-soft": {
+        "role": "neutral",
+        "displayName": "Dark Slate",
+        "canonical": "#101b24",
+        "tonalRamp": [
+          "oklch(15% 0.02382 243.88)",
+          "oklch(26% 0.02382 243.88)",
+          "oklch(38% 0.02382 243.88)",
+          "oklch(49% 0.02382 243.88)",
+          "oklch(61% 0.02382 243.88)",
+          "oklch(72% 0.02382 243.88)",
+          "oklch(84% 0.02382 243.88)",
+          "oklch(95% 0.02382 243.88)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "canonical": "#30404b",
+        "tonalRamp": [
+          "oklch(15% 0.02813 238.58)",
+          "oklch(26% 0.02813 238.58)",
+          "oklch(38% 0.02813 238.58)",
+          "oklch(49% 0.02813 238.58)",
+          "oklch(61% 0.02813 238.58)",
+          "oklch(72% 0.02813 238.58)",
+          "oklch(84% 0.02813 238.58)",
+          "oklch(95% 0.02813 238.58)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#b6c5d0",
+        "tonalRamp": [
+          "oklch(15% 0.02262 239.50)",
+          "oklch(26% 0.02262 239.50)",
+          "oklch(38% 0.02262 239.50)",
+          "oklch(49% 0.02262 239.50)",
+          "oklch(61% 0.02262 239.50)",
+          "oklch(72% 0.02262 239.50)",
+          "oklch(84% 0.02262 239.50)",
+          "oklch(95% 0.02262 239.50)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ice",
+        "canonical": "#f4f8fb",
+        "tonalRamp": [
+          "oklch(15% 0.00586 239.82)",
+          "oklch(26% 0.00586 239.82)",
+          "oklch(38% 0.00586 239.82)",
+          "oklch(49% 0.00586 239.82)",
+          "oklch(61% 0.00586 239.82)",
+          "oklch(72% 0.00586 239.82)",
+          "oklch(84% 0.00586 239.82)",
+          "oklch(95% 0.00586 239.82)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Sea Glass",
+        "canonical": "#64ebd9",
+        "tonalRamp": [
+          "oklch(15% 0.12091 183.33)",
+          "oklch(26% 0.12091 183.33)",
+          "oklch(38% 0.12091 183.33)",
+          "oklch(49% 0.12091 183.33)",
+          "oklch(61% 0.12091 183.33)",
+          "oklch(72% 0.12091 183.33)",
+          "oklch(84% 0.12091 183.33)",
+          "oklch(95% 0.12091 183.33)"
+        ]
+      },
+      "good": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "canonical": "#51dab1",
+        "tonalRamp": [
+          "oklch(15% 0.13297 169.68)",
+          "oklch(26% 0.13297 169.68)",
+          "oklch(38% 0.13297 169.68)",
+          "oklch(49% 0.13297 169.68)",
+          "oklch(61% 0.13297 169.68)",
+          "oklch(72% 0.13297 169.68)",
+          "oklch(84% 0.13297 169.68)",
+          "oklch(95% 0.13297 169.68)"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Amber",
+        "canonical": "#edbf71",
+        "tonalRamp": [
+          "oklch(15% 0.10984 79.55)",
+          "oklch(26% 0.10984 79.55)",
+          "oklch(38% 0.10984 79.55)",
+          "oklch(49% 0.10984 79.55)",
+          "oklch(61% 0.10984 79.55)",
+          "oklch(72% 0.10984 79.55)",
+          "oklch(84% 0.10984 79.55)",
+          "oklch(95% 0.10984 79.55)"
+        ]
+      },
+      "fail": {
+        "role": "secondary",
+        "displayName": "Coral",
+        "canonical": "#ff9587",
+        "tonalRamp": [
+          "oklch(15% 0.13008 28.38)",
+          "oklch(26% 0.13008 28.38)",
+          "oklch(38% 0.13008 28.38)",
+          "oklch(49% 0.13008 28.38)",
+          "oklch(61% 0.13008 28.38)",
+          "oklch(72% 0.13008 28.38)",
+          "oklch(84% 0.13008 28.38)",
+          "oklch(95% 0.13008 28.38)"
+        ]
+      },
+      "neutral": {
+        "role": "neutral",
+        "displayName": "Blue Gray",
+        "canonical": "#839aaa",
+        "tonalRamp": [
+          "oklch(15% 0.03521 238.43)",
+          "oklch(26% 0.03521 238.43)",
+          "oklch(38% 0.03521 238.43)",
+          "oklch(49% 0.03521 238.43)",
+          "oklch(61% 0.03521 238.43)",
+          "oklch(72% 0.03521 238.43)",
+          "oklch(84% 0.03521 238.43)",
+          "oklch(95% 0.03521 238.43)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page heading"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Panel heading"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Subsection heading"
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Tabular KPI reading"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Dashboard text"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status badge"
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Time and supporting evidence"
+      }
+    },
+    "shadows": [
+      {
+        "name": "current-page",
+        "value": "inset 1px 0 var(--op-accent)",
+        "purpose": "Current rail link"
+      },
+      {
+        "name": "selected-segment",
+        "value": "inset 0 0 0 1px var(--op-accent)",
+        "purpose": "Selected period or pressed chart toggle"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-fluid",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dashboard easing"
+      },
+      {
+        "name": "op-enter",
+        "value": "240ms",
+        "purpose": "Panel and tooltip entry"
+      },
+      {
+        "name": "dash-grow",
+        "value": "440ms",
+        "purpose": "Sparklines and bars"
+      },
+      {
+        "name": "row-hover",
+        "value": "160ms",
+        "purpose": "Row tint and panel link movement"
+      },
+      {
+        "name": "reading",
+        "value": "460ms",
+        "purpose": "Numeric updates with matching units"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop-max",
+        "value": "1499px"
+      },
+      {
+        "name": "record-grid-max",
+        "value": "1199px"
+      },
+      {
+        "name": "desktop-min",
+        "value": "1150px"
+      },
+      {
+        "name": "paired-max",
+        "value": "1149px"
+      },
+      {
+        "name": "desktop-height-max",
+        "value": "850px"
+      },
+      {
+        "name": "mobile-rail-max",
+        "value": "800px"
+      },
+      {
+        "name": "stacked-max",
+        "value": "700px"
+      },
+      {
+        "name": "single-metric-max",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Connect workflow",
+      "kind": "button",
+      "refersTo": "button-connect",
+      "description": "Internal header action.",
+      "html": "<a class=\"ds-connect\" href=\"#connect-workflow\">Connect workflow <svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h13M13 6l6 6-6 6\"/></svg></a>",
+      "css": ".ds-connect{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 12px;border:1px solid var(--op-accent,#64ebd9);border-radius:6px;background:var(--op-accent,#64ebd9);color:var(--op-canvas,#0b131b);font:600 13px var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);text-decoration:none}.ds-connect:hover{background:var(--op-ink,#f4f8fb);border-color:var(--op-ink,#f4f8fb)}.ds-connect:focus-visible{outline:2px solid var(--op-accent,#64ebd9);outline-offset:3px}"
+    },
+    {
+      "name": "Filter",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Apply dashboard filters.",
+      "html": "<button class=\"ds-filter\" type=\"button\">Filter</button>",
+      "css": ".ds-filter{background:none;color:var(--op-ink,#f4f8fb);border:1px solid var(--op-rule,#30404b);border-radius:6px;padding:7px 12px;min-height:36px;font:400 13px/1.45 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif)}.ds-filter:hover{background:color-mix(in srgb,var(--op-accent,#64ebd9) 12%,transparent)}.ds-filter:focus-visible{outline:2px solid var(--op-accent,#64ebd9);outline-offset:3px}@media(max-width:800px){.ds-filter{min-height:44px}}"
+    },
+    {
+      "name": "Chart measure",
+      "kind": "button",
+      "refersTo": "button-segment",
+      "description": "Switch between counts and success rate.",
+      "html": "<div class=\"ds-toggle\"><button class=\"ds-choice\" aria-pressed=\"true\">Executions</button><button class=\"ds-choice\" aria-pressed=\"false\">Success rate</button></div>",
+      "css": ".ds-toggle{display:inline-flex;flex-wrap:wrap;border:1px solid var(--op-rule,#30404b);border-radius:6px}.ds-choice{background:none;border:0;color:var(--op-muted,#b6c5d0);font:500 12px var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);padding:8px clamp(10px,1vw,18px);min-height:34px;border-radius:5px}.ds-choice:hover,.ds-choice[aria-pressed=true]{background:color-mix(in srgb,var(--op-accent,#64ebd9) 12%,transparent)}.ds-choice[aria-pressed=true]{color:var(--op-ink,#f4f8fb);box-shadow:inset 0 0 0 1px var(--op-accent,#64ebd9)}.ds-choice:focus-visible{outline:2px solid var(--op-accent,#64ebd9);outline-offset:3px}@media(max-width:800px){.ds-choice{min-height:44px;min-width:44px}}"
+    },
+    {
+      "name": "Workflow search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Find a workflow by name.",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search workflows\" placeholder=\"Search workflows…\">",
+      "css": ".ds-search{background:var(--op-surface-soft,#101b24);color:var(--op-ink,#f4f8fb);border:1px solid var(--op-rule,#30404b);border-radius:6px;font:400 13px/1.45 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);padding:8px 12px;max-width:100%;color-scheme:dark}.ds-search:focus-visible{outline:2px solid var(--op-accent,#64ebd9);outline-offset:3px}@media(max-width:800px){.ds-search{min-height:44px}}"
+    },
+    {
+      "name": "Current workspace page",
+      "kind": "nav",
+      "refersTo": "nav-link-current",
+      "description": "Show the active destination in the rail.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#overview\" class=\"ds-nav\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\"/></svg>Overview</a></nav>",
+      "css": ".ds-rail{background:linear-gradient(160deg,var(--op-canvas,#0b131b),var(--op-surface-soft,#101b24));padding:16px}.ds-nav{display:flex;position:relative;align-items:center;gap:15px;min-height:44px;padding:11px 12px;font:400 14px var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);border-radius:7px;color:var(--op-muted,#b6c5d0);text-decoration:none}.ds-nav:hover{background:oklch(1 0 0 / .07)}.ds-nav[aria-current=page]{color:var(--op-ink,#f4f8fb);background:linear-gradient(100deg,color-mix(in srgb,var(--op-accent,#64ebd9) 12%,transparent),var(--op-surface,#15222c));box-shadow:inset 1px 0 var(--op-accent,#64ebd9)}.ds-nav[aria-current=page] svg{color:var(--op-accent,#64ebd9)}.ds-nav[aria-current=page]::before{content:\"\";position:absolute;left:0;top:24%;height:52%;width:2px;background:var(--op-accent,#64ebd9)}.ds-nav:focus-visible{outline:2px solid var(--color-sea-glass,oklch(0.62 0.09 174));outline-offset:3px}"
+    },
+    {
+      "name": "Workflow health",
+      "kind": "chip",
+      "refersTo": "status-healthy",
+      "description": "Label the state beside its colored dot.",
+      "html": "<div class=\"ds-states\"><span class=\"ds-state\">Healthy</span><span class=\"ds-state\">Monitoring</span><span class=\"ds-state\">Issues</span></div>",
+      "css": ".ds-states{display:flex;gap:8px;flex-wrap:wrap;background:var(--op-surface-soft,#101b24);padding:12px}.ds-state{display:inline-flex;align-items:center;gap:6px;color:var(--op-good,#51dab1);background:color-mix(in srgb,currentColor 10%,transparent);padding:4px 8px;border-radius:6px;font:500 12px/1.3 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif)}.ds-state:nth-child(2){color:var(--op-warn,#edbf71)}.ds-state:last-child{color:var(--op-fail,#ff9587)}.ds-state::before{content:\"\";width:7px;aspect-ratio:1;background:currentColor;border-radius:50%}"
+    },
+    {
+      "name": "Metric panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A reading with no supporting measurement yet.",
+      "html": "<dl class=\"ds-panel\"><dt>Time impact</dt><dd>Pending</dd></dl>",
+      "css": ".ds-panel{border:1px solid var(--op-rule,#30404b);border-radius:var(--op-radius,9px);padding:var(--op-pad,clamp(16px, 1.4vw, 24px));color:var(--op-ink,#f4f8fb);font:400 14px/1.45 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);background:linear-gradient(135deg,var(--op-surface,#15222c),var(--op-surface-soft,#101b24) 82%);display:grid;gap:8px;margin:0}.ds-panel dt{font:500 clamp(13px,.98vw,16px)/1.3 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif)}.ds-panel dd{margin:0;color:var(--op-muted,#b6c5d0);font:600 clamp(22px,1.8vw,32px)/1.16 var(--font-display,Manrope,ui-sans-serif,system-ui,sans-serif);letter-spacing:-.03em}"
+    },
+    {
+      "name": "Pending verified value",
+      "kind": "card",
+      "refersTo": "metric-pending",
+      "description": "Explain missing financial evidence and link to Impact.",
+      "html": "<dl class=\"ds-value\"><dt><a class=\"ds-impact\" href=\"#impact\">Verified value created</a></dt><dd>Pending</dd><small>Financial value not yet established</small><svg viewBox=\"0 0 300 130\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\".75\"><path d=\"M0 131 C175 130 233 122 310 85\" stroke-dasharray=\"1 3\" opacity=\"0.080\"/><path d=\"M0 132 C175 130 233 117 310 82\" stroke-dasharray=\"1 3\" opacity=\"0.089\"/><path d=\"M0 133 C175 130 233 112 310 79\" stroke-dasharray=\"1 3\" opacity=\"0.098\"/><path d=\"M0 134 C175 130 233 107 310 76\" stroke-dasharray=\"1 3\" opacity=\"0.107\"/><path d=\"M0 135 C175 130 233 102 310 73\" stroke-dasharray=\"1 3\" opacity=\"0.116\"/><path d=\"M0 136 C175 130 233 97 310 70\" stroke-dasharray=\"1 3\" opacity=\"0.125\"/><path d=\"M0 137 C175 130 233 92 310 67\" stroke-dasharray=\"1 3\" opacity=\"0.134\"/><path d=\"M0 138 C175 130 233 87 310 64\" stroke-dasharray=\"1 3\" opacity=\"0.143\"/><path d=\"M0 139 C175 130 233 82 310 61\" stroke-dasharray=\"1 3\" opacity=\"0.152\"/><path d=\"M0 140 C175 130 233 77 310 58\" stroke-dasharray=\"1 3\" opacity=\"0.161\"/><path d=\"M0 141 C175 130 233 72 310 55\" stroke-dasharray=\"1 3\" opacity=\"0.170\"/><path d=\"M0 142 C175 130 233 67 310 52\" stroke-dasharray=\"1 3\" opacity=\"0.179\"/><path d=\"M0 143 C175 130 233 62 310 49\" opacity=\"0.188\"/><path d=\"M0 144 C175 130 233 57 310 46\" opacity=\"0.197\"/><path d=\"M0 145 C175 130 233 52 310 43\" opacity=\"0.206\"/><path d=\"M0 146 C175 130 233 47 310 40\" opacity=\"0.215\"/><path d=\"M0 147 C175 130 233 42 310 37\" opacity=\"0.224\"/><path d=\"M0 148 C175 130 233 37 310 34\" opacity=\"0.233\"/><path d=\"M0 149 C175 130 233 32 310 31\" opacity=\"0.242\"/><path d=\"M0 150 C175 130 233 27 310 28\" opacity=\"0.251\"/><path d=\"M0 151 C175 130 233 22 310 25\" opacity=\"0.260\"/><path d=\"M0 152 C175 130 233 17 310 22\" opacity=\"0.269\"/><path d=\"M0 153 C175 130 233 12 310 19\" opacity=\"0.278\"/><path d=\"M0 154 C175 130 233 7 310 16\" opacity=\"0.287\"/></svg></dl>",
+      "css": ".ds-value{border:1px solid var(--op-rule,#30404b);border-radius:var(--op-radius,9px);padding:var(--op-pad,clamp(16px, 1.4vw, 24px));color:var(--op-ink,#f4f8fb);font:400 14px/1.45 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif);background:linear-gradient(145deg,color-mix(in srgb,var(--op-accent,#64ebd9) 12%,transparent),var(--op-surface-soft,#101b24));border-color:color-mix(in srgb,var(--op-accent,#64ebd9) 34%,var(--op-rule,#30404b));position:relative;isolation:isolate;overflow:hidden;display:grid;gap:12px;margin:0;padding-block:clamp(12px,1vw,18px)}.ds-impact{color:var(--op-ink,#f4f8fb);text-decoration:none;font:500 clamp(15px,1.1vw,19px)/1.3 var(--font-body,Inter,ui-sans-serif,system-ui,sans-serif)}.ds-impact:hover{color:var(--op-accent,#64ebd9)}.ds-impact:focus-visible{outline:2px solid var(--op-accent,#64ebd9);outline-offset:3px}.ds-value dd{margin:0;color:var(--op-muted,#b6c5d0);font:600 clamp(34px,3vw,54px)/1.16 var(--font-display,Manrope,ui-sans-serif,system-ui,sans-serif);letter-spacing:-.03em}.ds-value small{color:var(--op-muted,#b6c5d0);font-size:clamp(12px,.82vw,14px)}.ds-value svg{position:absolute;bottom:0;right:0;width:62%;z-index:-1;color:var(--op-accent,#64ebd9)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Navy Workbench",
+    "overview": "The narrow rail keeps the organization and workspace in view. A thin breadcrumb and a period selector give the figures below them a place and a time.\n\nFine borders align the panels. Sea glass marks the current choice and the data trace. A reader can move from a figure to its supporting records without losing the distinction between operating health and verified value.",
+    "keyCharacteristics": [
+      "One band of comparable readings above the detail.",
+      "Tabular figures with units and periods close by.",
+      "Labeled states and inspectable data traces."
+    ],
+    "rules": [
+      {
+        "name": "The Status Rule",
+        "body": "Pair each status color with a word. A healthy workflow says nothing about verified financial value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Evidence Rule",
+        "body": "Show Pending with an explanation when value is unverified. Preserve zero for a measured zero.",
+        "section": "typography"
+      },
+      {
+        "name": "The Inset Rule",
+        "body": "Use inset strokes for selection. Keep panels and chart tips free of drop shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the period visible and flag partial UTC days.",
+      "Do preserve keyboard inspection, visible focus and labeled table cells when space narrows."
+    ],
+    "donts": [
+      "Don't turn an estimate or a successful run into verified impact.",
+      "Don't enclose the Delaro monogram in a decorative badge."
+    ]
+  }
+}

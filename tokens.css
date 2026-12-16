@@ -1,0 +1,32 @@
+/* Delaro dashboard · shared portal tokens */
+.portal-shell {
+  --op-canvas: #0b131b;
+  --op-surface: #15222c;
+  --op-surface-soft: #101b24;
+  --op-rule: #30404b;
+  --op-muted: #b6c5d0;
+  --op-ink: #f4f8fb;
+  --op-accent: #64ebd9;
+  --op-good: #51dab1;
+  --op-warn: #edbf71;
+  --op-fail: #ff9587;
+  --op-neutral: #839aaa;
+  --op-highlight: none;
+  --op-radius: 9px;
+  --op-caption: 0.75rem;
+  --op-pad: clamp(16px, 1.4vw, 24px);
+  --rail: clamp(204px, 14.5vw, 260px);
+  --gutter: clamp(24px, 2.15vw, 44px);
+  --gap: clamp(14px, 1.2vw, 22px);
+  --panel: linear-gradient(135deg, var(--op-surface), var(--op-surface-soft) 82%);
+  --selected: color-mix(in srgb, var(--op-accent) 12%, transparent);
+  --line: 1px solid var(--op-rule);
+  --color-border: var(--op-rule);
+  --color-sea-glass-ink: var(--op-accent);
+  --color-muted: var(--op-muted);
+  --color-navy: var(--op-ink);
+  --color-warm-white: var(--op-canvas);
+  --color-white: var(--op-ink);
+  --color-silver: var(--op-muted);
+  color-scheme: dark;
+}
