@@ -89,12 +89,14 @@ export function Ranking({
   );
 }
 export function ImpactFigures({
+  records = "/impact/records",
   data,
   example = false,
   clients,
   months = 0,
   source,
 }: {
+  records?: string;
   months?: number;
   source?: WorkspaceAnalytics;
   data: WorkspaceAnalytics;
@@ -286,9 +288,9 @@ export function ImpactFigures({
               <p>Illustrative labor values only. No client evidence or published results.</p>
             ) : (
               <div className="record-list">
-                <Link href="/impact/records#performance-title">Operational measurements →</Link>
-                <Link href="/impact/records#realized-title">Realization history →</Link>
-                <Link href="/impact/records#breakdown-title">Value calculations →</Link>
+                <Link href={records + "#performance-title"}>Operational measurements →</Link>
+                <Link href={records + "#realized-title"}>Realization history →</Link>
+                <Link href={records + "#breakdown-title"}>Value calculations →</Link>
               </div>
             )}
           </section>

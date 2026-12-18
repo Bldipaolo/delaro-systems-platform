@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
 import { EvidenceState } from "@/components/analytics/evidence-state";
 import { DataSection, InternalPage } from "@/components/internal/methodology";
 import { MeasurementAnalytics } from "@/components/internal/measurement-analytics";
@@ -8,10 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import { excludeMetricObservation, generateBaselineCandidate, reviewBaselineCandidate, reviewMetricResult, saveMeasurementSpecification, saveMetric, saveMetricTarget, submitMetricBaseline, submitMetricEvidence, submitMetricObservation } from "./actions";
 import { MetricIngestionPanel } from "@/components/measurement/metric-ingestion-panel";
 
-export default async function MeasurementPage({ searchParams }: { searchParams: Promise<{ metric?: string }> }) {
-  const selected = (await searchParams).metric;
+export default async function MeasurementPage({ searchParams }: { searchParams: Promise<{ metric?: string; workflow?: string }> }) {
+  const {metric:selected,workflow} = await searchParams;
   const context = await requireInternalUserContext();
-  const { metrics } = await getInternalMeasurement();
+  const { metrics: allMetrics } = await getInternalMeasurement();
   const client = context ? await createClient() : null;
   const organizationId = context?.organization.id;
   const [processesResult, initiativesResult, evidenceResult, baselinesResult, observationsResult, workflowsResult, workflowMetricsResult, specificationsResult, candidatesResult, exclusionsResult] = client && organizationId
@@ -38,11 +40,22 @@ export default async function MeasurementPage({ searchParams }: { searchParams: 
   const workflows = workflowsResult?.data ?? [];
   const workflowMetrics = workflowMetricsResult?.data ?? [];
   const specifications = specificationsResult?.data ?? [];
+  // A shared measurement must be edited at organization level. Never open its other workflow's records here.
+  const metrics = workflow ? allMetrics.filter(m => {
+    const links = workflowMetrics.filter(l => l.metric_id === m.id);
+    return m.id === selected && links.length === 1 && links[0].workflow_id === workflow &&
+      !specifications.some(s => s.metric_id === m.id && s.workflow_id !== workflow);
+  }) : allMetrics;
+  if (workflow && !workflows.some(w => w.id === workflow)) notFound();
+  if (workflow && !metrics.length) return <main className="content"><h1>Workflow measurements</h1>
+    <p>No individual measure is available for review here. Shared measures are managed across the workspace.</p>
+    <Link href="/measurement">All workspace measures →</Link></main>;
   const candidates = candidatesResult?.data ?? [];
   const excludedObservationIds = new Set((exclusionsResult?.data ?? []).map((item) => item.observation_id));
 
   return <InternalPage stage="Measure / definitions" title="Metrics" description="Analyze verified performance, then enter and review measurement records in the controlled workbench below." demo={!context}>
-    <MeasurementAnalytics metrics={metrics}/>
+    {workflow && <Link href="/measurement">All workspace measures →</Link>}
+    <MeasurementAnalytics key={workflow ?? "all"} metrics={metrics}/>
 
     {context && <section className="internal-workbench" aria-labelledby="measurement-workbench-title">
       <div className="analytics-section-heading"><div><h2 id="measurement-workbench-title">Measurement workbench</h2><p>Definitions, evidence, baselines, observations, and verification actions are kept together without competing with the analytical view.</p></div><span>Internal controls</span></div>

@@ -1,7 +1,7 @@
 "use client";
 
 import {Wordmark,Horizon} from "./identity";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams, useParams } from "next/navigation";
 import Link from "next/link";
 import { CloseIcon, DecisionIcon, DocumentIcon, InitiativeIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon, ReviewIcon } from "./icons";
 import { useMobileNavigation } from "./use-mobile-navigation";
@@ -16,6 +16,11 @@ const navigation = [{label:"Workspace",items:[
 export function Sidebar({ organizationName, userName, userRole }: { organizationName: string; userName: string; userRole: string }) {
   const { open, setOpen, panelRef, triggerRef } = useMobileNavigation();
   const pathname = usePathname();
+  const {workflowId} = useParams();
+  const search = useSearchParams();
+  const workflow = typeof workflowId === "string" ? workflowId : search.get("workflow");
+  const destination = (href: string) => workflow && (href === "/impact" || href === "/activity")
+    ? href + "?workflow=" + encodeURIComponent(workflow) : href;
   const organizationInitial = organizationName.trim().charAt(0).toUpperCase() || "D";
   const userInitials = userName.split(/\s+/).map((part) => part.charAt(0)).slice(0, 2).join("").toUpperCase();
   return <>
@@ -26,7 +31,7 @@ export function Sidebar({ organizationName, userName, userRole }: { organization
       <Wordmark/>
       <div className="organization-switcher"><span className="organization-avatar">{organizationInitial}</span><span className="organization-name"><strong>{organizationName}</strong><small>Client workspace</small></span></div>
       <nav aria-label="Client navigation">
-        {navigation.map((group) => <div className="client-nav-group" key={group.label}><div className="nav-section-label">{group.label.toUpperCase()}</div>{group.items.map(({ label, href, icon: Icon }) => <Link key={label} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined} className={`nav-link ${pathname === href || pathname.startsWith(`${href}/`) ? "nav-link-active" : ""}`} onClick={() => setOpen(false)}><Icon size={19}/><span>{label}</span></Link>)}</div>)}
+        {navigation.map((group) => <div className="client-nav-group" key={group.label}><div className="nav-section-label">{group.label.toUpperCase()}</div>{group.items.map(({ label, href, icon: Icon }) => <Link key={label} href={destination(href)} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined} className={`nav-link ${pathname === href || pathname.startsWith(`${href}/`) ? "nav-link-active" : ""}`} onClick={() => setOpen(false)}><Icon size={19}/><span>{label}</span></Link>)}</div>)}
       </nav>
       <div className="sidebar-bottom">
         <Horizon/>

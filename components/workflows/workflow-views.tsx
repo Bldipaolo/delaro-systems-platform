@@ -432,7 +432,9 @@ export function WorkflowDetail({
 
   const stats = periodUsage(scope.flows, range, end);
   const time = timeLabel(scope);
-  const rule = scope.flows[0]?.estimate;
+  const rule = scope.flows.find(f => f.id === workflow.id)?.estimate;
+  const impactUrl = "/impact?workflow=" + encodeURIComponent(workflow.id);
+  const recordsUrl = "/impact/records?workflow=" + encodeURIComponent(workflow.id);
   const automatic = rule?.automatic ? valueWindow(rule, stats.start, end) : null;
   const estimate = rule && estimateDisplay(rule);
   const period = "Last " + range + " days";
@@ -485,7 +487,7 @@ export function WorkflowDetail({
             {v.charAt(0).toUpperCase() + v.slice(1)}
           </Link>
         ))}
-        {canConfigure && <Link href="/internal/workflows">Configuration ↗</Link>}
+        {canConfigure && <Link href={"/internal/workflows?workflow=" + encodeURIComponent(workflow.id)}>Configuration ↗</Link>}
       </nav>
       {panel === "activity" ? (
         <>
@@ -546,7 +548,7 @@ export function WorkflowDetail({
               ) : (
                 <p>No business measure has been published.</p>
               )}
-              <Link href="/impact/records">Measurement records →</Link>
+              <Link href={recordsUrl}>Measurement records →</Link>
             </section>
           )}
           {(!automatic || valueModels.length > 0) && (
@@ -559,7 +561,7 @@ export function WorkflowDetail({
                     mechanism.
                   </p>
                 </div>
-                <Link href="/impact/records">Inspect calculations →</Link>
+                <Link href={recordsUrl}>Inspect calculations →</Link>
               </div>
               {valueModels.length ? (
                 <div className="workflow-value-ledger">
@@ -819,7 +821,7 @@ export function WorkflowDetail({
               {estimate && (
                 <p className="value-formula">
                   {estimate.calculation}{automatic && " to date"}
-                  {scope.flows[0].estimate?.kind === "minutes" && " · Before human review and edits"}
+                  {rule?.kind === "minutes" && " · Before human review and edits"}
                 </p>
               )}
               <Link href={url("evidence")}>Inspect evidence →</Link>
@@ -853,7 +855,7 @@ export function WorkflowDetail({
                     <Link href={url("evidence")}>
                       Last qualifying day <span>{automatic.days?.at(-1)?.day ?? "None in period"}</span>
                     </Link>
-                    <Link href="/impact">
+                    <Link href={impactUrl}>
                       Value calculation{" "}
                       <span>
                         {estimateRange(automatic)} per {automatic.unit} →
@@ -876,7 +878,7 @@ export function WorkflowDetail({
                     Implementation <span>{workflow.publishedImplementation?.name ?? "Not published"}</span>
                   </Link>
                 )}
-                <Link href="/impact/records">Measurement records →</Link>
+                <Link href={recordsUrl}>Measurement records →</Link>
               </div>
             </section>
           </div>

@@ -18,7 +18,9 @@ export function Topbar({
   canOpenInternal?: boolean;
 }) {
   const path = usePathname();
-  const example = useSearchParams().get("view") === "example";
+  const query = useSearchParams();
+  const example = query.get("view") === "example" && !query.get("workflow");
+  const workflow = path.startsWith("/workflows/") ? path.split("/")[2] : query.get("workflow");
   const title = path.split("/")[1]?.replaceAll("-", " ");
   return (
     <header className="topbar">
@@ -28,7 +30,7 @@ export function Topbar({
         <strong>{title?.charAt(0).toUpperCase() + title.slice(1)}</strong>
       </div>
       <div className="topbar-actions">
-        {!demoMode && !example && (["/overview", "/workflows", "/activity", "/impact"].includes(path) || path.startsWith("/workflows/")) && <WorkflowRealtime enabled />}
+        {!demoMode && !example && (["/overview", "/workflows", "/activity", "/impact", "/impact/records"].includes(path) || path.startsWith("/workflows/")) && <WorkflowRealtime enabled workflow={workflow} />}
         {demoMode && (
           <>
             <span className="demo-label">Demo workspace</span>

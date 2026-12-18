@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function WorkflowRealtime({ enabled }: { enabled: boolean }) {
+export function WorkflowRealtime({ enabled, workflow }: { enabled: boolean; workflow?: string | null }) {
   const router = useRouter();
   const [state, setState] = useState<"connecting" | "live" | "fallback">(enabled ? "connecting" : "fallback");
 
@@ -37,9 +37,13 @@ export function WorkflowRealtime({ enabled }: { enabled: boolean }) {
           setState("fallback");
           return;
         }
+        const id = workflow && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(workflow) ? workflow : null;
         const channel = client
-          .channel("client-workflow-executions")
-          .on("postgres_changes", { event: "*", schema: "public", table: "workflow_executions" }, changed)
+          .channel("client-workflow-executions:" + (id ?? "workspace"))
+          .on("postgres_changes", {
+            event: "*", schema: "public", table: "workflow_executions",
+            ...(id ? {filter: "workflow_id=eq." + id} : {}),
+          }, changed)
           .subscribe(
             (status) =>
               !disposed &&
@@ -67,7 +71,7 @@ export function WorkflowRealtime({ enabled }: { enabled: boolean }) {
       disposed = true;
       unsubscribe?.();
     };
-  }, [enabled, router]);
+  }, [enabled, router, workflow]);
 
   return (
     <div className={`workflow-live-state workflow-live-${state}`} role="status" aria-live="polite">

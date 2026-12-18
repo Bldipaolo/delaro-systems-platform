@@ -1,3 +1,5 @@
+import { publishedPerformance } from "@/lib/data/workflow-performance";
+import { workflowSources } from "@/lib/operating/workflow-scope";
 import { requireCurrentUserContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { demoImpactMetrics } from "@/lib/measurement/demo";
@@ -34,9 +36,9 @@ function evidenceStatus(value: unknown): EvidenceStatus {
 }
 
 /** Client Impact data. RLS and this mapper both require verified evidence before exposing actuals. */
-export async function getClientImpact(): Promise<ImpactMetric[]> {
+export async function getClientImpact(workflowId?: string): Promise<ImpactMetric[]> {
   const context = await requireCurrentUserContext();
-  if (!context) return demoImpactMetrics;
+  if (!context) return workflowId ? [] : demoImpactMetrics;
   const client = await createClient();
   if (!client) throw new Error("Supabase is not configured.");
   const organizationId = context.organization.id;
@@ -49,17 +51,29 @@ export async function getClientImpact(): Promise<ImpactMetric[]> {
     rows(client, "measurement_evidence", "id,organization_id,metric_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "operational_people", "id,organization_id,membership_id,display_name,client_visible", organizationId),
     rows(client, "systems", "id,organization_id,name,client_visible", organizationId),
-    rows(client, "measurement_sources", "id,organization_id,name,status,health_summary,last_successful_at,last_record_at,client_visible", organizationId),
+    rows(client, "measurement_sources", "id,organization_id,workflow_id,name,status,health_summary,last_successful_at,last_record_at,client_visible", organizationId),
     rows(client, "measurement_source_mappings", "id,organization_id,source_id,metric_id,status,client_visible", organizationId),
   ]);
   const visibleEvidence = new Map(evidence.filter((item) => item.client_visible === true).map((item) => [item.id, item]));
   const verifiedEvidence = new Map([...visibleEvidence].filter(([, item]) => item.verification_status === "verified"));
 
-  const observations = observationRows.filter(row=>row.client_visible===true && row.verification_status==="verified" && verifiedEvidence.has(row.evidence_id));
-  return metrics.filter((metric) => metric.client_visible === true).map((metric) => {
+  const scope = workflowId ? workflowSources(workflowId, measurementSources, sourceMappings) : null;
+  const observations = observationRows.filter(row=>(!scope || scope.accepts(row)) && row.client_visible===true && row.verification_status==="verified" && verifiedEvidence.has(row.evidence_id));
+  const visible = metrics.filter(metric => metric.client_visible === true && (!scope || scope.metrics.has(metric.id)));
+  // Only the workflow-specific projection can establish a baseline for an individual workflow.
+  const references = new Map<string, {value:number; end:string}>();
+  if (workflowId) {
+    await Promise.all(visible.map(async metric => {
+      const data = await publishedPerformance(organizationId, workflowId, String(metric.id));
+      if (data?.baseline) references.set(String(metric.id), data.baseline);
+    }));
+  }
+  return visible.map((metric) => {
     const id = String(metric.id);
-    const baseline = baselines.find((row) => row.metric_id === id && row.verification_status === "verified" && verifiedEvidence.has(row.evidence_id));
-    const target = targets.find((row) => row.metric_id === id);
+    const reference = references.get(id);
+    const baseline = scope ? undefined : baselines.find((row) => row.metric_id === id && row.verification_status === "verified" && verifiedEvidence.has(row.evidence_id));
+    const shared = scope && sourceMappings.some(m => m.metric_id === id && m.status === "active" && m.client_visible === true && !scope.links.includes(m));
+    const target = shared ? undefined : targets.find((row) => row.metric_id === id);
     const current = observations
       .filter((row) => row.metric_id === id && row.verification_status === "verified" && verifiedEvidence.has(row.evidence_id))
       .sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)))[0];
@@ -90,15 +104,15 @@ export async function getClientImpact(): Promise<ImpactMetric[]> {
       .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt));
     const owner = people.find((person) => person.membership_id === metric.owner_membership_id && person.client_visible === true);
     const system = systems.find((item) => item.id === metric.source_system_id && item.client_visible === true);
-    const sourceMapping = sourceMappings.find((item) => item.metric_id === id && item.status === "active" && item.client_visible === true);
+    const sourceMapping = (scope?.links ?? sourceMappings).find((item) => item.metric_id === id && item.status === "active" && item.client_visible === true);
     const sourceId = textValue(latestObserved?.measurement_source_id) ?? textValue(sourceMapping?.source_id);
     const measurementSource = measurementSources.find((item) => item.id === sourceId && item.client_visible === true);
     return {
       id, initiativeId: textValue(metric.initiative_id), name: String(metric.name), description: textValue(metric.description),
       unit: String(metric.unit), direction: metric.improvement_direction as ImpactMetric["direction"],
-      baselineValue: baseline ? numberValue(baseline.value) : null,
-      baselinePeriod: baseline ? period(baseline.period_start, baseline.period_end) : null,
-      baselineStatus: baseline ? "verified" : "pending",
+      baselineValue: baseline ? numberValue(baseline.value) : reference?.value ?? null,
+      baselinePeriod: baseline ? period(baseline.period_start, baseline.period_end) : reference?.end ?? null,
+      baselineStatus: baseline || reference ? "verified" : "pending",
       targetValue: target ? numberValue(target.value) : null, targetDate: textValue(target?.target_date),
       currentValue: current ? numberValue(current.measured_value) : null,
       latestObservedValue: latestObserved ? numberValue(latestObserved.measured_value) : null,

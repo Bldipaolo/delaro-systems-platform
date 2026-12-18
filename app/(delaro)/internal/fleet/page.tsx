@@ -1,3 +1,4 @@
+import { workflowScope } from "@/lib/operating/workflow-scope";
 import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { PortfolioStrip } from "@/components/operating/internal";
 import { Volume } from "@/components/operating/charts";
@@ -23,20 +24,20 @@ export default async function Fleet({
   const [clients, p] = await Promise.all([portfolioAnalytics(), searchParams]);
   const range = periodDays(p.range),
     end = todayUTC();
-  const selected = clients.filter((c) => !p.client || c.id === p.client),
-    flows = selected.flatMap((c) => c.analytics.flows);
   const groups = new Set(
     clients.flatMap((c) => valueGroups(c.analytics.amounts).map((g) => g[0].category + "|" + g[0].currency)),
   );
-  const rows = clients
-    .flatMap((c) => c.analytics.flows.map((f) => ({ c, f })))
-    .filter(
-      ({ c, f }) =>
-        (!p.client || c.id === p.client) &&
-        (!p.status || health(f) === p.status) &&
-        (!p.problems || health(f) !== "Healthy") &&
-        (!p.q || (c.name + " " + f.name).toLowerCase().includes(p.q.trim().toLowerCase())),
+  const selected = clients.filter(c => !p.client || c.id === p.client).flatMap(c => {
+    const matching = c.analytics.flows.filter(f =>
+      (!p.status || health(f) === p.status) &&
+      (!p.problems || health(f) !== "Healthy") &&
+      (!p.q || (c.name + " " + f.name).toLowerCase().includes(p.q.trim().toLowerCase()))
     );
+    return matching.length ? [{...c, analytics: workflowScope(c.analytics, matching.map(f => f.id))}] : [];
+  });
+  const rows = selected.flatMap(c => c.analytics.flows.map(f => ({ c, f })));
+  const flows = rows.map(row => row.f);
+  const selection = flows.map(f => f.id).join(",");
   const amount = (r: (typeof rows)[number]) =>
     r.c.analytics.amounts
       .filter((a) => a.workflow === r.f.id && a.category + "|" + a.currency === p.sort)
@@ -64,9 +65,9 @@ export default async function Fleet({
         <PeriodSelector params={p} range={range} end={end} />
       </PageHeader>
       {clients.length>0 && <WorkflowRealtime enabled/>}
-      <PortfolioStrip clients={selected} range={range} end={end} fleet />
+      <PortfolioStrip key={selection} clients={selected} range={range} end={end} fleet />
       <div className="dash-analysis">
-        <Volume key={range} range={range} end={end} flows={flows} internal />
+        <Volume key={selection + range} range={range} end={end} flows={flows} internal />
         <div className="panel fleet-ring">
           <HealthRing flows={flows} />
         </div>

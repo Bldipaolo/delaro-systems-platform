@@ -1,3 +1,4 @@
+import { workflowScope } from "@/lib/operating/workflow-scope";
 import { dashboardValue, estimateDisplay, valueTimeline } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
@@ -101,13 +102,9 @@ export function WorkflowTable({
         <tbody>
           {rows.map(({ flow: f, data, org, client }) => {
             const counts = periodUsage([f], range, end);
-            const amounts = data.amounts.filter((a) => a.workflow === f.id);
-            const time = timeLabel({
-              ...data,
-              flows: [f],
-              amounts,
-              time: data.time.filter((t) => t.workflow === f.id),
-            });
+            const scope = workflowScope(data, [f.id]);
+            const { amounts } = scope;
+            const time = timeLabel(scope);
             const estimate = f.estimate && estimateDisplay(f.estimate);
             const purpose = f.purpose || "Not documented";
             const href = org

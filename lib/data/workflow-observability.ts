@@ -2,6 +2,7 @@ import { isSupabaseConfigured, requireCurrentUserContext, requireInternalUserCon
 import { canViewInternalWorkspace } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ClientWorkflow, ClientWorkflowDetail, ExecutionStatus, WorkflowExecution } from "@/lib/workflow-observability/types";
+import { publishedPerformance } from "@/lib/data/workflow-performance";
 import { getClientImpact } from "@/lib/data/impact";
 
 type Row = Record<string, unknown>;
@@ -67,7 +68,7 @@ function demoWorkflows(): ClientWorkflow[] {
   return [{ id: "demo-order-sync", implementationId: "demo-capacity-visibility", name: "Order synchronization", purpose: "Keeps approved production orders aligned between intake and scheduling.", environment: "production", operationalStatus: "active", monitoringStatus: "connected", lastSuccessAt: executions[0].finishedAt, lastFailureAt: executions[1].finishedAt, lastReportedAt: executions[0].lastEventAt, lastExecutionStatus: "successful", executionCount: 3, successCount: 2, failureCount: 1, averageDurationMs: 17_833, executions, demo: true }];
 }
 
-export async function getClientWorkflows(): Promise<ClientWorkflow[]> {
+export async function getClientWorkflows(onlyWorkflow?: string): Promise<ClientWorkflow[]> {
   if (!isSupabaseConfigured()) return demoWorkflows();
   const context = await requireCurrentUserContext();
   if (!context) return [];
@@ -75,7 +76,8 @@ export async function getClientWorkflows(): Promise<ClientWorkflow[]> {
   if (!client) throw new Error("Workflow monitoring is unavailable.");
   const { data: workflowRows, error: workflowError } = await client.rpc("get_client_workflow_monitoring", { target_organization_id: context.organization.id });
   if (workflowError) throw new Error(`Unable to load workflow monitoring: ${workflowError.message}`);
-  const ids = (workflowRows ?? []).map((row: Row) => String(row.workflow_id));
+  const visibleRows = ((workflowRows ?? []) as Row[]).filter(row => onlyWorkflow === undefined || row.workflow_id === onlyWorkflow);
+  const ids = visibleRows.map(row => String(row.workflow_id));
   let executionRows: Row[] = [];
   if (ids.length) {
     const { data, error } = await client.from("workflow_executions")
@@ -86,7 +88,7 @@ export async function getClientWorkflows(): Promise<ClientWorkflow[]> {
     if (error) throw new Error(`Unable to load workflow execution history: ${error.message}`);
     executionRows = (data ?? []) as unknown as Row[];
   }
-  return ((workflowRows ?? []) as Row[]).map((row) => ({
+  return visibleRows.map((row) => ({
     id: String(row.workflow_id), implementationId: text(row.implementation_id), name: String(row.workflow_name),
     purpose: text(row.purpose), environment: String(row.environment), operationalStatus: String(row.operational_status),
     monitoringStatus: String(row.monitoring_status), lastSuccessAt: text(row.last_successful_execution_at),
@@ -99,7 +101,7 @@ export async function getClientWorkflows(): Promise<ClientWorkflow[]> {
 }
 
 export async function getClientWorkflow(workflowId: string, page = 1, pageSize = 25): Promise<ClientWorkflowDetail | null> {
-  const workflow = (await getClientWorkflows()).find((item) => item.id === workflowId);
+  const workflow = (await getClientWorkflows(workflowId)).find((item) => item.id === workflowId);
   if (!workflow) return null;
   if (!isSupabaseConfigured() || workflow.demo) {
     const start = (page - 1) * pageSize;
@@ -113,27 +115,25 @@ export async function getClientWorkflow(workflowId: string, page = 1, pageSize =
   const safePage = Math.max(1, Math.floor(page));
   const safePageSize = Math.min(50, Math.max(10, Math.floor(pageSize)));
   const from = (safePage - 1) * safePageSize;
-  const [{ data, error, count }, linkResult, impactMetrics, implementation] = await Promise.all([client.from("workflow_executions")
+  const [{ data, error, count }, impactMetrics, implementation] = await Promise.all([client.from("workflow_executions")
     .select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at", { count: "exact" })
     .eq("organization_id", context.organization.id).eq("workflow_id", workflowId)
     .order("last_event_at", { ascending: false }).range(from, from + safePageSize - 1),
-    publishedMeasures(client,context.organization.id,[workflowId]),
-    getClientImpact(),
+    getClientImpact(workflowId),
     workflow.implementationId ? client.from("implementations").select("name,status,client_solution_summary,client_progress_summary,actual_deployment_date").eq("organization_id",context.organization.id).eq("client_visible",true).eq("id",workflow.implementationId).maybeSingle().throwOnError() : null,
   ]);
   if (error) throw new Error(`Unable to load workflow execution history: ${error.message}`);
-  const linkedMetricIds = new Set(linkResult.map(item=>item.metricId));
-  const primary=linkedMetricIds.size===1 ? impactMetrics.find(m=>linkedMetricIds.has(m.id)) : null;
-  const published=primary ? await client.rpc("published_workflow_performance",{org:context.organization.id,workflow:workflowId,metric:primary.id}).throwOnError() : null;
+  const primary=impactMetrics.length===1 ? impactMetrics[0] : null;
+  const published=primary ? await publishedPerformance(context.organization.id,workflowId,primary.id) : null;
   const executionTotal = count ?? 0;
-  return { ...workflow, recentExecutions:workflow.executions,publishedImplementation:implementation?.data,publishedPerformance:published?.data ? {...published.data,metricId:primary!.id} : null, executions: ((data ?? []) as unknown as Row[]).map(execution), executionTotal,
+  return { ...workflow, recentExecutions:workflow.executions,publishedImplementation:implementation?.data,publishedPerformance:published, executions: ((data ?? []) as unknown as Row[]).map(execution), executionTotal,
     executionPage: safePage, executionPageSize: safePageSize,
     executionPageCount: Math.max(1, Math.ceil(executionTotal / safePageSize)),
-    businessMetrics: impactMetrics.filter((metric) => linkedMetricIds.has(metric.id)) };
+    businessMetrics: impactMetrics };
 }
 
 export async function getClientWorkflowExecution(workflowId: string, executionId: string) {
-  const workflow = (await getClientWorkflows()).find((item) => item.id === workflowId);
+  const workflow = (await getClientWorkflows(workflowId)).find((item) => item.id === workflowId);
   if (!workflow) return null;
   if (!isSupabaseConfigured() || workflow.demo) {
     const item = workflow.executions.find((candidate) => candidate.id === executionId);
@@ -149,7 +149,7 @@ export async function getClientWorkflowExecution(workflowId: string, executionId
   return data ? { workflow, execution: execution(data as unknown as Row) } : null;
 }
 
-export async function getInternalWorkflowMonitoring(requestedOrganizationId?: string): Promise<InternalWorkflowWorkspace> {
+export async function getInternalWorkflowMonitoring(requestedOrganizationId?: string, workflowId?: string): Promise<InternalWorkflowWorkspace> {
   const context = await requireInternalUserContext();
   if (!context) return {
     organizationId: "demo-northstar", organizationName: "Northstar Manufacturing",
@@ -171,10 +171,14 @@ export async function getInternalWorkflowMonitoring(requestedOrganizationId?: st
   if (!selectedOrganization) throw new Error("No internal client organization is available.");
   const organizationId = selectedOrganization.id;
 
+  const executions = client.from("workflow_executions")
+    .select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at")
+    .eq("organization_id", organizationId);
+  if (workflowId) executions.eq("workflow_id", workflowId);
   const [workflowResult, credentialResult, executionResult, processResult, implementationResult, metricResult, membershipResult, workflowMetricResult] = await Promise.all([
     client.from("implementation_workflows").select("id,implementation_id,process_id,owner_membership_id,workflow_name,purpose,platform,environment,operational_status,monitoring_status,last_successful_execution_at,last_failure_at,instance_reference,external_workflow_id,workflow_url,registration_source,client_visible").eq("organization_id", organizationId).order("workflow_name"),
     client.from("workflow_ingestion_credentials").select("id,workflow_id,label,token_hint,status,rate_limit_per_minute,expires_at,last_used_at,created_at,revoked_at").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-    client.from("workflow_executions").select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at").eq("organization_id", organizationId).order("last_event_at", { ascending: false }).limit(200),
+    executions.order("last_event_at", { ascending: false }).limit(200),
     client.from("processes").select("id,name").eq("organization_id", organizationId).order("name"),
     client.from("implementations").select("id,name").eq("organization_id", organizationId).order("name"),
     client.from("measurement_metrics").select("id,name,unit").eq("organization_id", organizationId).order("name"),

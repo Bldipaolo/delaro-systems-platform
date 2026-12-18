@@ -21,11 +21,11 @@ export async function internalWorkflowStory(id:string,requested?:string) {
     workflow.implementation_id ? db.from("implementations").select("name,status,desired_outcome,actual_deployment_date,initiative_id").eq("organization_id",org).eq("id",workflow.implementation_id).maybeSingle().throwOnError() : null,
     workflow.process_id ? db.from("constraint_investigations").select("objective,status,investigation_questions(question,status),investigation_recommendations(expected_operational_outcome,status)").eq("organization_id",org).eq("process_id",workflow.process_id).not("status","in","(closed,rejected_no_action)").limit(4).throwOnError() : null,
     Promise.all(["successful","failed"].map(status=>db.from("workflow_executions").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("workflow_id",id).eq("status",status).throwOnError())),
-    getInternalEconomicImpact(org),
+    getInternalEconomicImpact(org,id),
     db.rpc("workflow_value_summary",{org,editing:id}).throwOnError(),
   ]);
   const spec=links.data?.length===1 ? specs.data?.find(s=>s.metric_id===links.data![0].metric_id) : specs.data?.length===1 ? specs.data[0] : undefined;
-  const base={org,client:ctx.organizations.find(o=>o.id===org)!.name,editor:editor.data as ValueEditorData,workflow,models:economic.models.filter(m=>m.valid && m.workflowIds?.includes(id)),implementation:implementation?.data,investigations:investigations?.data ?? [],issues:issues.data ?? [],signals:signals.data ?? [],success:counts[0].count,failed:counts[1].count};
+  const base={org,client:ctx.organizations.find(o=>o.id===org)!.name,editor:editor.data as ValueEditorData,workflow,models:economic.models,implementation:implementation?.data,investigations:investigations?.data ?? [],issues:issues.data ?? [],signals:signals.data ?? [],success:counts[0].count,failed:counts[1].count};
   if (!spec) return {...base,measure:null};
   const [metric,samples,summary,baseline]=await Promise.all([
     db.from("measurement_metrics").select("name,unit,improvement_direction").eq("organization_id",org).eq("id",spec.metric_id).single().throwOnError(),
@@ -33,5 +33,5 @@ export async function internalWorkflowStory(id:string,requested?:string) {
     db.from("command_measurements").select("n,median_value,source_status,candidate_id").eq("organization_id",org).eq("id",spec.id).single().throwOnError(),
     db.from("metric_baselines").select("value,period_end,verified_at,sample_size,statistic_used,workflow_versions").eq("organization_id",org).eq("measurement_specification_id",spec.id).eq("measurement_definition_version",spec.definition_version).eq("verification_status","verified").order("verified_at",{ascending:false}).limit(1).maybeSingle().throwOnError(),
   ]);
-  return {...base,measure:{...metric.data!,...summary.data!,floor:spec.minimum_baseline_sample_count,samples:samples.data ?? [],baseline:baseline.data}};
+  return {...base,measure:{metricId:spec.metric_id,...metric.data!,...summary.data!,floor:spec.minimum_baseline_sample_count,samples:samples.data ?? [],baseline:baseline.data}};
 }

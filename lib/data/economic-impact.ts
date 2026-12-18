@@ -1,3 +1,5 @@
+import { workflowModels } from "@/lib/operating/workflow-scope";
+import { publishedPerformance } from "@/lib/data/workflow-performance";
 import {canViewInternalWorkspace} from "@/lib/auth/permissions";
 import { requireCurrentUserContext, requireInternalUserContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
@@ -89,26 +91,26 @@ function resolveInput(input: Row, metricRows: Row[], baselineRows: Row[], observ
   };
 }
 
-async function getEconomicImpact(internal: boolean, requested?:string): Promise<{ models: CalculatedValueModel[]; summary: EconomicSummary; realizationReviews: RealizationReviewRecord[] }> {
+async function getEconomicImpact(internal: boolean, requested?:string, workflow?:string): Promise<{ models: CalculatedValueModel[]; summary: EconomicSummary; realizationReviews: RealizationReviewRecord[] }> {
   const context = internal ? await requireInternalUserContext() : await requireCurrentUserContext();
   if (!context) {
-    const models = demoValueModels.map(calculateValueModel);
+    const models = workflow ? [] : demoValueModels.map(calculateValueModel);
     return { models, summary: summarizeEconomicImpact(models), realizationReviews: [] };
   }
   const client = await createClient();
   if (!client) throw new Error("Supabase is not configured.");
   const organizationId = requested ?? context.organization.id;
   if (requested && (!internal || !context.memberships.some(m=>m.organizationId===requested && canViewInternalWorkspace(m.role)))) throw new Error("Organization access required");
-  const [modelRows, inputRows, evidenceRows, snapshotRows, initiativeRows, metricRows, baselineRows, observationRows, sourceRows, metricLinkRows, workflowLinkRows, costRows, validationRows] = await Promise.all([
+  const [modelRows, inputRows, evidenceRows, snapshotRows, initiativeRows, metricRows, baselines, observations, sourceRows, metricLinkRows, workflowLinkRows, costRows, validationRows] = await Promise.all([
     rows(client, "value_models", "id,organization_id,initiative_id,opportunity_id,workflow_id,metric_id,name,category,formula_kind,calculation_method,annualization_basis,currency_code,benefit_stream_key,recoverable_percentage,expected_capture_percentage,confidence,confidence_rationale,economic_mechanism,time_horizon,attribution_percentage,attribution_rationale,client_visible,status,aggregation_approved_at", organizationId),
     rows(client, "value_model_inputs", "id,organization_id,model_id,input_key,label,role,value,unit,origin,source_description,evidence_id,metric_id,derivation,stale_after_days,sensitivity_low,sensitivity_high,client_visible,sort_order", organizationId),
     rows(client, "value_evidence", "id,organization_id,model_id,source_type,source_reference,document_url,description,verification_status,client_visible", organizationId),
     rows(client, "value_realization_snapshots", "id,organization_id,model_id,period_start,period_end,measured_at,realized_units,unit_value,unit_label,realized_value,annualization_factor,annualized_run_rate,annualization_method,evidence_id,verification_status,realization_state,client_visible,source_description", organizationId),
     rows(client, "initiatives", "id,organization_id,title", organizationId),
     rows(client, "measurement_metrics", "id,organization_id,name,unit,improvement_direction,client_visible", organizationId),
-    rows(client, "metric_baselines", "id,organization_id,metric_id,value,period_start,period_end,verification_status,verified_at", organizationId),
-    rows(client, "metric_observations", "id,organization_id,metric_id,measured_value,measured_at,period_start,period_end,verification_status,measurement_status,measurement_source_id", organizationId),
-    rows(client, "measurement_sources", "id,organization_id,name,status", organizationId),
+    rows(client, "metric_baselines", "id,organization_id,measurement_specification_id,metric_id,value,period_start,period_end,verification_status,verified_at", organizationId),
+    rows(client, "metric_observations", "id,organization_id,measurement_specification_id,client_visible,metric_id,measured_value,measured_at,period_start,period_end,verification_status,measurement_status,measurement_source_id", organizationId),
+    rows(client, "measurement_sources", "id,organization_id,workflow_id,client_visible,name,status", organizationId),
     rows(client, "value_model_metric_links", "id,organization_id,model_id,metric_id,relationship,client_visible", organizationId),
     rows(client, "value_model_workflows", "id,organization_id,model_id,workflow_id,client_visible", organizationId),
     rows(client, "value_model_costs", "id,organization_id,model_id,category,label,amount,currency_code,cadence,annualization_factor,source_description,evidence_id,verification_status,client_visible", organizationId),
@@ -116,7 +118,26 @@ async function getEconomicImpact(internal: boolean, requested?:string): Promise<
   ]);
   const initiativeNames = new Map(initiativeRows.map((item) => [String(item.id), String(item.title)]));
 
-  const models: CalculatedValueModel[] = modelRows
+  let baselineRows = baselines, observationRows = observations;
+  if (workflow) {
+    const sources = new Set(sourceRows.filter(s => s.workflow_id === workflow && (internal || s.client_visible)).map(s => s.id));
+    observationRows = observations.filter(o => sources.has(o.measurement_source_id) && (internal || o.client_visible));
+    if (internal) {
+      const {data} = await client.from("measurement_specifications").select("id")
+        .eq("organization_id", organizationId).eq("workflow_id", workflow).throwOnError();
+      const specs = new Set(data.map(s => s.id));
+      baselineRows = baselines.filter(b => specs.has(b.measurement_specification_id));
+    } else {
+      const linked = new Set(workflowLinkRows.filter(l => l.workflow_id === workflow && l.client_visible).map(l => l.model_id));
+      for (const model of modelRows) if (model.workflow_id === workflow) linked.add(model.id);
+      const ids = new Set(inputRows.flatMap(i => linked.has(i.model_id) && i.client_visible && typeof i.metric_id === "string"
+        && (i.derivation === "metric_baseline" || String(i.derivation).startsWith("metric_improvement_")) ? [i.metric_id] : []));
+      const published = await Promise.all([...ids].map(id => publishedPerformance(organizationId, workflow, id)));
+      baselineRows = published.flatMap(p => p?.baseline ? [{metric_id:p.metricId, verification_status:"verified",
+        value:p.baseline.value, verified_at:p.baseline.verifiedAt, period_end:p.baseline.end}] : []);
+    }
+  }
+  const calculated: CalculatedValueModel[] = modelRows
     .filter((row) => internal || (row.client_visible === true && row.status === "active"))
     .map((row) => {
       const id = String(row.id);
@@ -166,8 +187,9 @@ async function getEconomicImpact(internal: boolean, requested?:string): Promise<
       };
       return calculateValueModel(model);
     });
+  const models = workflow ? workflowModels(calculated, workflow) : calculated;
   const evidenceById = new Map(evidenceRows.map((item) => [String(item.id), item]));
-  const realizationReviews: RealizationReviewRecord[] = internal ? snapshotRows.map((snapshot) => {
+  const realizationReviews: RealizationReviewRecord[] = internal ? snapshotRows.filter(s => !workflow || models.some(m => m.id === s.model_id)).map((snapshot) => {
     const evidence = evidenceById.get(String(snapshot.evidence_id));
     return {
       id: String(snapshot.id), modelId: String(snapshot.model_id),
@@ -181,8 +203,8 @@ async function getEconomicImpact(internal: boolean, requested?:string): Promise<
   return { models, summary: summarizeEconomicImpact(models), realizationReviews };
 }
 
-export async function getClientEconomicImpact() {
-  const { models, summary } = await getEconomicImpact(false);
+export async function getClientEconomicImpact(workflow?:string) {
+  const { models, summary } = await getEconomicImpact(false,undefined,workflow);
   return { models, summary };
 }
-export async function getInternalEconomicImpact(org?:string) { return getEconomicImpact(true,org); }
+export async function getInternalEconomicImpact(org?:string,workflow?:string) { return getEconomicImpact(true,org,workflow); }

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { InternalPage } from "@/components/internal/methodology";
 import { ConnectWorkflowPanel } from "@/components/workflows/connect-workflow-panel";
 import { WorkflowCredentialPanel } from "@/components/workflows/workflow-credential-panel";
@@ -15,9 +16,11 @@ function appOrigin() {
   return "https://delaro-systems-platform.vercel.app";
 }
 
-export default async function InternalWorkflowsPage({ searchParams }: { searchParams: Promise<{ organizationId?: string }> }) {
-  const requestedOrganizationId = (await searchParams).organizationId;
-  const workspace = await getInternalWorkflowMonitoring(requestedOrganizationId);
+export default async function InternalWorkflowsPage({ searchParams }: { searchParams: Promise<{ organizationId?: string; workflow?: string }> }) {
+  const { organizationId, workflow: scope } = await searchParams;
+  const workspace = await getInternalWorkflowMonitoring(organizationId, scope);
+  const workflows = workspace.workflows.filter(w => !scope || w.id === scope);
+  if (scope && !workflows.length) notFound();
   const credentials = workspace.credentials.map((row) => ({ id: String(row.id), workflowId: String(row.workflow_id), label: String(row.label), tokenHint: String(row.token_hint), status: String(row.status), rateLimit: Number(row.rate_limit_per_minute), lastUsedAt: typeof row.last_used_at === "string" ? row.last_used_at : null, createdAt: String(row.created_at) }));
   const endpoint = `${appOrigin()}/api/integrations/n8n/executions`;
 
@@ -25,17 +28,18 @@ export default async function InternalWorkflowsPage({ searchParams }: { searchPa
     <section className="workflow-organization-bar" aria-labelledby="workflow-client-heading">
       <div><p className="eyebrow">Monitoring scope</p><h2 id="workflow-client-heading">Client organization</h2></div>
       <form method="get"><label><span className="sr-only">Select client organization</span><select name="organizationId" defaultValue={workspace.organizationId}>{workspace.organizations.map((organization) => <option value={organization.id} key={organization.id}>{organization.name}</option>)}</select></label><button type="submit">Open organization</button></form>
-      <a href="#connect-workflow">Connect workflow <span aria-hidden="true">↓</span></a>
+      <a href={scope ? "/internal/workflows?organizationId=" + workspace.organizationId + "#connect-workflow" : "#connect-workflow"}>Connect workflow <span aria-hidden="true">↓</span></a>
     </section>
 
-    <ConnectWorkflowPanel organization={{ id: workspace.organizationId, name: workspace.organizationName }} endpoint={endpoint} processes={workspace.processes} implementations={workspace.implementations} metrics={workspace.metrics} members={workspace.members}/>
+    {scope ? <a href={"/internal/workflows?organizationId=" + workspace.organizationId}>All workflow settings →</a> :
+      <ConnectWorkflowPanel organization={{ id: workspace.organizationId, name: workspace.organizationName }} endpoint={endpoint} processes={workspace.processes} implementations={workspace.implementations} metrics={workspace.metrics} members={workspace.members}/>}
 
-    <WorkflowCredentialPanel workflows={workspace.workflows.map((workflow) => ({ id: workflow.id, name: workflow.name }))}/>
+    <WorkflowCredentialPanel key={scope ?? workspace.organizationId} workflows={workflows.map((workflow) => ({ id: workflow.id, name: workflow.name }))}/>
 
     <section className="workflow-internal-registry" aria-labelledby="internal-workflow-heading">
       <div className="workflow-section-heading"><div><p className="eyebrow">Registered automation</p><h2 id="internal-workflow-heading">Execution registry</h2></div><span>{workspace.organizationName} · status changes only after authenticated telemetry</span></div>
-      <WorkflowRealtime enabled={Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)}/>
-      {workspace.workflows.length ? workspace.workflows.map((workflow) => {
+      <WorkflowRealtime workflow={scope} enabled={Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)}/>
+      {workflows.length ? workflows.map((workflow) => {
         const credential = credentials.find((item) => item.workflowId === workflow.id && item.status === "active");
         const state = connectionState(workflow.monitoringStatus, workflow.lastReportedAt);
         const successVerified = workflow.executions.some((execution) => execution.status === "successful" && execution.monitoringSource === "n8n_workflow_reporter");

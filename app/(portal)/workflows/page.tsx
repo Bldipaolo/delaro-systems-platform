@@ -1,3 +1,4 @@
+import { workflowScope } from "@/lib/operating/workflow-scope";
 import { clientAnalytics } from "@/lib/data/workspace-analytics";
 import { dashboardValue } from "@/lib/operating/workflow-value";
 import { number } from "@/lib/operating/analytics";
@@ -20,22 +21,24 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   const [data, p] = await Promise.all([clientAnalytics(), searchParams]);
   const range = periodDays(p.range),
     end = todayUTC();
-  const { flows } = data,
-    stats = periodUsage(flows, range, end),
-    time = timeLabel(data);
   const options = ["All workflows", "Healthy", "Monitoring", "Issues"];
   const filter = options.includes(p.status ?? "") ? p.status! : options[0],
     q = typeof p.q === "string" ? p.q.trim() : "";
-  const match = (status: string) => flows.filter((f) => status === options[0] || groupOf(f) === status);
-  const filtered = match(filter).filter((f) =>
+  const searched = data.flows.filter((f) =>
     [f.name, f.purpose, f.measure].join(" ").toLowerCase().includes(q.toLowerCase()),
   );
+  const match = (status: string) => searched.filter(f => status === options[0] || groupOf(f) === status);
+  const scope = workflowScope(data, match(filter).map(f => f.id));
+  const { flows } = scope;
+  const stats = periodUsage(flows, range, end);
+  const time = timeLabel(scope);
+  const selection = flows.map(f => f.id).join(",");
   return (
     <main className="dash">
-      <PageHeader title="Workflows" description="Live workflow performance, operational impact, and value.">
+      <PageHeader title="Workflows" description={flows.length === 1 ? flows[0].name : flows.length + " matching workflows"}>
         <PeriodSelector range={range} end={end} params={{ status: filter, q }} />
       </PageHeader>
-      <div className="panel strip dash-fleet">
+      <div className="panel strip dash-fleet" key={selection}>
         <HealthRing flows={flows} />
         <dl>
           <MetricCard label="Live workflows" value={number(liveCount(flows))} />
@@ -52,10 +55,15 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             }
           />
           <MetricCard label="Time impact" value={time.value} note={time.note} />
-          <MetricCard label="Value" {...dashboardValue(data)} />
+          <MetricCard label="Value" {...dashboardValue(scope)} />
         </dl>
       </div>
-      <Volume compact flows={flows} range={range} end={end} key={range} />
+      {flows.length === 1 && <nav className="op-links" aria-label="Selected workflow">
+        <Link href={"/workflows/" + flows[0].id + "?range=" + range}>Performance →</Link>
+        <Link href={"/impact?workflow=" + flows[0].id}>Impact →</Link>
+        <Link href={"/activity?workflow=" + flows[0].id}>Activity →</Link>
+      </nav>}
+      <Volume compact flows={flows} range={range} end={end} key={selection + range} />
       <section>
         <div className="panel-head dash-tools">
           <nav className="dash-tabs" aria-label="Workflow status">
@@ -74,7 +82,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             <input type="hidden" name="range" value={range} />
             <input type="hidden" name="status" value={filter} />
             <input
-              name="q"
+              name="q" key={q}
               type="search"
               aria-label="Search workflows"
               placeholder="Search workflows…"
@@ -84,7 +92,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             {q && <Link href={"?range=" + range}>Clear</Link>}
           </form>
         </div>
-        <WorkflowTable rows={filtered.map((flow) => ({ flow, data }))} range={range} end={end} />
+        <WorkflowTable rows={flows.map((flow) => ({ flow, data: scope }))} range={range} end={end} />
         <small>
           Time and value totals are cumulative. Estimates are shown separately from verified results. Trends
           show the last 14 days.

@@ -13,7 +13,7 @@ import { EvidenceState } from "@/components/analytics/evidence-state";
 import { AnalyticsDetailPanel } from "@/components/analytics/analytics-detail-panel";
 import { EconomicImpactSection } from "./economic-impact-section";
 
-export function ImpactWorkspace({ metrics, initialId, valueModels, economicSummary }: { metrics: ImpactMetric[]; initialId?: string; valueModels: CalculatedValueModel[]; economicSummary: EconomicSummary }) {
+export function ImpactWorkspace({ workflowName, metrics, initialId, valueModels, economicSummary }: { workflowName?: string; metrics: ImpactMetric[]; initialId?: string; valueModels: CalculatedValueModel[]; economicSummary: EconomicSummary }) {
   const [selectedId, setSelectedId] = useState(initialId ?? metrics[0]?.id ?? "");
   const selected = metrics.find((metric) => metric.id === selectedId) ?? metrics[0];
   const realizedSeries = useMemo(() => buildVerifiedValueSeries(valueModels), [valueModels]);
@@ -33,7 +33,7 @@ export function ImpactWorkspace({ metrics, initialId, valueModels, economicSumma
   ];
 
   return <main className="content analytics-content">
-    <header className="analytics-page-header"><div><h1>Impact</h1><p>Verified outcomes first, with the measurement records and financial assumptions available for inspection.</p></div><span>{isIllustrative ? "Illustrative data · not client results" : "Published organization data"}</span></header>
+    <header className="analytics-page-header"><div><h1>Impact</h1><p>Verified outcomes first, with the measurement records and financial assumptions available for inspection.</p></div><span>{isIllustrative ? "Illustrative data · not client results" : workflowName ?? "Published organization data"}</span></header>
 
     <section className="analytics-section" aria-labelledby="financial-overview-title">
       <div className="analytics-section-heading"><div><h2 id="financial-overview-title">Financial position</h2><p>Approved value models only. Different currencies and overlapping benefit streams are kept out of the total.</p></div><span>{aggregationNotice}</span></div>
