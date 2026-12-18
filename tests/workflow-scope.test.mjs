@@ -7,8 +7,8 @@ import { timeLabel, periodUsage, byMonth } from "../lib/operating/dashboard.ts";
 
 const day = "2026-12-16";
 const month = "2026-12-01";
-const rate = {workflow:"mail", automatic:true, kind:"minutes", unit:"draft", low:5, high:10,
-  count:16, days:[{day,units:16}]};
+const rate = {workflow:"mail", kind:"minutes", unit:"draft", low:5, high:10,
+  count:50, days:[{day,units:50,failed:2}]};
 const data = {month, issues:5, time:[], amounts:[], flows:[
   {id:"mail", name:"Same name", issues:1, estimate:rate, days:[{day,runs:50,ok:48,failed:2}]},
   {id:"dispatch", name:"Same name", issues:0, days:[{day,runs:15,ok:13,failed:2}]},
@@ -21,8 +21,8 @@ test("same-day workflows with identical names keep independent cards, charts and
   assert.equal(timeLabel(dispatch).value, "Pending");
   assert.equal(dispatch.issues, 0);
   assert.equal(mail.issues, 1);
-  assert.equal(dashboardValue(mail).value, "80–160 min");
-  assert.equal(valueTimeline(byMonth(mail,3).flows[0].estimate).at(-1).cumulative, 16);
+  assert.equal(dashboardValue(mail).value, "250–500 min");
+  assert.equal(valueTimeline(byMonth(mail,3).flows[0].estimate).at(-1).cumulative, 50);
   for (const n of [7,30,90]) {
     const stats = periodUsage(dispatch.flows,n,day);
     assert.equal(stats.runs,15);

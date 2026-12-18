@@ -24,7 +24,7 @@ export default async function ImpactPage({
     <main className="dash">
       <PageHeader
         title={example ? "Example impact" : "Impact"}
-        description={data.flows.some(f=>f.estimate?.automatic)?"Workflow value updates automatically as qualifying work is recorded.":"Measured operational and financial results from Delaro systems."}
+        description={data.flows.some(f=>f.estimate)?"Estimates update automatically with every reported run.":"Measured operational and financial results from Delaro systems."}
       >
         <PeriodSelector monthly range={count} end={data.month} params={{ view: example ? view : undefined, workflow }} />
       </PageHeader>
@@ -46,7 +46,7 @@ export default async function ImpactPage({
       )}
       {workflow && !data.flows[0].estimate && !data.amounts.length && !data.time.length
         ? <section className="panel"><h2>{data.flows[0].name}</h2>
-            <p>No time or financial value has been published for this workflow.</p>
+            <p>No rate or measured value is available for this workflow yet.</p>
             <Link href={"/workflows/" + workflow}>View workflow performance →</Link>
           </section>
         : <ImpactFigures records={records} key={(workflow ?? "all") + count} data={byMonth(data, count)} months={count} source={data} example={example} />}

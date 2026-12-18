@@ -51,20 +51,12 @@ Operational improvement does not create ROI. Economic value still requires the S
 
 Test Email Agent is the first strict-production reference configuration: `email-processing-duration`, definition version 1, explicit trigger-to-draft/audit completion boundaries, seconds, one completed execution per observation, stable workflow-version requirement, and a five-sample candidate floor. Its existing v2 reporter remains compatible while new integrations use the generic v3 specification protocol.
 
-## Publishing a workflow estimate
+## Live workflow value
 
-In **Internal → Measurement & value → Workflow value**, open a workflow. Select manual minutes or USD savings, name one completed unit and enter a range. Use equal bounds for a fixed amount. Confirm rates with the client. Manual effort is a gross estimate until you account for review, corrections and other remaining human work.
+In **Internal → Measurement & value → Workflow value**, open a workflow. Describe the work and set a manual time (minutes) or dollar (USD) range per run. Use equal bounds for a fixed rate. **Save live rate** applies it to the workflow’s full history and future runs. Draft changes stay private until activated. Deactivating the rate removes the client estimate.
 
-- Use a per-unit rate when volume is unknown, or enter a confirmed cumulative count for batch work.
-- Choose automatic counting only when one eligible execution corresponds to one unit. It counts distinct successful executions with a representative, provenance-validated, non-excluded single observation for the selected active production definition. It includes qualifying history. If the definition becomes unavailable, only the rate remains.
-- **Save draft** keeps any published rate unchanged. **Publish to client** saves the current calculation and shares the rate and aggregate volume on the next dashboard load. **Unpublish** removes that estimate while retaining the internal draft.
+Every execution reported to Delaro counts once, including failed and test runs. Repeated reports for the same organization, workflow and external execution ID update one row. The dashboard groups by last event date in UTC. It never reads a manually entered volume or requires a measurement, approval or realization for each run. A configured rate with no recorded runs yields zero estimated volume. Workflows without a rate remain pending.
 
-The Value column labels estimates explicitly. Impact lists each calculation separately. Verified financial totals take precedence and never include estimated rates. Overview totals are cumulative. Impact filters automatic estimates by the selected months and workflow detail by the selected days. Undated manual totals remain separate. Existing evidence, time-series and financial verification controls remain in effect.
+Overview combines execution counts. Impact shows separate estimates by workflow and selected months. Workflow detail uses the selected days. The calculation assumes one unit of work per run. Failures, human review and editing can reduce actual savings. Estimated manual effort and gross dollar value stay separate from verified financial results and measured performance.
 
-## Automatic workflow impact
-
-Publish the per-unit calculation once. The dashboard reads distinct successful runs linked to qualifying production observations for that workflow, source and definition version. No realization approval or additional workflow action is needed for each run. The client receives counts by UTC measurement date. Repeated observations for one execution count on the earliest eligible date. The current rate applies retrospectively to the qualifying history.
-
-Impact shows lower and upper estimates, qualifying volume and daily evidence. Long histories group by calendar month. Empty intervals between recorded days mean no qualifying reports were counted. An unavailable source or missing evidence cannot establish zero savings.
-
-Visible pages refresh on execution events and check again after four seconds for delayed measurements. A 30-second refresh also picks up late observations, exclusions and publication changes. Returning to the tab refreshes immediately. The browser never subscribes to private observations.
+The client reloads analytics on execution events, on return to the tab and every 30 seconds while visible. Counts and estimates come from the same database snapshot. Clients receive daily aggregates for visible workflows. No private observation subscription is required.

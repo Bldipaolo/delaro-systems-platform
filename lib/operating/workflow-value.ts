@@ -5,19 +5,14 @@ export type Estimate = {
   unit: string;
   low: number;
   high: number;
-  count: number | null;
-  automatic: boolean;
-  days?: ValueDay[];
+  count: number;
+  days: ValueDay[];
 };
 export type PublishedEstimate = Estimate & { workflow: string };
 export type ValueEditorData = {
   listed: boolean;
-  rules: (PublishedEstimate & {
-    stage: "draft" | "published";
-    metric: string | null;
-    version: number | null;
-  })[];
-  sources: { metric: string; version: number; name: string; count: number }[];
+  runs: number;
+  rules: (PublishedEstimate & { stage: "draft" | "published" })[];
 };
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -27,19 +22,18 @@ export function rateTotal(rate: number, units: number) {
 }
 export function estimateRange(rule: Estimate, units = 1) {
   const format = (n: number) => (rule.kind === "minutes" ? number : dollars).format(rateTotal(n, units));
-  const range = rule.low === rule.high ? format(rule.low) : format(rule.low) + "–" + format(rule.high);
+  const range = units === 0 || rule.low === rule.high ? format(rule.low) : format(rule.low) + "–" + format(rule.high);
   return range + (rule.kind === "minutes" ? " min" : "");
 }
-export function estimateDisplay(rule: Estimate) {
-  const rate = estimateRange(rule) + " per " + rule.unit;
-  const basis = rule.kind === "minutes" ? "Estimated manual time" : "Estimated savings";
-  const count = rule.count;
+export function runLabel(count: number) {
+  return number.format(count) + (count === 1 ? " run" : " runs");
+}
+
+export function estimateDisplay(rule: Estimate, period = "to date") {
   return {
-    value: count ? estimateRange(rule, count) : rate,
-    note: count ? basis + " · to date" : basis + " · per unit",
-    calculation: count
-      ? rate + " × " + number.format(count) + (rule.automatic ? " qualifying runs" : " units")
-      : rate + " · volume pending",
+    value: estimateRange(rule, rule.count),
+    note: (rule.kind === "minutes" ? "Estimated manual time" : "Estimated value") + " · " + period,
+    calculation: estimateRange(rule) + " per run × " + runLabel(rule.count),
   };
 }
 
@@ -49,20 +43,19 @@ export function dashboardValue(data: WorkspaceAnalytics) {
   const estimates = data.flows.flatMap((f) => (f.estimate ? [f.estimate] : []));
   if (estimates.length === 1) return estimateDisplay(estimates[0]);
   if (estimates.length) return { value: estimates.length + " estimates", note: "See value by workflow" };
-  return { value: "Pending", note: "No published value yet" };
+  return { value: "Pending", note: "No rate set" };
 }
 
-export type ValueDay = { day: string; units: number };
+export type ValueDay = { day: string; units: number; failed: number };
 
-// Scope the evidence before accumulating. Undated manual totals cannot be prorated.
+// Filter UTC execution days before computing the running total.
 export function valueWindow(rule: Estimate, start?: string, end?: string): Estimate {
-  if (!rule.automatic || !rule.days) return rule;
   const days = rule.days.filter((row) => (!start || row.day >= start) && (!end || row.day <= end));
-  return { ...rule, days, count: days.reduce((n, row) => n + row.units, 0) || null };
+  return { ...rule, days, count: days.reduce((n, row) => n + row.units, 0) };
 }
 
 export function valueTimeline(rule: Estimate) {
-  if (!rule.automatic || !rule.days?.length) return [];
+  if (!rule.days.length) return [];
   const days = rule.days;
   const monthly = Date.parse(days.at(-1)!.day) - Date.parse(days[0].day) > 90 * 86400000;
   const counts = new Map<string, number>();
@@ -73,7 +66,7 @@ export function valueTimeline(rule: Estimate) {
   const rows = [];
   let cumulative = 0;
   const date = new Date(counts.keys().next().value!);
-  // Gaps mean zero recorded qualifying units, not zero work performed.
+  // Gaps are days without recorded runs.
   while (date.toISOString().slice(0, 10) <= days.at(-1)!.day) {
     const key = date.toISOString().slice(0, 10);
     const units = counts.get(key) ?? 0;

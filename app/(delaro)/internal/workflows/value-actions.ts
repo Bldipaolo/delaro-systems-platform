@@ -41,23 +41,13 @@ export async function saveWorkflowValue(_previous: string, form: FormData) {
         unit: z.string().trim().min(1).max(60),
         low: rate,
         high: rate,
-        source: z.string(),
-        count: z
-          .string()
-          .regex(/^\d+$/)
-          .transform(Number)
-          .pipe(z.number().int().positive().max(10000000))
-          .optional(),
       })
       .safeParse(Object.fromEntries(form));
     if (!rule.success || rule.data.low > rule.data.high)
-      return "Check the unit, range and quantity. Use positive values and up to two decimal places.";
-    const { kind, unit, low, high, source, count } = rule.data;
-    const spec = editor.sources.find((s) => s.metric + "/" + s.version === source);
-    if (!spec && source !== "manual" && source !== "rate") return "Select an available volume source.";
-    if (source === "manual" && !count) return "Enter the number of completed units.";
+      return "Check the work description and rate. Use positive values and up to two decimal places.";
+    const { kind, unit, low, high } = rule.data;
     if (intent === "publish" && !editor.listed)
-      return "Show the workflow in the client workspace before publishing.";
+      return "Show the workflow in the client workspace before activating a rate.";
     const row = {
       organization_id: org,
       workflow_id: workflow,
@@ -65,9 +55,9 @@ export async function saveWorkflowValue(_previous: string, form: FormData) {
       unit_name: unit,
       low,
       high,
-      manual_count: source === "manual" ? count : null,
-      metric_id: spec?.metric ?? null,
-      definition_version: spec?.version ?? null,
+      manual_count: null,
+      metric_id: null,
+      definition_version: null,
       updated_at: new Date().toISOString(),
     };
     const stages = intent === "publish" ? ["draft", "published"] : ["draft"];
@@ -90,7 +80,7 @@ export async function saveWorkflowValue(_previous: string, form: FormData) {
   ])
     revalidatePath(path);
   return intent === "publish"
-    ? "Published to the client dashboard."
+    ? "Live rate saved. Every run updates the dashboard."
     : intent === "withdraw"
       ? "Removed from the client dashboard. Draft retained."
       : "Draft saved. The client dashboard is unchanged.";

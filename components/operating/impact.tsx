@@ -1,5 +1,5 @@
 import { LiveImpact } from "./live-impact";
-import { dashboardValue, estimateDisplay } from "@/lib/operating/workflow-value";
+import { dashboardValue } from "@/lib/operating/workflow-value";
 import Link from "next/link";
 import { Trend } from "./charts";
 import { MeasureSpark } from "./spark";
@@ -136,8 +136,7 @@ export function ImpactFigures({
       new Date().toISOString().slice(0, 7) + "-01",
     );
   };
-  const automatic = data.flows.filter((f) => f.estimate?.automatic);
-  const manual = data.flows.filter((f) => f.estimate && !f.estimate.automatic);
+  const automatic = data.flows.filter(f => f.estimate);
   const estimates = (
     <>
       {automatic.map((flow) => {
@@ -153,29 +152,6 @@ export function ImpactFigures({
           />
         );
       })}
-      {manual.length > 0 && (
-        <section className="panel">
-          <h2>Other workflow estimates · to date</h2>
-          <div className="record-list">
-            {manual.map((flow) => {
-              const item = items.get(flow.id)!;
-              const estimate = estimateDisplay(flow.estimate!);
-              return (
-                <Link key={flow.id} href={item.href!}>
-                  <span>
-                    {item.name}
-                    <small>{estimate.calculation}</small>
-                  </span>
-                  <span>
-                    {estimate.value}
-                    <small>{estimate.note}</small>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </>
   );
   // Only render financial analysis for workflows with a recorded financial period.

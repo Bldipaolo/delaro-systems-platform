@@ -21,25 +21,14 @@ export function ValueEditor({
   const [unit, setUnit] = useState(draft?.unit ?? "");
   const [low, setLow] = useState(draft?.low.toString() ?? "");
   const [high, setHigh] = useState(draft?.high.toString() ?? "");
-  const [volume, setVolume] = useState(
-    draft?.automatic ? draft.metric + "/" + draft.version : draft?.count ? "manual" : "rate",
-  );
-  const [manual, setManual] = useState(draft?.automatic ? "" : (draft?.count?.toString() ?? ""));
   const [message, action, busy] = useActionState(saveWorkflowValue, "");
-  const spec = editor.sources.find((s) => s.metric + "/" + s.version === volume);
-  const count = spec?.count || (volume === "manual" ? Number(manual) : null);
-  const preview =
-    unit.trim() &&
-    +low > 0 &&
-    +high >= +low &&
-    +high <= 1000000 &&
-    (volume !== "manual" || (Number.isInteger(count) && Number(manual) > 0))
-      ? estimateDisplay({ kind, unit: unit.trim(), low: +low, high: +high, count, automatic: !!spec })
-      : null;
+  const preview = unit.trim() && +low > 0 && +high >= +low && +high <= 1000000
+    ? estimateDisplay({ kind, unit: unit.trim(), low: +low, high: +high, count: editor.runs, days: [] })
+    : null;
   return (
     <section className="workflow-performance value-editor" id="value">
       <p className="eyebrow">
-        {client} · {published && editor.listed ? "Published" : draft ? "Internal draft" : "Internal only"}
+        {client} · {published && editor.listed ? "Live rate" : draft ? "Internal draft" : "Internal only"}
       </p>
       <h2>Value</h2>
       <p>
@@ -48,14 +37,14 @@ export function ValueEditor({
             estimateDisplay(published).value +
             " · " +
             estimateDisplay(published).note
-          : "This estimate is visible only to Delaro until you publish it."}
+          : "Set a rate to start tracking value automatically. Drafts stay private."}
       </p>
       <form action={action}>
         <input type="hidden" name="org" value={org} />
         <input type="hidden" name="workflow" value={workflow} />
         <fieldset disabled={busy}>
           <label>
-            Value per unit
+            Value per run
             <select
               name="kind"
               value={kind}
@@ -66,11 +55,11 @@ export function ValueEditor({
               }}
             >
               <option value="minutes">Manual time (minutes)</option>
-              <option value="usd">Savings (USD)</option>
+              <option value="usd">Estimated value (USD)</option>
             </select>
           </label>
           <label>
-            Unit of work
+            Work represented by one run
             <input
               name="unit"
               maxLength={60}
@@ -106,44 +95,10 @@ export function ValueEditor({
               onChange={(e) => setHigh(e.target.value)}
             />
           </label>
-          <label className="value-source">
-            Completed units
-            <select name="source" value={volume} onChange={(e) => setVolume(e.target.value)}>
-              <option value="rate">Show the per-unit estimate only</option>
-              <option value="manual">Enter a total to date</option>
-              {editor.sources.map((s) => (
-                <option key={s.metric + "/" + s.version} value={s.metric + "/" + s.version}>
-                  Automatic · {s.name} · {s.count} qualifying runs
-                </option>
-              ))}
-              {draft?.automatic &&
-                !editor.sources.some((s) => s.metric === draft.metric && s.version === draft.version) && (
-                  <option disabled value={draft.metric + "/" + draft.version}>
-                    Source unavailable · choose another
-                  </option>
-                )}
-            </select>
-          </label>
-          {volume === "manual" && (
-            <label>
-              Completed to date
-              <input
-                required
-                type="number"
-                min="1"
-                max="10000000"
-                step="1"
-                name="count"
-                value={manual}
-                onChange={(e) => setManual(e.target.value)}
-              />
-            </label>
-          )}
         </fieldset>
         <p>
-          {spec
-            ? "Use this source only if one successful, representative run completes one unit. Publish once. The dashboard includes qualifying history and updates as new measurements arrive."
-            : "Use the same low and high estimates for a fixed rate."}
+          Every run counts once, including failures. The rate applies to the entire history and updates
+          the dashboard as new runs arrive. Enter the same amount twice for a fixed rate.
         </p>
         <div className="value-preview" aria-live="polite">
           <strong>{preview?.value ?? "Enter a range to preview"}</strong>
@@ -161,15 +116,15 @@ export function ValueEditor({
             Save draft
           </button>
           <button name="intent" value="publish" disabled={busy || !editor.listed}>
-            {published ? "Update client calculation" : "Publish to client"}
+            {published ? "Update live rate" : "Save live rate"}
           </button>
           {published && (
             <button name="intent" value="withdraw" formNoValidate disabled={busy}>
-              Unpublish
+              Deactivate rate
             </button>
           )}
         </div>
-        {!editor.listed && <p>Enable client visibility for this workflow before publishing.</p>}
+        {!editor.listed && <p>Enable client visibility for this workflow before activating a rate.</p>}
         <p role="status">{busy ? "Saving…" : message}</p>
       </form>
     </section>

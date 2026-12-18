@@ -18,7 +18,7 @@ export default async function Results() {
     <main className="dash">
       <PageHeader
         title="Measurement & value"
-        description="Set a value per unit of work and publish estimates separately from verified results."
+        description="Set a rate once. Each reported run updates the estimate automatically."
       />
       {clients.length>0 && <WorkflowRealtime enabled/>}
       <section className="panel">
@@ -71,7 +71,7 @@ export default async function Results() {
                 (f) => !f.estimate && !c.analytics.amounts.some((a) => a.workflow === f.id),
               ).length
             }{" "}
-            workflows without a published value
+            workflows without a rate or measured value
           </p>
           {finance
             .get(c.id)

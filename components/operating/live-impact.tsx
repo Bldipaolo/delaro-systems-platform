@@ -6,6 +6,7 @@ import { number } from "@/lib/operating/analytics";
 import {
   estimateRange,
   rateTotal,
+  runLabel,
   valueTimeline,
   valueWindow,
   type Estimate,
@@ -27,7 +28,7 @@ export function ValueHistory({ rule, volume = false }: { rule: Estimate; volume?
   const timeline = valueTimeline(rule);
   const monthly = timeline[0]?.monthly;
   const time = rule.kind === "minutes";
-  const title = volume ? "Qualifying runs" : time ? "Estimated manual time" : "Estimated savings";
+  const title = volume ? "Runs" : time ? "Estimated manual time" : "Estimated value";
   const points = timeline.map(({ date, units, cumulative: total }) => {
     const n = cumulative ? total : units;
     return {
@@ -35,7 +36,7 @@ export function ValueHistory({ rule, volume = false }: { rule: Estimate; volume?
       value: volume ? n : rateTotal(rule.high, n),
       lower: !volume && rule.high !== rule.low ? rateTotal(rule.low, n) : undefined,
       details: [
-        number(n) + (n === 1 ? " qualifying run" : " qualifying runs"),
+        runLabel(n),
         estimateRange(rule, n) + " estimated",
         cumulative ? "Cumulative" : monthly ? "Monthly" : "Daily",
       ],
@@ -58,9 +59,9 @@ export function ValueHistory({ rule, volume = false }: { rule: Estimate; volume?
         <>
           <div className="instrument-key">
             {volume
-              ? "Distinct successful runs with qualifying evidence"
+              ? "All reported executions, including failures"
               : rule.low === rule.high
-                ? estimateRange(rule) + " per " + rule.unit
+                ? estimateRange(rule) + " per run"
                 : "Solid line · high estimate  /  Dashed line · low estimate"}
           </div>
           <Plot
@@ -74,43 +75,38 @@ export function ValueHistory({ rule, volume = false }: { rule: Estimate; volume?
           />
         </>
       ) : (
-        <p className="dash-empty">No qualifying runs recorded in this period.</p>
+        <p className="dash-empty">No runs recorded in this period.</p>
       )}
     </section>
   );
 }
 
 export function Calculation({ rule, scope }: { rule: Estimate; scope: string }) {
+  const failed = rule.days.reduce((sum, day) => sum + day.failed, 0);
   return (
     <section className="panel calculation">
       <h2>How value is calculated</h2>
       <p>
-        {estimateRange(rule)} per {rule.unit}
-        {!!rule.count && (
-          <>
-            {" "}
-            × {number(rule.count)} qualifying runs = <strong>{estimateRange(rule, rule.count)}</strong>
-          </>
-        )}
+        {estimateRange(rule)} per run × {runLabel(rule.count)} = <strong>{estimateRange(rule, rule.count)}</strong>
       </p>
       <p>
-        Each successful run counts once when a matching production measurement arrives. Tests, duplicates,
-        rejected and excluded readings are left out.
+        {scope} · Each run counts once, including {failed} {failed === 1 ? "failure" : "failures"}.
+        {" "}The current rate assumes one {rule.unit} per run.
       </p>
       <p>
-        {scope} · Current rate applied to qualifying history.{" "}
         {rule.kind === "minutes"
-          ? "Estimated manual effort before review and editing. Net savings depend on the remaining human work."
-          : "Estimated savings are separate from verified financial results."}
+          ? "This estimates manual effort. Failed runs, human review and edits can reduce actual time saved."
+          : "This estimates gross value. Failed runs may deliver no benefit. Verified financial results are tracked separately."}
       </p>
       {!!rule.days?.length && (
         <details>
-          <summary>Daily evidence · {rule.days.length} recorded days</summary>
+          <summary>Daily runs · {rule.days.length} recorded days</summary>
           <table>
             <thead>
               <tr>
                 <th>Date (UTC)</th>
                 <th>Runs</th>
+                <th>Failed</th>
                 <th>Estimate</th>
               </tr>
             </thead>
@@ -118,10 +114,11 @@ export function Calculation({ rule, scope }: { rule: Estimate; scope: string }) 
               {rule.days
                 .slice()
                 .reverse()
-                .map(({ day, units }) => (
+                .map(({ day, units, failed }) => (
                   <tr key={day}>
                     <th scope="row">{day}</th>
                     <td>{units}</td>
+                    <td>{failed}</td>
                     <td>{estimateRange(rule, units)}</td>
                   </tr>
                 ))}
@@ -153,29 +150,29 @@ export function LiveImpact({
     <>
       <header className="panel-head live-title">
         <h2>{href ? <Link href={href}>{name} →</Link> : name}</h2>
-        <small>{latest ? "Last qualifying run · " + latest + " UTC" : "Awaiting qualifying evidence"}</small>
+        <small>{latest ? "Last run · " + latest + " UTC" : "Awaiting first run"}</small>
       </header>
       <dl className="cards impact-band">
         <MetricCard
-          label={rule.kind === "minutes" ? "Estimated manual time" : "Estimated savings"}
-          value={rule.count ? estimateRange(rule, rule.count) : "Pending"}
+          label={rule.kind === "minutes" ? "Estimated manual time" : "Estimated value"}
+          value={estimateRange(rule, rule.count)}
           note={scope}
         >
-          <MeasureSpark label="Cumulative qualifying runs" values={timeline.map((p) => p.cumulative)} />
+          <MeasureSpark label="Cumulative runs" values={timeline.map((p) => p.cumulative)} />
         </MetricCard>
         <MetricCard
           label="This month"
-          value={current.count ? estimateRange(rule, current.count) : "Pending"}
+          value={estimateRange(rule, current.count)}
           note={
             current.count
-              ? number(current.count) + " qualifying runs · estimate"
-              : "No qualifying runs recorded"
+              ? runLabel(current.count) + " · estimate"
+              : "No runs recorded"
           }
         />
         <MetricCard
-          label="Qualifying runs"
+          label="Runs"
           value={number(rule.count ?? 0)}
-          note={estimateRange(rule) + " per " + rule.unit}
+          note={estimateRange(rule) + " per run"}
         />
       </dl>
       <div className="dash-analysis">

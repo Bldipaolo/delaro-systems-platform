@@ -11,16 +11,15 @@ import {getConsultantCommand} from "@/lib/data/consultant-command";
 const read=cache(async(org:string,internal:boolean)=>{
   const db=await createClient();
   if(!db) throw new Error("Workspace unavailable.");
-  const [{data,error},values,drafts]=await Promise.all([
-    db.rpc("workspace_analytics",{org,internal_view:internal}),
-    db.rpc("workflow_value_summary",{org}).throwOnError(),
+  const [{data,error},drafts]=await Promise.all([
+    db.rpc("live_workspace_analytics",{org,internal_view:internal}),
     internal ? db.from("workflow_value_rules").select("workflow_id").eq("organization_id",org)
       .eq("stage","draft").throwOnError() : null,
   ]);
   const draftIds=new Set(drafts?.data.map(r=>r.workflow_id));
-  const estimates=new Map((values.data.rules as PublishedEstimate[]).map(rule=>[rule.workflow,rule]));
   if(error || !data) throw new Error("Unable to load workflow analytics.",{cause:error});
-  const analytics=data as WorkspaceAnalytics;
+  const { rates, ...analytics } = data as WorkspaceAnalytics & {rates: PublishedEstimate[]};
+  const estimates = new Map(rates.map(rule => [rule.workflow, rule]));
   if(!analytics.flows.length) return analytics;
   const ids=analytics.flows.map(f=>f.id);
   const links=internal ? (await db.from("workflow_metrics").select("workflow_id,measurement_metrics!inner(name)")

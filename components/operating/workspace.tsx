@@ -1,5 +1,5 @@
 import { workflowScope } from "@/lib/operating/workflow-scope";
-import { dashboardValue, estimateDisplay, valueTimeline } from "@/lib/operating/workflow-value";
+import { dashboardValue, estimateDisplay, valueTimeline, valueWindow } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import type { Report } from "@/lib/data/report-feed";
@@ -105,7 +105,7 @@ export function WorkflowTable({
             const scope = workflowScope(data, [f.id]);
             const { amounts } = scope;
             const time = timeLabel(scope);
-            const estimate = f.estimate && estimateDisplay(f.estimate);
+            const estimate = f.estimate && estimateDisplay(valueWindow(f.estimate, counts.start, end), range + " days");
             const purpose = f.purpose || "Not documented";
             const href = org
               ? "/internal/workflows/" + f.id + "?organizationId=" + org
@@ -130,7 +130,7 @@ export function WorkflowTable({
                 <td data-label="Reliability">{asPercent(counts.reliability)}</td>
                 {!compact && (
                   <td data-label="Primary metric">
-                    {f.measure || (f.estimate?.automatic ? "Qualifying runs" : "Pending")}
+                    {f.measure || (f.estimate ? "Runs" : "Pending")}
                   </td>
                 )}
                 <td data-label="Time impact">
@@ -288,13 +288,13 @@ export function OverviewAnalytics({
     </Kpi>
   );
   const timed = flows.flatMap((f) =>
-    f.estimate?.kind === "minutes" && f.estimate.automatic ? [f.estimate] : [],
+    f.estimate?.kind === "minutes" ? [f.estimate] : [],
   );
   const clock = (
     <Kpi label="Time impact" value={time.value} note={time.note}>
       {!hours.length && timed.length === 1 && (
         <MeasureSpark
-          label="Recorded qualifying volume"
+          label="Recorded runs"
           values={valueTimeline(timed[0]).map((p) => p.units)}
         />
       )}

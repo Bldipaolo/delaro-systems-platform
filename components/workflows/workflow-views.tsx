@@ -435,8 +435,8 @@ export function WorkflowDetail({
   const rule = scope.flows.find(f => f.id === workflow.id)?.estimate;
   const impactUrl = "/impact?workflow=" + encodeURIComponent(workflow.id);
   const recordsUrl = "/impact/records?workflow=" + encodeURIComponent(workflow.id);
-  const automatic = rule?.automatic ? valueWindow(rule, stats.start, end) : null;
-  const estimate = rule && estimateDisplay(rule);
+  const automatic = rule ? valueWindow(rule, stats.start, end) : null;
+  const estimate = automatic && estimateDisplay(automatic);
   const period = "Last " + range + " days";
   const panel = tab === "activity" || tab === "evidence" ? tab : "performance";
   const chart = (published?.points ?? []).filter(
@@ -658,9 +658,9 @@ export function WorkflowDetail({
             />
             {automatic && !metric ? (
               <MetricCard
-                label="Qualifying runs"
-                value={number(automatic.count ?? 0)}
-                note={estimateRange(automatic) + " per " + automatic.unit}
+                label={automatic.kind === "minutes" ? "Estimated manual time" : "Estimated value"}
+                value={estimateRange(automatic, automatic.count)}
+                note={estimateRange(automatic) + " per run"}
               />
             ) : (
               <MetricCard
@@ -756,23 +756,23 @@ export function WorkflowDetail({
                   <>
                     <div>
                       <dt>
-                        Per {automatic.unit}
+                        Per run
                         <small>Estimated</small>
                       </dt>
                       <dd>{estimateRange(automatic)}</dd>
                     </div>
                     <div>
                       <dt>
-                        Qualifying runs<small>{period}</small>
+                        Runs<small>{period}</small>
                       </dt>
                       <dd>{number(automatic.count ?? 0)}</dd>
                     </div>
                     <div>
                       <dt>
-                        {automatic.kind === "minutes" ? "Estimated manual time" : "Estimated savings"}
+                        {automatic.kind === "minutes" ? "Estimated manual time" : "Estimated value"}
                         <small>{period}</small>
                       </dt>
-                      <dd>{automatic.count ? estimateRange(automatic, automatic.count) : "Pending"}</dd>
+                      <dd>{estimateRange(automatic, automatic.count)}</dd>
                     </div>
                   </>
                 )}
@@ -804,24 +804,16 @@ export function WorkflowDetail({
                   <div>
                     <dt>
                       Value
-                      <small>{scope.amounts.length ? "Verified · to date" : "Awaiting publication"}</small>
+                      <small>{scope.amounts.length ? "Verified · to date" : "No rate set"}</small>
                     </dt>
                     <dd>{valueLabel(scope.amounts)}</dd>
-                  </div>
-                )}
-                {estimate && (!automatic || automatic.count !== rule?.count) && (
-                  <div>
-                    <dt>
-                      Value<small>{estimate.note}</small>
-                    </dt>
-                    <dd>{estimate.value}</dd>
                   </div>
                 )}
               </dl>
               {estimate && (
                 <p className="value-formula">
-                  {estimate.calculation}{automatic && " to date"}
-                  {rule?.kind === "minutes" && " · Before human review and edits"}
+                  {estimate.calculation} · {period}
+                  {" · Includes failures. Estimated effort or value may exceed actual savings."}
                 </p>
               )}
               <Link href={url("evidence")}>Inspect evidence →</Link>
@@ -850,15 +842,15 @@ export function WorkflowDetail({
                 {automatic && (
                   <>
                     <Link href={url("evidence")}>
-                      Qualifying runs <span>{number(automatic.count ?? 0)} in period →</span>
+                      Runs <span>{number(automatic.count ?? 0)} in period →</span>
                     </Link>
                     <Link href={url("evidence")}>
-                      Last qualifying day <span>{automatic.days?.at(-1)?.day ?? "None in period"}</span>
+                      Last run <span>{automatic.days?.at(-1)?.day ?? "None in period"}</span>
                     </Link>
                     <Link href={impactUrl}>
                       Value calculation{" "}
                       <span>
-                        {estimateRange(automatic)} per {automatic.unit} →
+                        {estimateRange(automatic)} per run →
                       </span>
                     </Link>
                   </>

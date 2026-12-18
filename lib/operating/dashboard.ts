@@ -29,7 +29,7 @@ export function timeLabel(data: WorkspaceAnalytics, month?: string) {
   if (!groups.length) {
     const rates = data.flows.flatMap((f) => (f.estimate?.kind === "minutes" ? [f.estimate] : []));
     if (!month && rates.length === 1)
-      return { value: estimateRange(rates[0]), note: "Estimated per " + rates[0].unit };
+      return { value: estimateRange(rates[0]), note: "Estimated per run" };
     if (!month && rates.length > 1) return { value: rates.length + " estimates", note: "See workflow rates" };
     return { value: "Pending", note: "Awaiting evidence" };
   }
@@ -48,7 +48,7 @@ export function byMonth(data: WorkspaceAnalytics, count: number) {
     amounts: data.amounts.filter(within),
     time: data.time.filter(within),
     flows: data.flows.map((f) =>
-      f.estimate?.automatic
+      f.estimate
         ? {
             ...f,
             estimate: valueWindow(
