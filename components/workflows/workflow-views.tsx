@@ -223,7 +223,7 @@ export function WorkflowsOverview({
       )}
       <section className="workflow-command-summary" aria-label="Workflow command summary">
         <div className="workflow-command-primary">
-          <span>Reliability · {period === "today" ? "today" : `last ${period.replace("d", " days")}`}</span>
+          <span>Success rate · {period === "today" ? "today" : `last ${period.replace("d", " days")}`}</span>
           <strong>
             {analytics.successRate === null ? "—" : `${(analytics.successRate * 100).toFixed(1)}%`}
           </strong>

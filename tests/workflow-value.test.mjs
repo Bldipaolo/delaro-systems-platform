@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dashboardValue, estimateDisplay } from "../lib/operating/workflow-value.ts";
+import { clientPeriodValue, dashboardValue, estimateDisplay } from "../lib/operating/workflow-value.ts";
 
 const rule = { kind: "minutes", unit: "email draft", count: 50, low: 5, high: 10, days: [{day:"2026-12-16",units:50,failed:2}] };
 const data = { flows: [{ id: "one", estimate: rule }], time: [], amounts: [] };
@@ -110,4 +110,32 @@ test("long histories group by calendar month and preserve count and currency pre
     [4, 0, 0, 0, 1],
   );
   assert.equal(estimateRange(long, rows.at(-1).cumulative), "$6.05–$11.65");
+});
+
+const mail = { id: "mail", estimate: { ...rule, high: 5 } };
+const dispatch = { id: "dispatch", estimate: {
+  ...rule, high: 5, unit: "dispatch readiness check", count: 15,
+  days: [{ day: "2026-12-17", units: 15, failed: 2 }],
+} };
+const selected = (flows, from = "2026-12-16", to = "2026-12-17") =>
+  clientPeriodValue({ ...data, flows }, from, to, "Selected days");
+
+test("client value combines fixed minutes once per workflow and includes failed runs", () => {
+  assert.deepEqual(selected([mail, dispatch, mail]), {
+    value: "5h 25m", note: "Estimated time saved · 65 runs",
+  });
+  assert.equal(selected([mail]).value, "4h 10m");
+  assert.equal(selected([dispatch]).value, "1h 15m");
+  assert.equal(selected([mail, dispatch], "2026-12-17").value, "1h 15m");
+  assert.equal(selected([mail, dispatch], "2026-12-15", "2026-12-15").value, "0 min");
+  assert.equal(selected([{id:"missing"}]).value, "Pending");
+});
+
+test("client value uses each rate and keeps mixed estimates and verified amounts separate", () => {
+  const other = { ...dispatch, estimate: { ...dispatch.estimate, low: 4, high: 4 } };
+  assert.equal(selected([mail, other]).value, "5h 10m");
+  assert.equal(selected([mail, { ...other, estimate: { ...other.estimate, kind: "usd" } }]).value, "2 estimates");
+  assert.equal(selected([dispatch, data.flows[0]]).value, "2 estimates");
+  const actual = { ...data, flows: [mail, dispatch], amounts: [{ amount: 123, currency: "USD" }] };
+  assert.deepEqual(clientPeriodValue(actual, "2026-12-16", "2026-12-17", "2 days"), dashboardValue(actual));
 });

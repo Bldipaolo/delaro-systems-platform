@@ -425,7 +425,7 @@
 }
 
 .dash .dash-overview {
-  grid-template-columns: 2.25fr repeat(4, minmax(0, 1fr));
+  grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
   gap: clamp(10px, 0.85vw, 16px);
 }
 .dash-overview > .dash-metric {
@@ -1331,7 +1331,7 @@
     font-size: 24px;
   }
   .dash .dash-overview {
-    grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1.8fr repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 1149px) {
@@ -1367,7 +1367,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px 0;
   }
-  .dash .dash-overview > .dash-metric:first-child,
   .dash .impact-band > .dash-metric:first-child {
     grid-column: 1/-1;
   }

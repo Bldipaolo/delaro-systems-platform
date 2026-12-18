@@ -38,7 +38,7 @@ export function PortfolioStrip({
       <Kpi label={fleet ? "Clients" : "Client workspaces"} value={number(clients.length)} />
       <Kpi label="Live workflows" value={number(liveCount(data.flows))} />
       <Kpi label={"Executions (" + range + "D)"} value={number(count.runs)} />
-      {fleet && <Kpi label="Reliability" value={asPercent(count.reliability)} />}
+      {fleet && <Kpi label="Success rate" value={asPercent(count.reliability)} />}
       <Kpi label="Time impact" value={time.value} note={time.note} />
       <Kpi label="Value" {...dashboardValue(data)} />
       <Kpi label={fleet ? "Failures" : "Active issues"} value={number(fleet ? count.failed : data.issues)} />

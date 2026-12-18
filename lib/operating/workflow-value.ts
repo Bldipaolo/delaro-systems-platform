@@ -37,7 +37,30 @@ export function estimateDisplay(rule: Estimate, period = "to date") {
   };
 }
 
-// Different workflows may overlap. Never sum their estimates or add them to realized amounts.
+// Only combine fixed per-run minutes within a single client's selected window.
+// Portfolio, mixed-unit and realized totals keep their separate reporting rules.
+export function clientPeriodValue(data: WorkspaceAnalytics, start: string, end: string, period: string) {
+  if (data.amounts.length) return dashboardValue(data);
+  const rates = new Map<string, Estimate>();
+  for (const flow of data.flows) {
+    if (flow.estimate) rates.set(flow.id, valueWindow(flow.estimate, start, end));
+  }
+  const estimates = [...rates.values()];
+  if (estimates.length && estimates.every((r) => r.kind === "minutes" && r.low === r.high)) {
+    const hundredths = estimates.reduce((sum, r) => sum + Math.round(r.low * 100) * r.count, 0);
+    const hours = Math.floor(hundredths / 6000);
+    const minutes = (hundredths % 6000) / 100;
+    const runs = estimates.reduce((sum, r) => sum + r.count, 0);
+    return {
+      value: hours ? number.format(hours) + "h" + (minutes ? " " + number.format(minutes) + "m" : "")
+        : number.format(minutes) + " min",
+      note: "Estimated time saved · " + runLabel(runs),
+    };
+  }
+  if (estimates.length === 1) return estimateDisplay(estimates[0], period);
+  return dashboardValue(data);
+}
+
 export function dashboardValue(data: WorkspaceAnalytics) {
   if (data.amounts.length) return { value: valueLabel(data.amounts), note: "Verified · to date" };
   const estimates = data.flows.flatMap((f) => (f.estimate ? [f.estimate] : []));

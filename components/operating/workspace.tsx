@@ -1,5 +1,5 @@
 import { workflowScope } from "@/lib/operating/workflow-scope";
-import { dashboardValue, estimateDisplay, valueTimeline, valueWindow } from "@/lib/operating/workflow-value";
+import { clientPeriodValue, estimateDisplay, valueWindow } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import type { Report } from "@/lib/data/report-feed";
@@ -10,7 +10,6 @@ import {
   health,
   number,
   series,
-  timeGroups,
   valueGroups,
   valueLabel,
   type WorkspaceAnalytics,
@@ -80,7 +79,7 @@ export function WorkflowTable({
     ...(compact ? [] : ["Purpose"]),
     "Status",
     "Executions (" + range + "D)",
-    "Reliability",
+    "Success rate",
     ...(compact ? [] : ["Primary metric"]),
     "Time impact",
     "Value",
@@ -127,7 +126,7 @@ export function WorkflowTable({
                   <Badge state={groupOf(f)}>{health(f)}</Badge>
                 </td>
                 <td data-label="Executions">{number(counts.runs)}</td>
-                <td data-label="Reliability">{asPercent(counts.reliability)}</td>
+                <td data-label="Success rate">{asPercent(counts.reliability)}</td>
                 {!compact && (
                   <td data-label="Primary metric">
                     {f.measure || (f.estimate ? "Runs" : "Pending")}
@@ -239,15 +238,14 @@ export function OverviewAnalytics({
   range: number;
   end: string;
 }) {
-  const value = dashboardValue(data);
   const { flows, amounts } = data,
     counts = periodUsage(flows, range, end),
     time = timeLabel(data),
     groups = valueGroups(amounts);
   const history =
     groups.length === 1 ? series(amounts.map((a) => ({ month: a.month, value: a.amount }))) : [];
-  const hours = timeGroups(data),
-    live = liveCount(flows);
+  const live = liveCount(flows);
+  const value = clientPeriodValue(data, counts.start, end, range + " days");
   const ranked = contribution(amounts);
   const breakdown =
     ranked.length > 1 &&
@@ -287,20 +285,25 @@ export function OverviewAnalytics({
       <Spark flows={flows} end={end} />
     </Kpi>
   );
-  const timed = flows.flatMap((f) =>
-    f.estimate?.kind === "minutes" ? [f.estimate] : [],
-  );
-  const clock = (
-    <Kpi label="Time impact" value={time.value} note={time.note}>
-      {!hours.length && timed.length === 1 && (
-        <MeasureSpark
-          label="Recorded runs"
-          values={valueTimeline(timed[0]).map((p) => p.units)}
-        />
-      )}
-      {hours.length === 1 && (
-        <MeasureSpark values={series(hours[0][1]).map((p) => p.value)} label="Monthly hours" />
-      )}
+  const successRate = (
+    <Kpi
+      label="Success rate"
+      value={asPercent(counts.reliability)}
+      note={
+        <Delta days={range} prior={counts.prior?.reliability} value={counts.reliability} unit=" pp" />
+      }
+    >
+      <MeasureSpark
+        label="Daily success rate for completed runs"
+        values={
+          flows.length === 1
+            ? [...flows[0].days]
+                .sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""))
+                .filter((d) => d.day && d.day >= counts.start && d.day <= end && d.ok + d.failed)
+                .map((d) => (100 * d.ok) / (d.ok + d.failed))
+            : []
+        }
+      />
     </Kpi>
   );
   const cumulative = (
@@ -323,7 +326,7 @@ export function OverviewAnalytics({
           <dl className="cards dash-verified">
             {liveCard}
             {runs}
-            {clock}
+            {successRate}
             <Kpi label="Value this month" value={valueLabel(amounts.filter((a) => a.month === data.month))} />
           </dl>
           <div className="dash-real">
@@ -384,28 +387,9 @@ export function OverviewAnalytics({
                 ))}
               </svg>
             </div>
-            {clock}
             {liveCard}
             {runs}
-            <Kpi
-              label="Reliability"
-              value={asPercent(counts.reliability)}
-              note={
-                <Delta days={range} prior={counts.prior?.reliability} value={counts.reliability} unit=" pp" />
-              }
-            >
-              <MeasureSpark
-                label="Daily reliability on completed days"
-                values={
-                  flows.length === 1
-                    ? [...flows[0].days]
-                        .sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""))
-                        .filter((d) => d.day && d.day >= counts.start && d.day <= end && d.ok + d.failed)
-                        .map((d) => (100 * d.ok) / (d.ok + d.failed))
-                    : []
-                }
-              />
-            </Kpi>
+            {successRate}
           </dl>
           <div className="dash-current">
             {volume}

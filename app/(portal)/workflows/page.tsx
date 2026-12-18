@@ -1,6 +1,6 @@
 import { workflowScope } from "@/lib/operating/workflow-scope";
 import { clientAnalytics } from "@/lib/data/workspace-analytics";
-import { dashboardValue } from "@/lib/operating/workflow-value";
+import { clientPeriodValue } from "@/lib/operating/workflow-value";
 import { number } from "@/lib/operating/analytics";
 import {
   asPercent,
@@ -48,14 +48,14 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             note={<Delta value={stats.runs} prior={stats.prior?.runs} days={range} />}
           />
           <MetricCard
-            label="Reliability"
+            label="Success rate"
             value={asPercent(stats.reliability)}
             note={
               <Delta value={stats.reliability} prior={stats.prior?.reliability} days={range} unit=" pp" />
             }
           />
           <MetricCard label="Time impact" value={time.value} note={time.note} />
-          <MetricCard label="Value" {...dashboardValue(scope)} />
+          <MetricCard label="Value" {...clientPeriodValue(scope, stats.start, end, range + " days")} />
         </dl>
       </div>
       {flows.length === 1 && <nav className="op-links" aria-label="Selected workflow">
@@ -94,8 +94,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
         </div>
         <WorkflowTable rows={flows.map((flow) => ({ flow, data: scope }))} range={range} end={end} />
         <small>
-          Time and value totals are cumulative. Estimates are shown separately from verified results. Trends
-          show the last 14 days.
+          Estimates cover the selected period. Verified totals are cumulative. Trends show the last 14 days.
         </small>
       </section>
     </main>
