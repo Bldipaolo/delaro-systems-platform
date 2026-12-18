@@ -418,18 +418,6 @@ export function WorkflowDetail({
         100 *
         (metric?.direction === "decrease" ? -1 : 1)
       : null;
-  const action = activeIncident
-    ? "Follow the incident update"
-    : activeSignal
-      ? "Review the published performance signal"
-      : failure
-        ? "Investigate the unsuccessful execution"
-        : workflow.publishedImplementation?.actual_deployment_date
-          ? "Monitor post-deployment performance"
-          : workflow.publishedImplementation
-            ? "Continue implementation"
-            : "Continue monitoring";
-
   const stats = periodUsage(scope.flows, range, end);
   const time = timeLabel(scope);
   const rule = scope.flows.find(f => f.id === workflow.id)?.estimate;
@@ -613,10 +601,6 @@ export function WorkflowDetail({
               <p>{workflow.publishedImplementation.client_progress_summary}</p>
             </section>
           )}
-          <section className="workflow-performance">
-            <h2>What happens next</h2>
-            <p>{action}</p>
-          </section>
         </>
       ) : (
         <>

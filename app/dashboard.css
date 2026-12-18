@@ -785,12 +785,80 @@
 .dash summary {
   cursor: pointer;
 }
+.workflow-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--op-muted);
+}
+.workflow-picker label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.workflow-picker label:has(:checked) {
+  color: var(--op-ink);
+}
+.workflow-picker input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--op-accent);
+}
+.workflow-picker button {
+  color: var(--op-accent);
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  min-height: 38px;
+}
+.workflow-picker button:first-of-type {
+  margin-left: auto;
+}
+.workflow-picker button:disabled {
+  color: var(--op-muted);
+  opacity: .65;
+  cursor: default;
+}
+.workflow-picker button:enabled:hover {
+  text-decoration: underline;
+}
+.workflow-volumes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workflow-volumes h3 {
+  font-size: clamp(16px, 1.15vw, 20px);
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .workflow-picker {
+    gap: 2px 16px;
+  }
+  .workflow-picker :is(span, label) {
+    width: 100%;
+  }
+  .workflow-picker button:first-of-type {
+    margin-left: 0;
+  }
+  .workflow-picker :is(button, label) {
+    min-height: 44px;
+  }
+}
 .dash .dash-fleet {
-  grid-template-columns: minmax(225px, 1.35fr) minmax(0, 5fr);
+  grid-template-columns: minmax(225px, 1.35fr) minmax(0, 4fr);
 }
 .dash-fleet dl {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0;
 }
 .dash-fleet .dash-metric {
@@ -1364,7 +1432,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .dash-fleet dl {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px 0;
   }
   .dash .impact-band > .dash-metric:first-child {

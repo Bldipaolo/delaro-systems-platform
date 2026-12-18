@@ -17,6 +17,7 @@ export function Plot({
   formatDate = (date) => date,
   onChoose,
   wholeTicks = false,
+  scaleMax = 0,
   fresh = false,
   bars = false,
   pinned,
@@ -31,6 +32,7 @@ export function Plot({
   formatDate?: (date: string) => string;
   onChoose?: (date: string) => void;
   wholeTicks?: boolean;
+  scaleMax?: number;
   fresh?: boolean;
   bars?: boolean;
   pinned?: string | null;
@@ -43,7 +45,7 @@ export function Plot({
     ...reference.map((r) => r.value),
   ];
   const min = Math.min(0, ...domain),
-    peak = Math.max(0, ...domain) || (min < 0 ? 0 : 1),
+    peak = Math.max(0, scaleMax, ...domain) || (min < 0 ? 0 : 1),
     max = wholeTicks ? Math.ceil(peak / 3) * 3 : peak;
   const start = Date.parse(points[0].date),
     span = Date.parse(points.at(-1)!.date) - start;

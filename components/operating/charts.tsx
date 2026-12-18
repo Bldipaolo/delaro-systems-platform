@@ -135,14 +135,17 @@ export function Volume({
   range,
   end,
   compact = false,
+  comparisonMax,
   internal = false,
 }: {
   flows: Flow[];
   range: number;
   end: string;
   compact?: boolean;
+  comparisonMax?: number;
   internal?: boolean;
 }) {
+  const workflow = compact && flows.length === 1 ? flows[0] : null;
   const [rate, setRate] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const latest = flows
@@ -168,7 +171,9 @@ export function Volume({
     <section className={"op-volume" + (compact ? " dash-wide" : "")}>
       <div>
         <header>
-          <h2>{rate ? "Success rate" : "Execution volume"}</h2>
+          {workflow ? (
+            <h3><Link href={"/workflows/" + workflow.id + "?range=" + range}>{workflow.name}</Link></h3>
+          ) : <h2>{rate ? "Success rate" : "Execution volume"}</h2>}
           {!compact && (
             <div className="op-toggle">
               {["Executions", "Success rate"].map((v, i) => (
@@ -195,7 +200,9 @@ export function Volume({
             pinned={day}
             onChoose={internal ? undefined : setDay}
             fresh={age >= 0 && age < 3600000}
-            label={rate ? "Success rate" : "Executions"}
+            label={workflow ? workflow.name + " executions" : rate ? "Success rate" : "Executions"}
+            scaleMax={comparisonMax}
+            wholeTicks={compact}
             formatDate={axisDate}
             format={rate ? asPercent : number}
             points={plotted}
@@ -219,7 +226,7 @@ export function Volume({
               </Link>
             )}
             <details>
-              <summary>Daily execution counts</summary>
+              <summary>Daily execution counts{workflow && <span className="sr-only"> for {workflow.name}</span>}</summary>
               {points
                 .filter((p) => p.runs)
                 .map((p) => (
