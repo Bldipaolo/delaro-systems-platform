@@ -20,7 +20,7 @@ export default async function ImpactPage({
     <main className="dash">
       <PageHeader
         title={example ? "Example impact" : "Impact"}
-        description="Measured operational and financial results from Delaro systems."
+        description={data.flows.some(f=>f.estimate?.automatic)?"Workflow value updates automatically as qualifying work is recorded.":"Measured operational and financial results from Delaro systems."}
       >
         <PeriodSelector monthly range={count} end={data.month} params={{ view }} />
       </PageHeader>

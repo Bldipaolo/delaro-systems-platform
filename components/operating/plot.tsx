@@ -5,6 +5,7 @@ export type Reading = {
   date: string;
   value: number;
   prior?: number;
+  lower?: number;
   failure?: number;
   missing?: boolean;
   details: string[];
@@ -15,6 +16,7 @@ export function Plot({
   format,
   formatDate = (date) => date,
   onChoose,
+  wholeTicks = false,
   fresh = false,
   bars = false,
   pinned,
@@ -28,6 +30,7 @@ export function Plot({
   format: (n: number) => string;
   formatDate?: (date: string) => string;
   onChoose?: (date: string) => void;
+  wholeTicks?: boolean;
   fresh?: boolean;
   bars?: boolean;
   pinned?: string | null;
@@ -40,7 +43,8 @@ export function Plot({
     ...reference.map((r) => r.value),
   ];
   const min = Math.min(0, ...domain),
-    max = Math.max(0, ...domain) || (min < 0 ? 0 : 1);
+    peak = Math.max(0, ...domain) || (min < 0 ? 0 : 1),
+    max = wholeTicks ? Math.ceil(peak / 3) * 3 : peak;
   const start = Date.parse(points[0].date),
     span = Date.parse(points.at(-1)!.date) - start;
   const inset = bars ? 450 / points.length : 0;
@@ -56,6 +60,13 @@ export function Plot({
   const path = points
     .map((p, i) => (p.missing ? "" : (i && !points[i - 1].missing ? "L" : "M") + x(i) + " " + y(p.value)))
     .join(" ");
+  const band =
+    !bars && points.every((p) => p.lower != null)
+      ? points
+          .map((p, i) => "L" + x(i) + " " + y(p.lower!))
+          .reverse()
+          .join(" ")
+      : null;
   const ticks = [0];
   for (let i = 1; i < points.length - 1; i++)
     if (x(i) - x(ticks.at(-1)!) >= 140 && x(i) <= x(points.length - 1) - 140) ticks.push(i);
@@ -140,7 +151,21 @@ export function Plot({
                 <path
                   className="instrument-area"
                   fill={"url(#" + id + ")"}
-                  d={path + " L" + x(points.length - 1) + " " + y(0) + " L" + x(0) + " " + y(0) + " Z"}
+                  d={
+                    band
+                      ? path + " " + band + " Z"
+                      : path + " L" + x(points.length - 1) + " " + y(0) + " L" + x(0) + " " + y(0) + " Z"
+                  }
+                />
+              )}
+              {band && (
+                <path
+                  d={band.replace(/^L/, "M")}
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                  strokeDasharray="4 4"
+                  fill="none"
                 />
               )}
               <path className="instrument-line" pathLength="1" d={path} />
@@ -188,6 +213,13 @@ export function Plot({
                 />
               ),
           )}
+        {active.lower != null && (
+          <i
+            className="instrument-milestone"
+            aria-hidden="true"
+            style={{ left: x(index) / 10 + "%", top: (y(active.lower) / 176) * 100 + "%" }}
+          />
+        )}
         {!active.missing && !bars && (
           <i
             className="instrument-point"

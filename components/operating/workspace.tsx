@@ -1,4 +1,4 @@
-import { dashboardValue, estimateDisplay } from "@/lib/operating/workflow-value";
+import { dashboardValue, estimateDisplay, valueTimeline } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import type { Report } from "@/lib/data/report-feed";
@@ -131,7 +131,11 @@ export function WorkflowTable({
                 </td>
                 <td data-label="Executions">{number(counts.runs)}</td>
                 <td data-label="Reliability">{asPercent(counts.reliability)}</td>
-                {!compact && <td data-label="Primary metric">{f.measure || "Pending"}</td>}
+                {!compact && (
+                  <td data-label="Primary metric">
+                    {f.measure || (f.estimate?.automatic ? "Qualifying runs" : "Pending")}
+                  </td>
+                )}
                 <td data-label="Time impact">
                   {time.value}
                   {time.value !== "Pending" && <small>{time.note}</small>}
@@ -286,8 +290,17 @@ export function OverviewAnalytics({
       <Spark flows={flows} end={end} />
     </Kpi>
   );
+  const timed = flows.flatMap((f) =>
+    f.estimate?.kind === "minutes" && f.estimate.automatic ? [f.estimate] : [],
+  );
   const clock = (
     <Kpi label="Time impact" value={time.value} note={time.note}>
+      {!hours.length && timed.length === 1 && (
+        <MeasureSpark
+          label="Recorded qualifying volume"
+          values={valueTimeline(timed[0]).map((p) => p.units)}
+        />
+      )}
       {hours.length === 1 && (
         <MeasureSpark values={series(hours[0][1]).map((p) => p.value)} label="Monthly hours" />
       )}

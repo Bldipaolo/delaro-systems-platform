@@ -1,3 +1,4 @@
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { PortfolioStrip } from "@/components/operating/internal";
 import { Volume } from "@/components/operating/charts";
 import { PageHeader, PeriodSelector } from "@/components/operating/ui";
@@ -62,6 +63,7 @@ export default async function Fleet({
       <PageHeader title="Workflows" description="Execution health across authorized client workflows.">
         <PeriodSelector params={p} range={range} end={end} />
       </PageHeader>
+      {clients.length>0 && <WorkflowRealtime enabled/>}
       <PortfolioStrip clients={selected} range={range} end={end} fleet />
       <div className="dash-analysis">
         <Volume key={range} range={range} end={end} flows={flows} internal />

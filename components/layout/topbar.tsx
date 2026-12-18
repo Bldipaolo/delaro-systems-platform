@@ -1,5 +1,5 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import Link from "next/link";
 import { ArrowIcon } from "./icons";
@@ -18,6 +18,7 @@ export function Topbar({
   canOpenInternal?: boolean;
 }) {
   const path = usePathname();
+  const example = useSearchParams().get("view") === "example";
   const title = path.split("/")[1]?.replaceAll("-", " ");
   return (
     <header className="topbar">
@@ -27,7 +28,7 @@ export function Topbar({
         <strong>{title?.charAt(0).toUpperCase() + title.slice(1)}</strong>
       </div>
       <div className="topbar-actions">
-        {!demoMode && ["/overview", "/workflows", "/activity"].includes(path) && <WorkflowRealtime enabled />}
+        {!demoMode && !example && (["/overview", "/workflows", "/activity", "/impact"].includes(path) || path.startsWith("/workflows/")) && <WorkflowRealtime enabled />}
         {demoMode && (
           <>
             <span className="demo-label">Demo workspace</span>

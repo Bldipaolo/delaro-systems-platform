@@ -1,6 +1,7 @@
 "use client";
 
-import { estimateDisplay } from "@/lib/operating/workflow-value";
+import { Calculation, ValueHistory } from "@/components/operating/live-impact";
+import { estimateRange, valueWindow, estimateDisplay } from "@/lib/operating/workflow-value";
 import { periodUsage, timeLabel, asPercent } from "@/lib/operating/dashboard";
 import { valueLabel, number, type WorkspaceAnalytics } from "@/lib/operating/analytics";
 import { MetricCard, PeriodSelector, FlowIcon, Badge } from "@/components/operating/ui";
@@ -431,7 +432,10 @@ export function WorkflowDetail({
 
   const stats = periodUsage(scope.flows, range, end);
   const time = timeLabel(scope);
-  const estimate = scope.flows[0]?.estimate && estimateDisplay(scope.flows[0].estimate);
+  const rule = scope.flows[0]?.estimate;
+  const automatic = rule?.automatic ? valueWindow(rule, stats.start, end) : null;
+  const estimate = rule && estimateDisplay(rule);
+  const period = "Last " + range + " days";
   const panel = tab === "activity" || tab === "evidence" ? tab : "performance";
   const chart = (published?.points ?? []).filter(
     (p) => p.date.slice(0, 10) >= stats.start && p.date.slice(0, 10) <= end,
@@ -529,69 +533,74 @@ export function WorkflowDetail({
         </>
       ) : panel === "evidence" ? (
         <>
-          <section className="panel">
-            <h2>Business performance</h2>
-            {workflow.businessMetrics.length ? (
-              <MetricComparisonTable
-                metrics={workflow.businessMetrics}
-                selectedId={selectedMetricId}
-                onSelect={setSelectedMetricId}
-              />
-            ) : (
-              <p>No business measure has been published.</p>
-            )}
-            <Link href="/impact/records">Measurement records →</Link>
-          </section>
-          <section className="workflow-performance" aria-labelledby="workflow-economic-impact">
-            <div className="workflow-section-heading">
-              <div>
-                <h2 id="workflow-economic-impact">Economic impact</h2>
-                <p>
-                  Published economic models are shown only where the workflow has a documented value
-                  mechanism.
-                </p>
+          {automatic && <Calculation rule={automatic} scope={period} />}
+          {(!automatic || workflow.businessMetrics.length > 0) && (
+            <section className="panel">
+              <h2>Business performance</h2>
+              {workflow.businessMetrics.length ? (
+                <MetricComparisonTable
+                  metrics={workflow.businessMetrics}
+                  selectedId={selectedMetricId}
+                  onSelect={setSelectedMetricId}
+                />
+              ) : (
+                <p>No business measure has been published.</p>
+              )}
+              <Link href="/impact/records">Measurement records →</Link>
+            </section>
+          )}
+          {(!automatic || valueModels.length > 0) && (
+            <section className="workflow-performance" aria-labelledby="workflow-economic-impact">
+              <div className="workflow-section-heading">
+                <div>
+                  <h2 id="workflow-economic-impact">Economic impact</h2>
+                  <p>
+                    Published economic models are shown only where the workflow has a documented value
+                    mechanism.
+                  </p>
+                </div>
+                <Link href="/impact/records">Inspect calculations →</Link>
               </div>
-              <Link href="/impact/records">Inspect calculations →</Link>
-            </div>
-            {valueModels.length ? (
-              <div className="workflow-value-ledger">
-                {valueModels.map((model) => (
-                  <article key={model.id}>
-                    <div>
-                      <strong>{model.name}</strong>
-                      <span>{model.economicMechanism ?? model.calculationMethod}</span>
-                    </div>
-                    <dl>
+              {valueModels.length ? (
+                <div className="workflow-value-ledger">
+                  {valueModels.map((model) => (
+                    <article key={model.id}>
                       <div>
-                        <dt>Estimated annual</dt>
-                        <dd>{formatCurrency(model.expectedAnnualValue, model.currencyCode)}</dd>
+                        <strong>{model.name}</strong>
+                        <span>{model.economicMechanism ?? model.calculationMethod}</span>
                       </div>
-                      <div>
-                        <dt>Observed</dt>
-                        <dd>{formatCurrency(model.observedEconomicValue, model.currencyCode)}</dd>
-                      </div>
-                      <div>
-                        <dt>Realized</dt>
-                        <dd>{formatCurrency(model.realizedValue, model.currencyCode)}</dd>
-                      </div>
-                      <div>
-                        <dt>Verified</dt>
-                        <dd>{formatCurrency(model.verifiedRealizedValue, model.currencyCode)}</dd>
-                      </div>
-                    </dl>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="workflow-empty">
-                <h2>Economic impact not yet established</h2>
-                <p>
-                  This workflow may still create operational value. Delaro has not assigned a financial amount
-                  without sufficient evidence.
-                </p>
-              </div>
-            )}
-          </section>
+                      <dl>
+                        <div>
+                          <dt>Estimated annual</dt>
+                          <dd>{formatCurrency(model.expectedAnnualValue, model.currencyCode)}</dd>
+                        </div>
+                        <div>
+                          <dt>Observed</dt>
+                          <dd>{formatCurrency(model.observedEconomicValue, model.currencyCode)}</dd>
+                        </div>
+                        <div>
+                          <dt>Realized</dt>
+                          <dd>{formatCurrency(model.realizedValue, model.currencyCode)}</dd>
+                        </div>
+                        <div>
+                          <dt>Verified</dt>
+                          <dd>{formatCurrency(model.verifiedRealizedValue, model.currencyCode)}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="workflow-empty">
+                  <h2>Economic impact not yet established</h2>
+                  <p>
+                    This workflow may still create operational value. Delaro has not assigned a financial
+                    amount without sufficient evidence.
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
           {workflow.publishedImplementation && (
             <section className="workflow-performance">
               <h2>{workflow.publishedImplementation.name}</h2>
@@ -645,17 +654,25 @@ export function WorkflowDetail({
               value={asPercent(stats.reliability)}
               note={stats.ok + " successful · " + stats.failed + " failed"}
             />
-            <MetricCard
-              label={metric?.name ?? "Primary metric"}
-              value={measured}
-              note={
-                current != null
-                  ? "Median · latest " + window.length + " comparable observations"
-                  : measured === "Pending"
-                    ? "Awaiting verified measurements"
-                    : "Latest verified result"
-              }
-            />
+            {automatic && !metric ? (
+              <MetricCard
+                label="Qualifying runs"
+                value={number(automatic.count ?? 0)}
+                note={estimateRange(automatic) + " per " + automatic.unit}
+              />
+            ) : (
+              <MetricCard
+                label={metric?.name ?? "Primary metric"}
+                value={measured}
+                note={
+                  current != null
+                    ? "Median · latest " + window.length + " comparable observations"
+                    : measured === "Pending"
+                      ? "Awaiting verified measurements"
+                      : "Latest verified result"
+                }
+              />
+            )}
             <MetricCard
               label="Volume"
               value={number(stats.runs / range) + " / day"}
@@ -663,90 +680,124 @@ export function WorkflowDetail({
             />
           </dl>
           <div className="dash-analysis">
-            <section className="panel performance-plot">
-              <div className="panel-head">
-                <h2>{metric?.name ?? "Business performance"}</h2>
-                {workflow.businessMetrics.length > 1 && (
-                  <select
-                    aria-label="Performance metric"
-                    value={selectedMetricId}
-                    onChange={(e) => setSelectedMetricId(e.target.value)}
-                  >
-                    {workflow.businessMetrics.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              <div className="instrument-key">
-                <span>Verified observations</span>
-                {references.map((r) => (
-                  <span key={r.label} style={{ "--series-color": r.color } as React.CSSProperties}>
-                    {r.label} · {formatReading(r.value)}
-                  </span>
-                ))}
-                {!reference && <small>Baseline pending</small>}
-                {deployed && <small>Deployed · {deployed.slice(0, 10)}</small>}
-              </div>
-              {chart.length ? (
-                <>
-                  <Plot
-                    key={metric?.id + String(range)}
-                    label={metric?.name ?? "Performance"}
-                    format={formatReading}
-                    formatDate={(iso) =>
-                      new Date(iso).toLocaleDateString("en-US", {
-                        timeZone: "UTC",
-                        month: "short",
-                        day: "numeric",
-                      })
-                    }
-                    reference={references}
-                    deployment={deployed}
-                    points={chart.map((p) => ({
-                      date: p.date,
-                      value: p.value,
-                      details: [observed(p.date), formatReading(p.value) + " · Verified"],
-                    }))}
-                  />
-                  <details>
-                    <summary>View measurement data</summary>
-                    {chart.map((p) => (
-                      <p key={p.id}>
-                        {observed(p.date)} · {formatReading(p.value)}
-                      </p>
-                    ))}
-                  </details>
-                </>
-              ) : (
-                <div className="dash-empty">
-                  <p>No verified readings in this period.</p>
+            {automatic && !chart.length && !metric ? (
+              <ValueHistory rule={automatic} />
+            ) : (
+              <section className="panel performance-plot">
+                <div className="panel-head">
+                  <h2>{metric?.name ?? "Business performance"}</h2>
+                  {workflow.businessMetrics.length > 1 && (
+                    <select
+                      aria-label="Performance metric"
+                      value={selectedMetricId}
+                      onChange={(e) => setSelectedMetricId(e.target.value)}
+                    >
+                      {workflow.businessMetrics.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
-              )}
-            </section>
+                <div className="instrument-key">
+                  <span>Verified observations</span>
+                  {references.map((r) => (
+                    <span key={r.label} style={{ "--series-color": r.color } as React.CSSProperties}>
+                      {r.label} · {formatReading(r.value)}
+                    </span>
+                  ))}
+                  {!reference && <small>Baseline pending</small>}
+                  {deployed && <small>Deployed · {deployed.slice(0, 10)}</small>}
+                </div>
+                {chart.length ? (
+                  <>
+                    <Plot
+                      key={metric?.id + String(range)}
+                      label={metric?.name ?? "Performance"}
+                      format={formatReading}
+                      formatDate={(iso) =>
+                        new Date(iso).toLocaleDateString("en-US", {
+                          timeZone: "UTC",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      }
+                      reference={references}
+                      deployment={deployed}
+                      points={chart.map((p) => ({
+                        date: p.date,
+                        value: p.value,
+                        details: [observed(p.date), formatReading(p.value) + " · Verified"],
+                      }))}
+                    />
+                    <details>
+                      <summary>View measurement data</summary>
+                      {chart.map((p) => (
+                        <p key={p.id}>
+                          {observed(p.date)} · {formatReading(p.value)}
+                        </p>
+                      ))}
+                    </details>
+                  </>
+                ) : (
+                  <div className="dash-empty">
+                    <p>No verified readings in this period.</p>
+                  </div>
+                )}
+              </section>
+            )}
             <section className="panel">
               <h2>Impact</h2>
               <dl className="record-list">
-                <div>
-                  <dt>
-                    {metric?.measurementKind === "duration" ? "Process time reduced" : "Change from baseline"}
-                  </dt>
-                  <dd>
-                    {change != null && metric
-                      ? formatUnitValue(change, metric.unit)
-                      : movement != null
-                        ? number(movement) + "%"
-                        : "Pending"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    Time impact<small>{time.note}</small>
-                  </dt>
-                  <dd>{time.value}</dd>
-                </div>
+                {automatic && (
+                  <>
+                    <div>
+                      <dt>
+                        Per {automatic.unit}
+                        <small>Estimated</small>
+                      </dt>
+                      <dd>{estimateRange(automatic)}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        Qualifying runs<small>{period}</small>
+                      </dt>
+                      <dd>{number(automatic.count ?? 0)}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {automatic.kind === "minutes" ? "Estimated manual time" : "Estimated savings"}
+                        <small>{period}</small>
+                      </dt>
+                      <dd>{automatic.count ? estimateRange(automatic, automatic.count) : "Pending"}</dd>
+                    </div>
+                  </>
+                )}
+                {(!automatic || metric) && (
+                  <div>
+                    <dt>
+                      {metric?.measurementKind === "duration"
+                        ? "Process time reduced"
+                        : "Change from baseline"}
+                    </dt>
+                    <dd>
+                      {change != null && metric
+                        ? formatUnitValue(change, metric.unit)
+                        : movement != null
+                          ? number(movement) + "%"
+                          : "Pending"}
+                    </dd>
+                  </div>
+                )}
+                {(!automatic || scope.time.length > 0) && (
+                  <div>
+                    <dt>
+                      Time impact<small>{time.note}</small>
+                    </dt>
+                    <dd>{time.value}</dd>
+                  </div>
+                )}
                 {(scope.amounts.length > 0 || !estimate) && (
                   <div>
                     <dt>
@@ -756,7 +807,7 @@ export function WorkflowDetail({
                     <dd>{valueLabel(scope.amounts)}</dd>
                   </div>
                 )}
-                {estimate && (
+                {estimate && (!automatic || automatic.count !== rule?.count) && (
                   <div>
                     <dt>
                       Value<small>{estimate.note}</small>
@@ -767,13 +818,14 @@ export function WorkflowDetail({
               </dl>
               {estimate && (
                 <p className="value-formula">
-                  {estimate.calculation}
+                  {estimate.calculation}{automatic && " to date"}
                   {scope.flows[0].estimate?.kind === "minutes" && " · Before human review and edits"}
                 </p>
               )}
               <Link href={url("evidence")}>Inspect evidence →</Link>
             </section>
           </div>
+          {automatic && (chart.length > 0 || metric) && <ValueHistory rule={automatic} />}
           <div className="dash-pair">
             <section className="panel">
               <div className="panel-head">
@@ -793,21 +845,42 @@ export function WorkflowDetail({
             <section className="panel">
               <h2>Evidence &amp; records</h2>
               <div className="record-list">
-                <Link href={url("evidence")}>
-                  Published readings <span>{chart.length} in period</span>
-                </Link>
-                <Link href={url("evidence")}>
-                  Baseline evidence <span>{reference ? "Verified" : "Pending"}</span>
-                </Link>
-                <Link href={url("evidence")}>
-                  Implementation <span>{workflow.publishedImplementation?.name ?? "Not published"}</span>
-                </Link>
+                {automatic && (
+                  <>
+                    <Link href={url("evidence")}>
+                      Qualifying runs <span>{number(automatic.count ?? 0)} in period →</span>
+                    </Link>
+                    <Link href={url("evidence")}>
+                      Last qualifying day <span>{automatic.days?.at(-1)?.day ?? "None in period"}</span>
+                    </Link>
+                    <Link href="/impact">
+                      Value calculation{" "}
+                      <span>
+                        {estimateRange(automatic)} per {automatic.unit} →
+                      </span>
+                    </Link>
+                  </>
+                )}
+                {(!automatic || metric) && (
+                  <>
+                    <Link href={url("evidence")}>
+                      Published readings <span>{chart.length} in period</span>
+                    </Link>
+                    <Link href={url("evidence")}>
+                      Baseline evidence <span>{reference ? "Verified" : "Pending"}</span>
+                    </Link>
+                  </>
+                )}
+                {(!automatic || workflow.publishedImplementation) && (
+                  <Link href={url("evidence")}>
+                    Implementation <span>{workflow.publishedImplementation?.name ?? "Not published"}</span>
+                  </Link>
+                )}
                 <Link href="/impact/records">Measurement records →</Link>
               </div>
             </section>
           </div>
           <Volume flows={scope.flows} compact range={range} end={end} key={range} />
-          <WorkflowRealtime enabled={production} />
         </>
       )}
     </main>

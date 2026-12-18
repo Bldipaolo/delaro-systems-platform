@@ -59,4 +59,12 @@ In **Internal → Measurement & value → Workflow value**, open a workflow. Sel
 - Choose automatic counting only when one eligible execution corresponds to one unit. It counts distinct successful executions with a representative, provenance-validated, non-excluded single observation for the selected active production definition. It includes qualifying history. If the definition becomes unavailable, only the rate remains.
 - **Save draft** keeps any published rate unchanged. **Publish to client** saves the current calculation and shares the rate and aggregate volume on the next dashboard load. **Unpublish** removes that estimate while retaining the internal draft.
 
-The Value column labels estimates explicitly. Impact lists each calculation separately. Verified financial totals take precedence and never include estimated rates. Estimates are cumulative, independent of the execution chart window. Existing evidence, time-series and financial verification controls remain in effect.
+The Value column labels estimates explicitly. Impact lists each calculation separately. Verified financial totals take precedence and never include estimated rates. Overview totals are cumulative. Impact filters automatic estimates by the selected months and workflow detail by the selected days. Undated manual totals remain separate. Existing evidence, time-series and financial verification controls remain in effect.
+
+## Automatic workflow impact
+
+Publish the per-unit calculation once. The dashboard reads distinct successful runs linked to qualifying production observations for that workflow, source and definition version. No realization approval or additional workflow action is needed for each run. The client receives counts by UTC measurement date. Repeated observations for one execution count on the earliest eligible date. The current rate applies retrospectively to the qualifying history.
+
+Impact shows lower and upper estimates, qualifying volume and daily evidence. Long histories group by calendar month. Empty intervals between recorded days mean no qualifying reports were counted. An unavailable source or missing evidence cannot establish zero savings.
+
+Visible pages refresh on execution events and check again after four seconds for delayed measurements. A 30-second refresh also picks up late observations, exclusions and publication changes. Returning to the tab refreshes immediately. The browser never subscribes to private observations.

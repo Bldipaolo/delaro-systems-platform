@@ -1,3 +1,4 @@
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import {ValueEditor} from "@/components/workflows/value-editor";
 import {unresolvedFailure} from "@/lib/workflow-observability/analytics";
 import Link from "next/link";
@@ -22,6 +23,7 @@ export default async function WorkflowStoryPage({params,searchParams}:{params:Pr
   const action=issues[0]?.title ?? signals[0]?.title ?? (failure ? "Review the latest failed execution" : investigations.length ? "Review the open process investigation" : m && !m.baseline ? m.n>=m.floor ? "Review baseline evidence" : "Collect representative measurements" : implementation && !deployed ? "Continue implementation" : "Continue monitoring");
   return <main className="content workflows-page"><Link href="/internal/workflows">← Workflow monitoring</Link>
     <header className="workflow-page-header"><div><p className="eyebrow">Internal workflow detail</p><h1>{w.workflow_name}</h1>{w.purpose && <p>{w.purpose}</p>}<strong>{status} · {connection}</strong></div></header>
+    <WorkflowRealtime enabled/>
     <ValueEditor key={w.id} org={story.org} workflow={w.id} client={story.client} editor={story.editor}/>
     <section className="workflow-performance"><h2>Technical operation</h2><p>{story.success} successful executions · {story.failed} historical failures</p>
       {last && <p>Latest completed execution {failure?"failed":"succeeded"} · {new Date(last).toUTCString()}</p>}

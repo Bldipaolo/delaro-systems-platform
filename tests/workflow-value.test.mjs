@@ -37,3 +37,70 @@ test("overlapping estimates, money and time never sum into realized results", ()
     assert.match(actual.note, /Verified/);
   }
 });
+
+import { valueWindow, valueTimeline, estimateRange } from "../lib/operating/workflow-value.ts";
+import { byMonth, timeLabel } from "../lib/operating/dashboard.ts";
+const history = {
+  ...rule,
+  count: 3,
+  days: [
+    { day: "2026-11-30", units: 1 },
+    { day: "2026-12-02", units: 2 },
+  ],
+};
+
+test("daily and cumulative bounds follow qualifying days without inventing units in gaps", () => {
+  const rows = valueTimeline(history);
+  assert.deepEqual(
+    rows.map((r) => r.units),
+    [1, 0, 2],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.cumulative),
+    [1, 1, 3],
+  );
+  assert.equal(estimateRange(history, rows[2].cumulative), "15–30 min");
+  assert.equal(estimateRange(history, rows[2].units), "10–20 min");
+  assert.equal(timeLabel(data).value, "5–10 min");
+});
+
+test("additional evidence updates the same rule without any new realization or manual entry", () => {
+  const days = [...history.days, { day: "2026-12-03", units: 1 }];
+  const next = valueWindow({ ...history, days }, "2026-12-01", "2026-12-03");
+  assert.equal(next.count, 3);
+  assert.equal(estimateDisplay(next).value, "15–30 min");
+  assert.equal(valueWindow(history, "2026-12-01").count, 2);
+  assert.equal(valueWindow(history, "2026-12-03").count, null);
+  assert.equal(history.count, 3);
+});
+
+test("month filters limit automatic evidence while preserving manual rates without invented history", () => {
+  const manual = { ...history, automatic: false };
+  const source = { ...data, month: "2026-12-01", flows: [{ estimate: history }, { estimate: manual }] };
+  const w = byMonth(source, 1);
+  assert.equal(w.flows[0].estimate.count, 2);
+  assert.equal(w.flows[1].estimate.count, 3);
+  assert.deepEqual(valueTimeline(manual), []);
+  assert.deepEqual(valueTimeline({ ...history, days: [] }), []);
+  assert.equal(valueTimeline(byMonth(source, 2).flows[0].estimate).at(-1).cumulative, 3);
+});
+
+test("long histories group by calendar month and preserve count and currency precision", () => {
+  const long = {
+    ...rule,
+    kind: "usd",
+    low: 1.21,
+    high: 2.33,
+    days: [
+      { day: "2026-01-02", units: 1 },
+      { day: "2026-01-23", units: 3 },
+      { day: "2026-05-01", units: 1 },
+    ],
+  };
+  const rows = valueTimeline(long);
+  assert.deepEqual(
+    rows.map((r) => r.units),
+    [4, 0, 0, 0, 1],
+  );
+  assert.equal(estimateRange(long, rows.at(-1).cumulative), "$6.05–$11.65");
+});

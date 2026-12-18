@@ -1832,3 +1832,43 @@
   .value-editor label:nth-child(-n+2), .value-editor label:last-child { grid-column: span 2; }
   .value-actions button { flex: 1 1 auto; }
 }
+
+.dash .live-history .panel-head, .dash .live-title {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dash .live-history .instrument {
+  margin-block: auto;
+  padding-top: 20px;
+}
+.dash .live-history .instrument-key {
+  font-size: 12px;
+  color: var(--op-muted);
+  line-height: 1.55;
+}
+.dash .calculation p {
+  max-width: 90ch;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.dash .calculation strong { color: var(--op-accent); }
+.calculation summary {
+  color: var(--op-accent);
+  padding-top: 16px;
+  cursor: pointer;
+}
+.calculation table {
+  width: 100%;
+  font-size: 13px;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.calculation th, .calculation td {
+  text-align: right;
+  border-top: var(--line);
+  padding: 10px 0;
+  font-weight: 400;
+}
+.calculation th:first-child { text-align: left; }
+.dash .live-history .op-toggle button { padding: 6px 10px; font-size: 12px; }
+.dash .live-history .instrument-axis { white-space: nowrap; }

@@ -142,7 +142,7 @@ export function ValueEditor({
         </fieldset>
         <p>
           {spec
-            ? "Use this source only if one successful, representative run completes one unit. Publishing shares the running count, including past qualifying runs."
+            ? "Use this source only if one successful, representative run completes one unit. Publish once. The dashboard includes qualifying history and updates as new measurements arrive."
             : "Use the same low and high estimates for a fixed rate."}
         </p>
         <div className="value-preview" aria-live="polite">
@@ -161,7 +161,7 @@ export function ValueEditor({
             Save draft
           </button>
           <button name="intent" value="publish" disabled={busy || !editor.listed}>
-            Publish to client
+            {published ? "Update client calculation" : "Publish to client"}
           </button>
           {published && (
             <button name="intent" value="withdraw" formNoValidate disabled={busy}>

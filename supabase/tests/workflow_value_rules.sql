@@ -39,6 +39,10 @@ begin
   perform set_config('request.jwt.claim.sub',t.customer::text,true);
   select v into strict result from jsonb_array_elements(public.workflow_value_summary(t.org)->'rules') v where v->>'workflow'=t.flow::text;
   assert (result->>'count')::int=units and result->>'high'='10' and not (result ? 'metric');
+  assert (select sum((d->>'units')::int) from jsonb_array_elements(result->'days') d)=units;
+  assert not exists(select from jsonb_array_elements(result->'days') d where
+    (d - 'day' - 'units') <> '{}'::jsonb or (d->>'units')::int<1);
+  assert jsonb_array_length(result->'days')=(select count(distinct d->>'day') from jsonb_array_elements(result->'days') d);
   delete from public.workflow_value_rules where workflow_id=t.flow;
   assert not found;
   perform set_config('request.jwt.claim.sub',t.outsider::text,true);

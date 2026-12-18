@@ -1,3 +1,4 @@
+import { LiveImpact } from "./live-impact";
 import { dashboardValue, estimateDisplay } from "@/lib/operating/workflow-value";
 import Link from "next/link";
 import { Trend } from "./charts";
@@ -133,6 +134,56 @@ export function ImpactFigures({
       new Date().toISOString().slice(0, 7) + "-01",
     );
   };
+  const automatic = data.flows.filter((f) => f.estimate?.automatic);
+  const manual = data.flows.filter((f) => f.estimate && !f.estimate.automatic);
+  const estimates = (
+    <>
+      {automatic.map((flow) => {
+        const item = items.get(flow.id)!;
+        return (
+          <LiveImpact
+            key={flow.id}
+            rule={flow.estimate!}
+            name={item.name}
+            href={item.href}
+            month={data.month}
+            scope={months ? "Selected months" : "To date"}
+          />
+        );
+      })}
+      {manual.length > 0 && (
+        <section className="panel">
+          <h2>Other workflow estimates · to date</h2>
+          <div className="record-list">
+            {manual.map((flow) => {
+              const item = items.get(flow.id)!;
+              const estimate = estimateDisplay(flow.estimate!);
+              return (
+                <Link key={flow.id} href={item.href!}>
+                  <span>
+                    {item.name}
+                    <small>{estimate.calculation}</small>
+                  </span>
+                  <span>
+                    {estimate.value}
+                    <small>{estimate.note}</small>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </>
+  );
+  // Only render financial analysis for workflows with a recorded financial period.
+  if (automatic.length && !data.amounts.length)
+    return (
+      <>
+        {estimates}
+        {!!timeGroups(data).length && <TimeChart data={data} />}
+      </>
+    );
   const value = dashboardValue(data);
   const scope = months ? "Selected months" : "To date";
   return (
@@ -161,34 +212,7 @@ export function ImpactFigures({
         />
         <MetricCard label="Time impact" value={time.value} note={time.note} />
       </dl>
-      {data.flows.some((f) => f.estimate) && (
-        <section className="panel">
-          <h2>Workflow estimates · to date</h2>
-          <p>
-            Manual time is the estimated effort before review and edits. Estimates stay separate from verified
-            totals and monthly charts.
-          </p>
-          <div className="record-list">
-            {data.flows.map((f) => {
-              const item = items.get(f.id);
-              if (!f.estimate || !item?.href) return null;
-              const estimate = estimateDisplay(f.estimate);
-              return (
-                <Link key={f.id} href={item.href}>
-                  <span>
-                    {item.name}
-                    <small>{estimate.calculation}</small>
-                  </span>
-                  <span>
-                    {estimate.value}
-                    <small>{estimate.note}</small>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {estimates}
       <div className="dash-analysis">
         <section className="panel dash-trends">
           <h2>Value created over time</h2>

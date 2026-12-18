@@ -1,3 +1,4 @@
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { Ranking, TimeChart } from "@/components/operating/impact";
 import { periodDays, todayUTC, rollup } from "@/lib/operating/dashboard";
 import { PageHeader, PeriodSelector } from "@/components/operating/ui";
@@ -22,6 +23,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       >
         <PeriodSelector range={range} end={end} />
       </PageHeader>
+      {clients.length>0 && <WorkflowRealtime enabled/>}
       <PortfolioStrip clients={clients} range={range} end={end} />
       <section>
         <header className="panel-head">

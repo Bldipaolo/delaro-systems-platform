@@ -1,3 +1,4 @@
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { rollup } from "@/lib/operating/dashboard";
 import { PageHeader } from "@/components/operating/ui";
 import { getInternalEconomicImpact } from "@/lib/data/economic-impact";
@@ -19,6 +20,7 @@ export default async function Results() {
         title="Measurement & value"
         description="Set a value per unit of work and publish estimates separately from verified results."
       />
+      {clients.length>0 && <WorkflowRealtime enabled/>}
       <section className="panel">
         <h2>Workflow value</h2>
         <div className="record-list">

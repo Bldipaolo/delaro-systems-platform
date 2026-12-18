@@ -1,3 +1,4 @@
+import { estimateRange, valueWindow } from "./workflow-value.ts";
 import { health, usage, timeGroups, number, type Flow, type WorkspaceAnalytics } from "./analytics.ts";
 import { connectionState } from "../workflow-observability/types.ts";
 
@@ -25,7 +26,13 @@ export function timeLabel(data: WorkspaceAnalytics, month?: string) {
   const groups = timeGroups(data)
     .map(([name, rows]) => ({ name, rows: rows.filter((r) => !month || r.month === month) }))
     .filter((g) => g.rows.length);
-  if (!groups.length) return { value: "Pending", note: "Awaiting evidence" };
+  if (!groups.length) {
+    const rates = data.flows.flatMap((f) => (f.estimate?.kind === "minutes" ? [f.estimate] : []));
+    if (!month && rates.length === 1)
+      return { value: estimateRange(rates[0]), note: "Estimated per " + rates[0].unit };
+    if (!month && rates.length > 1) return { value: rates.length + " estimates", note: "See workflow rates" };
+    return { value: "Pending", note: "Awaiting evidence" };
+  }
   if (groups.length > 1) return { value: groups.length + " measures", note: "See time by measure" };
   return { value: number(groups[0].rows.reduce((n, v) => n + v.value, 0)) + " h", note: groups[0].name };
 }
@@ -36,7 +43,23 @@ export function byMonth(data: WorkspaceAnalytics, count: number) {
     .toISOString()
     .slice(0, 10);
   const within = (r: { month: string | null }) => !!r.month && r.month >= first && r.month <= data.month;
-  return { ...data, amounts: data.amounts.filter(within), time: data.time.filter(within) };
+  return {
+    ...data,
+    amounts: data.amounts.filter(within),
+    time: data.time.filter(within),
+    flows: data.flows.map((f) =>
+      f.estimate?.automatic
+        ? {
+            ...f,
+            estimate: valueWindow(
+              f.estimate,
+              first,
+              new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10),
+            ),
+          }
+        : f,
+    ),
+  };
 }
 export function rollup(sources: WorkspaceAnalytics[]): WorkspaceAnalytics {
   return {
