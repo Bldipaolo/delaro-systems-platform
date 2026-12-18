@@ -1,7 +1,7 @@
 import {connectionState} from "../workflow-observability/types.ts";
 
 export type Day = {day:string|null; runs:number; ok:number; failed:number};
-export type Flow = {id:string;name:string;purpose:string|null;measure?:string|null;state:string;reported:string|null;issues:number;days:Day[]};
+export type Flow = {hasValueDraft?:boolean;estimate?:import("./workflow-value.ts").Estimate;id:string;name:string;purpose:string|null;measure?:string|null;state:string;reported:string|null;issues:number;days:Day[]};
 export type Amount = {workflow:string|null;category:string;currency:string;month:string|null;amount:number;hours:number|null};
 export type TimeRecord = {workflow:string;month:string|null;hours:number;samples:number};
 export type WorkspaceAnalytics = {flows:Flow[];amounts:Amount[];time:TimeRecord[];month:string;issues:number};

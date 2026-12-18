@@ -1,5 +1,6 @@
 import { clientAnalytics } from "@/lib/data/workspace-analytics";
-import { number, valueLabel } from "@/lib/operating/analytics";
+import { dashboardValue } from "@/lib/operating/workflow-value";
+import { number } from "@/lib/operating/analytics";
 import {
   asPercent,
   groupOf,
@@ -51,7 +52,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             }
           />
           <MetricCard label="Time impact" value={time.value} note={time.note} />
-          <MetricCard label="Verified value" value={valueLabel(data.amounts)} note="To date" />
+          <MetricCard label="Value" {...dashboardValue(data)} />
         </dl>
       </div>
       <Volume compact flows={flows} range={range} end={end} key={range} />
@@ -84,7 +85,10 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           </form>
         </div>
         <WorkflowTable rows={filtered.map((flow) => ({ flow, data }))} range={range} end={end} />
-        <small>Time and verified value are cumulative. Trends show the last 14 days.</small>
+        <small>
+          Time and value totals are cumulative. Estimates are shown separately from verified results. Trends
+          show the last 14 days.
+        </small>
       </section>
     </main>
   );

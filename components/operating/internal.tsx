@@ -1,3 +1,4 @@
+import { dashboardValue } from "@/lib/operating/workflow-value";
 import { periodUsage, asPercent, timeLabel, liveCount, rollup } from "@/lib/operating/dashboard";
 import { Badge, MetricCard as Kpi } from "./ui";
 import { switchOrganization } from "@/app/(delaro)/clients/actions";
@@ -6,7 +7,7 @@ import { Spark } from "./spark";
 import Link from "next/link";
 import { openClientRecord } from "@/app/(delaro)/portfolio/actions";
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
-import { health, number, usage, valueLabel } from "@/lib/operating/analytics";
+import { health, number, usage } from "@/lib/operating/analytics";
 
 type Client = Awaited<ReturnType<typeof portfolioAnalytics>>[number];
 export function Destination({ c, href, children }: { c: Client; href: string; children: React.ReactNode }) {
@@ -39,7 +40,7 @@ export function PortfolioStrip({
       <Kpi label={"Executions (" + range + "D)"} value={number(count.runs)} />
       {fleet && <Kpi label="Reliability" value={asPercent(count.reliability)} />}
       <Kpi label="Time impact" value={time.value} note={time.note} />
-      <Kpi label="Verified value" value={valueLabel(data.amounts)} note="To date" />
+      <Kpi label="Value" {...dashboardValue(data)} />
       <Kpi label={fleet ? "Failures" : "Active issues"} value={number(fleet ? count.failed : data.issues)} />
     </dl>
   );
@@ -61,7 +62,7 @@ export function ClientTable({
     "Workflows",
     "Executions (" + range + "D)",
     ...(directory ? ["Health", "Last report"] : ["Success rate", "Time impact"]),
-    "Verified value",
+    "Value",
     "14D trend",
     "Issues",
   ];
@@ -138,7 +139,10 @@ export function ClientTable({
                     <td data-label="Time impact">{timeLabel(a).value}</td>
                   </>
                 )}
-                <td data-label="Verified value">{valueLabel(a.amounts)}</td>
+                <td data-label="Value">
+                  {dashboardValue(a).value}
+                  <small>{dashboardValue(a).note}</small>
+                </td>
                 <td data-label="14D trend">
                   <Spark flows={a.flows} end={end} />
                 </td>

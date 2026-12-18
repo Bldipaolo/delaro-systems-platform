@@ -1,3 +1,4 @@
+import { dashboardValue, estimateDisplay } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import type { Report } from "@/lib/data/report-feed";
@@ -81,7 +82,7 @@ export function WorkflowTable({
     "Reliability",
     ...(compact ? [] : ["Primary metric"]),
     "Time impact",
-    "Verified value",
+    "Value",
     "14D trend",
     ...(!compact ? ["Issues"] : []),
   ];
@@ -107,6 +108,7 @@ export function WorkflowTable({
               amounts,
               time: data.time.filter((t) => t.workflow === f.id),
             });
+            const estimate = f.estimate && estimateDisplay(f.estimate);
             const purpose = f.purpose || "Not documented";
             const href = org
               ? "/internal/workflows/" + f.id + "?organizationId=" + org
@@ -134,7 +136,30 @@ export function WorkflowTable({
                   {time.value}
                   {time.value !== "Pending" && <small>{time.note}</small>}
                 </td>
-                <td data-label="Verified value">{valueLabel(amounts)}</td>
+                <td data-label="Value">
+                  {amounts.length ? (
+                    <>
+                      {valueLabel(amounts)}
+                      <small>Verified</small>
+                    </>
+                  ) : estimate ? (
+                    <>
+                      {estimate.value}
+                      <small>{estimate.note}</small>
+                    </>
+                  ) : org && f.hasValueDraft ? (
+                    "Internal draft"
+                  ) : (
+                    "Pending"
+                  )}
+                  {org && (
+                    <small>
+                      <Link href={href + "#value"}>
+                        {estimate ? "Edit value" : f.hasValueDraft ? "Review draft" : "Set value"} →
+                      </Link>
+                    </small>
+                  )}
+                </td>
                 <td data-label="14D trend">
                   <Spark flows={[f]} end={end} />
                 </td>
@@ -169,8 +194,21 @@ export function Recent({ reports }: { reports: Report[] }) {
           <li key={r.id} data-tone={r.status}>
             <Link href={"/workflows/" + r.workflowId + "/executions/" + r.id}>
               <svg className="report-icon" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
-                <circle cx="10" cy="10" r="10" fill="currentColor" opacity=".21"/>
-                <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d={r.status==="successful"?"m5.5 10 3 3 6-6":r.status==="failed"?"M10 5v6m0 3v.2":"M6 10h8"}/>
+                <circle cx="10" cy="10" r="10" fill="currentColor" opacity=".21" />
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d={
+                    r.status === "successful"
+                      ? "m5.5 10 3 3 6-6"
+                      : r.status === "failed"
+                        ? "M10 5v6m0 3v.2"
+                        : "M6 10h8"
+                  }
+                />
               </svg>
               <time dateTime={r.date}>{reportDate(r.date)}</time>
               <strong>{r.name}</strong>
@@ -200,6 +238,7 @@ export function OverviewAnalytics({
   range: number;
   end: string;
 }) {
+  const value = dashboardValue(data);
   const { flows, amounts } = data,
     counts = periodUsage(flows, range, end),
     time = timeLabel(data),
@@ -255,7 +294,7 @@ export function OverviewAnalytics({
     </Kpi>
   );
   const cumulative = (
-    <MeasureSpark values={history.map((p) => p.cumulative)} label="Cumulative verified value" />
+    <MeasureSpark values={history.map((p) => p.cumulative)} label="Cumulative realized value" />
   );
   return (
     <main className="dash dash-overview-page">
@@ -275,17 +314,14 @@ export function OverviewAnalytics({
             {liveCard}
             {runs}
             {clock}
-            <Kpi
-              label="Verified value this month"
-              value={valueLabel(amounts.filter((a) => a.month === data.month))}
-            />
+            <Kpi label="Value this month" value={valueLabel(amounts.filter((a) => a.month === data.month))} />
           </dl>
           <div className="dash-real">
             {volume}
             <aside className="panel cumulative">
               <h2>Cumulative impact</h2>
               <strong>{valueLabel(amounts)}</strong>
-              <Link href="/impact">Verified value to date →</Link>
+              <Link href="/impact">Value to date →</Link>
               {cumulative}
               <strong>{time.value}</strong>
               <small>{time.note}</small>
@@ -319,10 +355,12 @@ export function OverviewAnalytics({
           <dl className="cards dash-overview">
             <div className="dash-metric value-pending">
               <dt>
-                <Link href="/impact">Verified value created</Link>
+                <Link href="/impact">Value</Link>
               </dt>
-              <dd data-pending="true">Pending</dd>
-              <small>Financial value not yet established</small>
+              <dd data-long={value.value.length > 11} data-pending={value.value === "Pending"}>
+                {value.value}
+              </dd>
+              <small>{value.note}</small>
               <svg viewBox="0 0 300 130" aria-hidden="true" fill="none">
                 {Array.from({ length: 24 }, (_, i) => (
                   <path

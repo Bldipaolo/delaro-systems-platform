@@ -32,7 +32,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       </section>
       <div className="dash-pair">
         <section className="panel">
-          <h2>Verified value by client</h2>
+          <h2>Realized value by client</h2>
           <Ranking
             amounts={clients.flatMap((c) => c.analytics.amounts.map((a) => ({ ...a, workflow: c.id })))}
             items={

@@ -1,3 +1,4 @@
+import { dashboardValue, estimateDisplay } from "@/lib/operating/workflow-value";
 import Link from "next/link";
 import { Trend } from "./charts";
 import { MeasureSpark } from "./spark";
@@ -132,14 +133,15 @@ export function ImpactFigures({
       new Date().toISOString().slice(0, 7) + "-01",
     );
   };
+  const value = dashboardValue(data);
   const scope = months ? "Selected months" : "To date";
   return (
     <>
       <dl className="cards impact-band">
         <MetricCard
-          label={example ? "Example value created" : "Verified value created"}
-          value={valueLabel(data.amounts)}
-          note={data.amounts.length ? scope : "Financial value not yet established"}
+          label={example ? "Example value created" : "Value"}
+          value={value.value}
+          note={data.amounts.length ? "Verified · " + scope : value.note}
         >
           <MeasureSpark values={history.map((p) => p.cumulative)} label="Value by month" />
         </MetricCard>
@@ -159,6 +161,34 @@ export function ImpactFigures({
         />
         <MetricCard label="Time impact" value={time.value} note={time.note} />
       </dl>
+      {data.flows.some((f) => f.estimate) && (
+        <section className="panel">
+          <h2>Workflow estimates · to date</h2>
+          <p>
+            Manual time is the estimated effort before review and edits. Estimates stay separate from verified
+            totals and monthly charts.
+          </p>
+          <div className="record-list">
+            {data.flows.map((f) => {
+              const item = items.get(f.id);
+              if (!f.estimate || !item?.href) return null;
+              const estimate = estimateDisplay(f.estimate);
+              return (
+                <Link key={f.id} href={item.href}>
+                  <span>
+                    {item.name}
+                    <small>{estimate.calculation}</small>
+                  </span>
+                  <span>
+                    {estimate.value}
+                    <small>{estimate.note}</small>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <div className="dash-analysis">
         <section className="panel dash-trends">
           <h2>Value created over time</h2>

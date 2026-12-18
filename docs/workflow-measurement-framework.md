@@ -50,3 +50,13 @@ Operational improvement does not create ROI. Economic value still requires the S
 ## Test Email Agent reference
 
 Test Email Agent is the first strict-production reference configuration: `email-processing-duration`, definition version 1, explicit trigger-to-draft/audit completion boundaries, seconds, one completed execution per observation, stable workflow-version requirement, and a five-sample candidate floor. Its existing v2 reporter remains compatible while new integrations use the generic v3 specification protocol.
+
+## Publishing a workflow estimate
+
+In **Internal → Measurement & value → Workflow value**, open a workflow. Select manual minutes or USD savings, name one completed unit and enter a range. Use equal bounds for a fixed amount. Confirm rates with the client. Manual effort is a gross estimate until you account for review, corrections and other remaining human work.
+
+- Use a per-unit rate when volume is unknown, or enter a confirmed cumulative count for batch work.
+- Choose automatic counting only when one eligible execution corresponds to one unit. It counts distinct successful executions with a representative, provenance-validated, non-excluded single observation for the selected active production definition. It includes qualifying history. If the definition becomes unavailable, only the rate remains.
+- **Save draft** keeps any published rate unchanged. **Publish to client** saves the current calculation and shares the rate and aggregate volume on the next dashboard load. **Unpublish** removes that estimate while retaining the internal draft.
+
+The Value column labels estimates explicitly. Impact lists each calculation separately. Verified financial totals take precedence and never include estimated rates. Estimates are cumulative, independent of the execution chart window. Existing evidence, time-series and financial verification controls remain in effect.

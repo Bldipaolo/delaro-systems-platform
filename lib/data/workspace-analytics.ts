@@ -1,3 +1,4 @@
+import type { PublishedEstimate } from "@/lib/operating/workflow-value";
 import {getClientIncidents} from "@/lib/data/incidents";
 import {cache} from "react";
 import {requireCurrentUserContext,requireInternalUserContext} from "@/lib/auth/context";
@@ -10,7 +11,14 @@ import {getConsultantCommand} from "@/lib/data/consultant-command";
 const read=cache(async(org:string,internal:boolean)=>{
   const db=await createClient();
   if(!db) throw new Error("Workspace unavailable.");
-  const {data,error}=await db.rpc("workspace_analytics",{org,internal_view:internal});
+  const [{data,error},values,drafts]=await Promise.all([
+    db.rpc("workspace_analytics",{org,internal_view:internal}),
+    db.rpc("workflow_value_summary",{org}).throwOnError(),
+    internal ? db.from("workflow_value_rules").select("workflow_id").eq("organization_id",org)
+      .eq("stage","draft").throwOnError() : null,
+  ]);
+  const draftIds=new Set(drafts?.data.map(r=>r.workflow_id));
+  const estimates=new Map((values.data.rules as PublishedEstimate[]).map(rule=>[rule.workflow,rule]));
   if(error || !data) throw new Error("Unable to load workflow analytics.",{cause:error});
   const analytics=data as WorkspaceAnalytics;
   if(!analytics.flows.length) return analytics;
@@ -21,7 +29,7 @@ const read=cache(async(org:string,internal:boolean)=>{
     })) : await publishedMeasures(db,org,ids);
   const names=new Map<string,string[]>();
   for(const {workflowId,name} of links) names.set(workflowId,[...(names.get(workflowId)??[]),name]);
-  return {...analytics,flows:analytics.flows.map(f=>({...f,measure:names.get(f.id)?.join(" · ")??null}))};
+  return {...analytics,flows:analytics.flows.map(f=>({...f,...(internal ? {hasValueDraft:draftIds.has(f.id)} : {}),estimate:estimates.get(f.id),measure:names.get(f.id)?.join(" · ")??null}))};
 });
 export const clientAnalytics=cache(async():Promise<WorkspaceAnalytics>=>{
   const ctx=await requireCurrentUserContext();

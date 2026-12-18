@@ -1,5 +1,6 @@
 "use client";
 
+import { estimateDisplay } from "@/lib/operating/workflow-value";
 import { periodUsage, timeLabel, asPercent } from "@/lib/operating/dashboard";
 import { valueLabel, number, type WorkspaceAnalytics } from "@/lib/operating/analytics";
 import { MetricCard, PeriodSelector, FlowIcon, Badge } from "@/components/operating/ui";
@@ -430,6 +431,7 @@ export function WorkflowDetail({
 
   const stats = periodUsage(scope.flows, range, end);
   const time = timeLabel(scope);
+  const estimate = scope.flows[0]?.estimate && estimateDisplay(scope.flows[0].estimate);
   const panel = tab === "activity" || tab === "evidence" ? tab : "performance";
   const chart = (published?.points ?? []).filter(
     (p) => p.date.slice(0, 10) >= stats.start && p.date.slice(0, 10) <= end,
@@ -745,13 +747,30 @@ export function WorkflowDetail({
                   </dt>
                   <dd>{time.value}</dd>
                 </div>
-                <div>
-                  <dt>
-                    Verified value<small>To date</small>
-                  </dt>
-                  <dd>{valueLabel(scope.amounts)}</dd>
-                </div>
+                {(scope.amounts.length > 0 || !estimate) && (
+                  <div>
+                    <dt>
+                      Value
+                      <small>{scope.amounts.length ? "Verified · to date" : "Awaiting publication"}</small>
+                    </dt>
+                    <dd>{valueLabel(scope.amounts)}</dd>
+                  </div>
+                )}
+                {estimate && (
+                  <div>
+                    <dt>
+                      Value<small>{estimate.note}</small>
+                    </dt>
+                    <dd>{estimate.value}</dd>
+                  </div>
+                )}
               </dl>
+              {estimate && (
+                <p className="value-formula">
+                  {estimate.calculation}
+                  {scope.flows[0].estimate?.kind === "minutes" && " · Before human review and edits"}
+                </p>
+              )}
               <Link href={url("evidence")}>Inspect evidence →</Link>
             </section>
           </div>

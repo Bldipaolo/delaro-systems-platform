@@ -17,19 +17,37 @@ export default async function Results() {
     <main className="dash">
       <PageHeader
         title="Measurement & value"
-        description="Verified results across authorized clients. Estimates remain separate."
+        description="Set a value per unit of work and publish estimates separately from verified results."
       />
+      <section className="panel">
+        <h2>Workflow value</h2>
+        <div className="record-list">
+          {clients.flatMap((c) =>
+            c.analytics.flows.map((f) => (
+              <a key={f.id} href={"/internal/workflows/" + f.id + "?organizationId=" + c.id + "#value"}>
+                {c.name} · {f.name}
+                <span>{f.estimate ? "Edit value" : f.hasValueDraft ? "Review draft" : "Set value"} →</span>
+              </a>
+            )),
+          )}
+          {!data.flows.length && <p>No registered workflows.</p>}
+        </div>
+      </section>
       <ImpactFigures data={data} clients={clients} />
       <section className="panel">
         <h2>Measurement gaps</h2>
         <div className="record-list">
           {clients.flatMap((c) =>
             c.analytics.flows
-              .filter((f) => !f.measure || !c.analytics.amounts.some((a) => a.workflow === f.id))
+              .filter(
+                (f) =>
+                  !f.measure ||
+                  (!f.hasValueDraft && !f.estimate && !c.analytics.amounts.some((a) => a.workflow === f.id)),
+              )
               .map((f) => (
                 <a key={f.id} href={"/internal/workflows/" + f.id + "?organizationId=" + c.id}>
                   {c.name} · {f.name}
-                  <span>{f.measure ? "Verified value pending" : "No linked metric"} →</span>
+                  <span>{f.measure ? "Value pending" : "No linked metric"} →</span>
                 </a>
               )),
           )}
@@ -46,8 +64,12 @@ export default async function Results() {
             </p>
           ))}
           <p>
-            {c.analytics.flows.filter((f) => !c.analytics.amounts.some((a) => a.workflow === f.id)).length}{" "}
-            workflows awaiting verified value
+            {
+              c.analytics.flows.filter(
+                (f) => !f.estimate && !c.analytics.amounts.some((a) => a.workflow === f.id),
+              ).length
+            }{" "}
+            workflows without a published value
           </p>
           {finance
             .get(c.id)
