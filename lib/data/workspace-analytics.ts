@@ -1,3 +1,4 @@
+import {workflowScope} from "@/lib/operating/workflow-scope";
 import type { PublishedEstimate } from "@/lib/operating/workflow-value";
 import {getClientIncidents} from "@/lib/data/incidents";
 import {cache} from "react";
@@ -50,3 +51,10 @@ export const portfolioAnalytics=cache(async()=>{
   for(let i=0;i<clients.length;i+=6) result.push(...await Promise.all(clients.slice(i,i+6).map(async c=>({...c,analytics:await read(c.id,true),active:c.id===command.activeId}))));
   return result;
 });
+
+export async function internalWorkflowAnalytics(org:string, workflow:string) {
+  const ctx=await requireInternalUserContext();
+  if(!ctx?.memberships.some(m=>m.organizationId===org && canViewInternalWorkspace(m.role)))
+    throw new Error("Internal workflow unavailable.");
+  return workflowScope(await read(org,true),[workflow]);
+}

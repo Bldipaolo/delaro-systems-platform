@@ -7,9 +7,11 @@ import { workflowSelectionParam } from "@/lib/operating/workflow-selection";
 export function WorkflowPicker({
   options,
   selected,
+  path = "/workflows",
 }: {
   options: { id: string; name: string }[];
   selected: string[];
+  path?: "/workflows" | "/internal/fleet" | "/internal/results";
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -19,12 +21,13 @@ export function WorkflowPicker({
 
   function update(ids: string[]) {
     const query = new URLSearchParams(params);
+    query.delete("forClient");
     const value = workflowSelectionParam(ids, options.length);
     if (value === undefined) query.delete("workflows");
     else query.set("workflows", value);
     startTransition(() => {
       setPicked(ids);
-      router.replace("/workflows" + (query.size ? "?" + query : ""), { scroll: false });
+      router.replace(path + (query.size ? "?" + query : ""), { scroll: false });
     });
   }
 

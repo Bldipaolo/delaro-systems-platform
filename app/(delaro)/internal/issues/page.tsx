@@ -1,3 +1,4 @@
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
 import { createClient } from "@/lib/supabase/server";
 import { Destination } from "@/components/operating/internal";
@@ -71,6 +72,7 @@ export default async function Issues({
       <PageHeader title="Issues" description="Operational exceptions, source health, and incident response.">
         <Link href="/internal/incidents">Incident management →</Link>
       </PageHeader>
+      {clients.length > 0 && <WorkflowRealtime enabled />}
       <dl className="strip panel">
         {levels.slice(0, 2).map((v) => (
           <MetricCard

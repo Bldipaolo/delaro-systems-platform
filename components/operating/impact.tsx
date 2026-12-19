@@ -162,11 +162,12 @@ export function ImpactFigures({
         {!!timeGroups(data).length && <TimeChart data={data} />}
       </>
     );
+  const showTime = !clients || timeGroups(data).length > 0;
   const value = dashboardValue(data);
   const scope = months ? "Selected months" : "To date";
   return (
     <>
-      <dl className="cards impact-band">
+      <dl className={showTime ? "cards impact-band" : "dash-pair"}>
         <MetricCard
           label={example ? "Example value created" : "Value"}
           value={value.value}
@@ -188,10 +189,10 @@ export function ImpactFigures({
                 : "No verified period"
           }
         />
-        <MetricCard label="Time impact" value={time.value} note={time.note} />
+        {showTime && <MetricCard label="Time impact" value={time.value} note={time.note} />}
       </dl>
       {estimates}
-      <div className="dash-analysis">
+      <div className={showTime ? "dash-analysis" : undefined}>
         <section className="panel dash-trends">
           <h2>Value created over time</h2>
           {groups.length ? (
@@ -214,10 +215,10 @@ export function ImpactFigures({
             <Empty>Awaiting a verified realization period and supporting evidence.</Empty>
           )}
         </section>
-        <TimeChart data={data} />
+        {showTime && <TimeChart data={data} />}
       </div>
       <div className={"dash-bottom" + (clients ? " internal-breakdown" : "")}>
-        {clients && (
+        {clients && clients.length > 1 && (
           <section className="panel">
             <h2>Contribution by client</h2>
             <Ranking

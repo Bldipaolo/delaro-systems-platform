@@ -1,3 +1,4 @@
+import { asPercent } from "@/lib/operating/dashboard";
 import { notFound } from "next/navigation";
 import { InternalPage } from "@/components/internal/methodology";
 import { ConnectWorkflowPanel } from "@/components/workflows/connect-workflow-panel";
@@ -31,6 +32,7 @@ export default async function InternalWorkflowsPage({ searchParams }: { searchPa
       <a href={scope ? "/internal/workflows?organizationId=" + workspace.organizationId + "#connect-workflow" : "#connect-workflow"}>Connect workflow <span aria-hidden="true">↓</span></a>
     </section>
 
+    <a href={"/internal/fleet?client=" + workspace.organizationId}>Compare workflow performance →</a>
     {scope ? <a href={"/internal/workflows?organizationId=" + workspace.organizationId}>All workflow settings →</a> :
       <ConnectWorkflowPanel organization={{ id: workspace.organizationId, name: workspace.organizationName }} endpoint={endpoint} processes={workspace.processes} implementations={workspace.implementations} metrics={workspace.metrics} members={workspace.members}/>}
 
@@ -42,18 +44,17 @@ export default async function InternalWorkflowsPage({ searchParams }: { searchPa
       {workflows.length ? workflows.map((workflow) => {
         const credential = credentials.find((item) => item.workflowId === workflow.id && item.status === "active");
         const state = connectionState(workflow.monitoringStatus, workflow.lastReportedAt);
-        const successVerified = workflow.executions.some((execution) => execution.status === "successful" && execution.monitoringSource === "n8n_workflow_reporter");
-        const failureVerified = workflow.executions.some((execution) => execution.status === "failed" && execution.monitoringSource === "n8n_error_trigger");
+        const completed = workflow.successCount + workflow.failureCount;
         return <article className="workflow-internal-record" id={`workflow-${workflow.id}`} key={workflow.id}>
-          <a href={`/internal/workflows/${workflow.id}?organizationId=${workspace.organizationId}#value`}>Set workflow value →</a>
+          <a href={`/internal/workflows/${workflow.id}?organizationId=${workspace.organizationId}#value`}>Review workflow rate →</a>
           <div className="workflow-internal-row">
             <div><span className={`workflow-connection workflow-connection-${state}`}><i aria-hidden="true"/>{state.replaceAll("_", " ")}</span><h3><a href={`/internal/workflows/${workflow.id}?organizationId=${workspace.organizationId}`}>{workflow.name}</a></h3><p>{workflow.purpose ?? "Business description not yet added."}</p><small>{workflowPlatformLabel(workflow.platform)} · {workflow.environment} · external ID {workflow.externalWorkflowId} · {workflow.registrationSource === "direct" ? "directly registered" : "implementation linked"}</small></div>
-            <dl><div><dt>Latest</dt><dd>{statusLabel(workflow.lastExecutionStatus)}</dd></div><div><dt>Executions</dt><dd>{workflow.executionCount}</dd></div><div><dt>Average</dt><dd>{durationLabel(workflow.averageDurationMs)}</dd></div><div><dt>Credential</dt><dd>{credential ? `Active · ••••${credential.tokenHint}` : "Not configured"}</dd></div></dl>
+            <dl><div><dt>Latest</dt><dd>{statusLabel(workflow.lastExecutionStatus)}</dd></div><div><dt>Executions</dt><dd>{workflow.executionCount}</dd></div><div><dt>Success rate</dt><dd>{asPercent(completed ? 100 * workflow.successCount / completed : null)}</dd></div><div><dt>Avg. duration · latest 25 runs</dt><dd>{durationLabel(workflow.averageDurationMs)}</dd></div><div><dt>Credential</dt><dd>{credential ? `Active · ••••${credential.tokenHint}` : "Not configured"}</dd></div></dl>
             {credential && <form action={revokeWorkflowCredential}><input type="hidden" name="credentialId" value={credential.id}/><button className="workflow-revoke" type="submit">Revoke credential</button></form>}
           </div>
           <div className="workflow-coverage" aria-label={`Monitoring coverage for ${workflow.name}`}>
-            <div><span>Success reporting</span><strong>{successVerified ? "Verified" : "Awaiting genuine execution"}</strong></div>
-            <div><span>Failure reporting</span><strong>{failureVerified ? "Verified" : "Not yet verified"}</strong></div>
+            <div><span>Success reporting</span><strong>{workflow.successVerified ? "Verified" : "Awaiting genuine execution"}</strong></div>
+            <div><span>Failure reporting</span><strong>{workflow.failureVerified ? "Verified" : "Not yet verified"}</strong></div>
             <div><span>Connection health</span><strong>{state === "stale" ? "No recent telemetry" : state === "degraded" ? "Connected · failure reported" : state === "connected" ? "Connected" : state.replaceAll("_", " ")}</strong></div>
             <div className="workflow-coverage-actions"><a download href="/integrations/n8n/delaro-success-reporter.json">Success template</a><a download href="/integrations/n8n/delaro-error-reporter.json">Failure template</a><a download href="/integrations/n8n/delaro-controlled-failure-test.json">Test template</a></div>
           </div>

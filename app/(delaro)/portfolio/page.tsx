@@ -2,7 +2,8 @@ import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import { Ranking, TimeChart } from "@/components/operating/impact";
 import { periodDays, todayUTC, rollup } from "@/lib/operating/dashboard";
 import { PageHeader, PeriodSelector } from "@/components/operating/ui";
-import { valueGroups, number, money } from "@/lib/operating/analytics";
+import { Volume } from "@/components/operating/charts";
+import { timeGroups } from "@/lib/operating/analytics";
 import Link from "next/link";
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
 import { compareRecords } from "@/lib/portfolio/action-center";
@@ -23,7 +24,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       >
         <PeriodSelector range={range} end={end} />
       </PageHeader>
-      {clients.length>0 && <WorkflowRealtime enabled/>}
+      {clients.length > 0 && <WorkflowRealtime enabled />}
       <PortfolioStrip clients={clients} range={range} end={end} />
       <section>
         <header className="panel-head">
@@ -32,19 +33,29 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         </header>
         <ClientTable clients={clients} range={range} end={end} />
       </section>
-      <div className="dash-pair">
-        <section className="panel">
-          <h2>Realized value by client</h2>
-          <Ranking
-            amounts={clients.flatMap((c) => c.analytics.amounts.map((a) => ({ ...a, workflow: c.id })))}
-            items={
-              new Map(clients.map((c) => [c.id, { name: c.name, href: "/internal/fleet?client=" + c.id }]))
-            }
-            month={data.month}
-          />
-        </section>
-        <TimeChart data={data} />
-      </div>
+      {data.flows.length > 0 && <Volume key={range} flows={data.flows} range={range} end={end} internal />}
+      {(data.amounts.length > 0 || timeGroups(data).length > 0) && (
+        <div className={data.amounts.length && timeGroups(data).length ? "dash-pair" : ""}>
+          {data.amounts.length > 0 && (
+            <section className="panel">
+              <h2>Realized value by client</h2>
+              <Ranking
+                amounts={clients.flatMap((c) => c.analytics.amounts.map((a) => ({ ...a, workflow: c.id })))}
+                items={
+                  new Map(
+                    clients.map((c) => [
+                      c.id,
+                      { name: c.name, href: "/internal/fleet?client=" + c.id + "&range=" + range },
+                    ]),
+                  )
+                }
+                month={data.month}
+              />
+            </section>
+          )}
+          {timeGroups(data).length > 0 && <TimeChart data={data} />}
+        </div>
+      )}
       <section className="panel">
         <header className="panel-head">
           <h2>Needs attention</h2>

@@ -136,6 +136,7 @@ export function Volume({
   end,
   compact = false,
   comparisonMax,
+  organization,
   internal = false,
 }: {
   flows: Flow[];
@@ -143,9 +144,11 @@ export function Volume({
   end: string;
   compact?: boolean;
   comparisonMax?: number;
+  organization?: { id: string; name: string };
   internal?: boolean;
 }) {
   const workflow = compact && flows.length === 1 ? flows[0] : null;
+  const workflowName = workflow && (organization ? organization.name + " · " : "") + workflow.name;
   const [rate, setRate] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const latest = flows
@@ -172,7 +175,13 @@ export function Volume({
       <div>
         <header>
           {workflow ? (
-            <h3><Link href={"/workflows/" + workflow.id + "?range=" + range}>{workflow.name}</Link></h3>
+            <h3>
+              {internal && !organization ? workflowName : (
+                <Link href={organization
+                  ? "/internal/workflows/" + workflow.id + "?organizationId=" + organization.id + "&range=" + range
+                  : "/workflows/" + workflow.id + "?range=" + range}>{workflowName}</Link>
+              )}
+            </h3>
           ) : <h2>{rate ? "Success rate" : "Execution volume"}</h2>}
           {!compact && (
             <div className="op-toggle">
@@ -200,7 +209,7 @@ export function Volume({
             pinned={day}
             onChoose={internal ? undefined : setDay}
             fresh={age >= 0 && age < 3600000}
-            label={workflow ? workflow.name + " executions" : rate ? "Success rate" : "Executions"}
+            label={workflow ? workflowName + " executions" : rate ? "Success rate" : "Executions"}
             scaleMax={comparisonMax}
             wholeTicks={compact}
             formatDate={axisDate}
@@ -226,7 +235,7 @@ export function Volume({
               </Link>
             )}
             <details>
-              <summary>Daily execution counts{workflow && <span className="sr-only"> for {workflow.name}</span>}</summary>
+              <summary>Daily execution counts{workflow && <span className="sr-only"> for {workflowName}</span>}</summary>
               {points
                 .filter((p) => p.runs)
                 .map((p) => (

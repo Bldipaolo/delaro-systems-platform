@@ -21,6 +21,8 @@ export async function publishedMeasures(client:NonNullable<Awaited<ReturnType<ty
   });
 }
 export type InternalWorkflow = ClientWorkflow & {
+  successVerified?: boolean;
+  failureVerified?: boolean;
   instanceReference: string;
   externalWorkflowId: string;
   platform: string;
@@ -171,21 +173,38 @@ export async function getInternalWorkflowMonitoring(requestedOrganizationId?: st
   if (!selectedOrganization) throw new Error("No internal client organization is available.");
   const organizationId = selectedOrganization.id;
 
-  const executions = client.from("workflow_executions")
-    .select("id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,error_code,error_summary,monitoring_source,last_event_at,last_received_at")
-    .eq("organization_id", organizationId);
-  if (workflowId) executions.eq("workflow_id", workflowId);
-  const [workflowResult, credentialResult, executionResult, processResult, implementationResult, metricResult, membershipResult, workflowMetricResult] = await Promise.all([
-    client.from("implementation_workflows").select("id,implementation_id,process_id,owner_membership_id,workflow_name,purpose,platform,environment,operational_status,monitoring_status,last_successful_execution_at,last_failure_at,instance_reference,external_workflow_id,workflow_url,registration_source,client_visible").eq("organization_id", organizationId).order("workflow_name"),
-    client.from("workflow_ingestion_credentials").select("id,workflow_id,label,token_hint,status,rate_limit_per_minute,expires_at,last_used_at,created_at,revoked_at").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-    executions.order("last_event_at", { ascending: false }).limit(200),
+  // PostgREST scopes each embedded count and diagnostic sample to its parent
+  // through the composite organization/workflow foreign key.
+  const workflows = client.from("implementation_workflows").select(`
+    id,implementation_id,process_id,owner_membership_id,workflow_name,purpose,platform,environment,
+    operational_status,monitoring_status,last_successful_execution_at,last_failure_at,instance_reference,
+    external_workflow_id,workflow_url,registration_source,client_visible,
+    totals:workflow_executions(count),successes:workflow_executions(count),failures:workflow_executions(count),
+    successReports:workflow_executions(count),failureReports:workflow_executions(count),
+    recent:workflow_executions(id,workflow_id,external_execution_id,status,started_at,finished_at,duration_ms,
+      error_code,error_summary,monitoring_source,last_event_at,last_received_at)
+  `).eq("organization_id", organizationId)
+    .eq("successes.status", "successful").eq("failures.status", "failed")
+    .eq("successReports.status", "successful").eq("successReports.monitoring_source", "n8n_workflow_reporter")
+    .eq("failureReports.status", "failed").eq("failureReports.monitoring_source", "n8n_error_trigger")
+    .order("workflow_name").order("last_event_at", { ascending: false, referencedTable: "recent" })
+    .limit(25, { referencedTable: "recent" });
+  const credentials = client.from("workflow_ingestion_credentials")
+    .select("id,workflow_id,label,token_hint,status,rate_limit_per_minute,expires_at,last_used_at,created_at,revoked_at")
+    .eq("organization_id", organizationId).order("created_at", { ascending: false });
+  if (workflowId) {
+    workflows.eq("id", workflowId);
+    credentials.eq("workflow_id", workflowId);
+  }
+  const [workflowResult, credentialResult, processResult, implementationResult, metricResult, membershipResult, workflowMetricResult] = await Promise.all([
+    workflows, credentials,
     client.from("processes").select("id,name").eq("organization_id", organizationId).order("name"),
     client.from("implementations").select("id,name").eq("organization_id", organizationId).order("name"),
     client.from("measurement_metrics").select("id,name,unit").eq("organization_id", organizationId).order("name"),
     client.from("organization_memberships").select("id,user_id,role,status").eq("organization_id", organizationId).eq("status", "active"),
     client.from("workflow_metrics").select("workflow_id,metric_id").eq("organization_id", organizationId),
   ]);
-  for (const result of [workflowResult, credentialResult, executionResult, processResult, implementationResult, metricResult, membershipResult, workflowMetricResult]) if (result.error) throw new Error(`Unable to load internal workflow monitoring: ${result.error.message}`);
+  for (const result of [workflowResult, credentialResult, processResult, implementationResult, metricResult, membershipResult, workflowMetricResult]) if (result.error) throw new Error(`Unable to load internal workflow monitoring: ${result.error.message}`);
   const membershipRows = (membershipResult.data ?? []) as unknown as Row[];
   const userIds = membershipRows.map((row) => String(row.user_id));
   const profileResult = userIds.length
@@ -194,12 +213,16 @@ export async function getInternalWorkflowMonitoring(requestedOrganizationId?: st
   if (profileResult.error) throw new Error(`Unable to load workflow owners: ${profileResult.error.message}`);
   const profileById = new Map(((profileResult.data ?? []) as unknown as Row[]).map((row) => [String(row.id), row]));
   const workflowMetricRows = (workflowMetricResult.data ?? []) as unknown as Row[];
-  const executionRows = (executionResult.data ?? []) as unknown as Row[];
   return {
     organizationId, organizationName: selectedOrganization.name, organizations,
-    workflows: ((workflowResult.data ?? []) as unknown as Row[]).map((row): InternalWorkflow => {
-      const rows = executionRows.filter((item) => item.workflow_id === row.id).map(execution);
-      return { id: String(row.id), implementationId: text(row.implementation_id), name: String(row.workflow_name), purpose: text(row.purpose), environment: String(row.environment), operationalStatus: String(row.operational_status), monitoringStatus: String(row.monitoring_status), lastSuccessAt: text(row.last_successful_execution_at), lastFailureAt: text(row.last_failure_at), lastReportedAt: rows[0]?.lastEventAt ?? null, lastExecutionStatus: rows[0]?.status ?? null, executionCount: rows.length, successCount: rows.filter((item) => item.status === "successful").length, failureCount: rows.filter((item) => item.status === "failed").length, averageDurationMs: rows.length ? rows.reduce((sum, item) => sum + (item.durationMs ?? 0), 0) / rows.filter((item) => item.durationMs !== null).length || null : null, executions: rows, demo: false, instanceReference: String(row.instance_reference), externalWorkflowId: String(row.external_workflow_id), platform: String(row.platform), workflowUrl: text(row.workflow_url), registrationSource: String(row.registration_source), processId: text(row.process_id), ownerMembershipId: text(row.owner_membership_id), metricId: text(workflowMetricRows.find((item) => item.workflow_id === row.id)?.metric_id), clientVisible: row.client_visible === true };
+    workflows: (workflowResult.data ?? []).map((row): InternalWorkflow => {
+      const rows = row.recent.map(execution);
+      const durations = rows.flatMap(item => item.durationMs == null ? [] : [item.durationMs]);
+      return { id: String(row.id), implementationId: text(row.implementation_id), name: String(row.workflow_name), purpose: text(row.purpose), environment: String(row.environment), operationalStatus: String(row.operational_status), monitoringStatus: String(row.monitoring_status), lastSuccessAt: text(row.last_successful_execution_at), lastFailureAt: text(row.last_failure_at), lastReportedAt: rows[0]?.lastEventAt ?? null, lastExecutionStatus: rows[0]?.status ?? null,
+        executionCount: row.totals[0].count, successCount: row.successes[0].count, failureCount: row.failures[0].count,
+        successVerified: row.successReports[0].count > 0, failureVerified: row.failureReports[0].count > 0,
+        averageDurationMs: durations.length ? durations.reduce((sum, ms) => sum + ms, 0) / durations.length : null,
+        executions: rows, demo: false, instanceReference: String(row.instance_reference), externalWorkflowId: String(row.external_workflow_id), platform: String(row.platform), workflowUrl: text(row.workflow_url), registrationSource: String(row.registration_source), processId: text(row.process_id), ownerMembershipId: text(row.owner_membership_id), metricId: text(workflowMetricRows.find((item) => item.workflow_id === row.id)?.metric_id), clientVisible: row.client_visible === true };
     }),
     credentials: (credentialResult.data ?? []) as unknown as Row[],
     processes: ((processResult.data ?? []) as unknown as Row[]).map((row) => ({ id: String(row.id), name: String(row.name) })),

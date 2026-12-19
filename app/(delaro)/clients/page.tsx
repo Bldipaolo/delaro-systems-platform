@@ -1,13 +1,19 @@
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
 import { ClientTable } from "@/components/operating/internal";
-import { todayUTC } from "@/lib/operating/dashboard";
+import { PeriodSelector } from "@/components/operating/ui";
+import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
+import { periodDays, todayUTC } from "@/lib/operating/dashboard";
 import { ClientsView } from "@/components/internal/clients-view";
 import { requireInternalUserContext } from "@/lib/auth/context";
 import { canAdministerOrganizations } from "@/lib/auth/permissions";
 import { getClientAdministration } from "@/lib/data/client-administration";
 import { demoOverview } from "@/lib/domain";
 
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function ClientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; range?: string }>;
+}) {
   const context = await requireInternalUserContext();
   const [administration, clients, p] = await Promise.all([
     context ? getClientAdministration() : null,
@@ -15,21 +21,27 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     searchParams,
   ]);
   const q = typeof p.q === "string" ? p.q.trim() : "";
+  const range = periodDays(p.range);
   const directory = (
     <section>
-      <form className="dash-controls" role="search">
-        <input
-          type="search"
-          name="q"
-          aria-label="Search clients"
-          defaultValue={q}
-          placeholder="Search clients…"
-        />
-        <button className="outline">Filter</button>
-      </form>
+      {clients.length > 0 && <WorkflowRealtime enabled />}
+      <div className="panel-head">
+        <form className="dash-controls" role="search">
+          <input type="hidden" name="range" value={range} />
+          <input
+            type="search"
+            name="q"
+            aria-label="Search clients"
+            defaultValue={q}
+            placeholder="Search clients…"
+          />
+          <button className="outline">Filter</button>
+        </form>
+        <PeriodSelector range={range} end={todayUTC()} params={{ q }} />
+      </div>
       <ClientTable
         clients={clients.filter((c) => c.name.toLowerCase().includes(q.toLowerCase()))}
-        range={30}
+        range={range}
         end={todayUTC()}
         directory={administration?.clients ?? []}
       />

@@ -1,5 +1,6 @@
-import { dashboardValue } from "@/lib/operating/workflow-value";
-import { periodUsage, asPercent, timeLabel, liveCount, rollup } from "@/lib/operating/dashboard";
+import { internalPeriodValue } from "@/lib/operating/internal-selection";
+import { clientPeriodValue } from "@/lib/operating/workflow-value";
+import { periodUsage, asPercent, liveCount, rollup } from "@/lib/operating/dashboard";
 import { Badge, MetricCard as Kpi } from "./ui";
 import { switchOrganization } from "@/app/(delaro)/clients/actions";
 import type { ClientDirectoryEntry } from "@/lib/data/client-administration";
@@ -7,7 +8,7 @@ import { Spark } from "./spark";
 import Link from "next/link";
 import { openClientRecord } from "@/app/(delaro)/portfolio/actions";
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
-import { health, number, usage } from "@/lib/operating/analytics";
+import { health, number } from "@/lib/operating/analytics";
 
 type Client = Awaited<ReturnType<typeof portfolioAnalytics>>[number];
 export function Destination({ c, href, children }: { c: Client; href: string; children: React.ReactNode }) {
@@ -32,15 +33,14 @@ export function PortfolioStrip({
 }) {
   const data = rollup(clients.map((c) => c.analytics)),
     count = periodUsage(data.flows, range, end),
-    time = timeLabel(data);
+    value = internalPeriodValue(clients, count.start, end, range);
   return (
     <dl className="strip panel">
       <Kpi label={fleet ? "Clients" : "Client workspaces"} value={number(clients.length)} />
       <Kpi label="Live workflows" value={number(liveCount(data.flows))} />
       <Kpi label={"Executions (" + range + "D)"} value={number(count.runs)} />
-      {fleet && <Kpi label="Success rate" value={asPercent(count.reliability)} />}
-      <Kpi label="Time impact" value={time.value} note={time.note} />
-      <Kpi label="Value" {...dashboardValue(data)} />
+      <Kpi label="Success rate" value={asPercent(count.reliability)} />
+      <Kpi label="Value" {...value} />
       <Kpi label={fleet ? "Failures" : "Active issues"} value={number(fleet ? count.failed : data.issues)} />
     </dl>
   );
@@ -61,7 +61,8 @@ export function ClientTable({
     "Client",
     "Workflows",
     "Executions (" + range + "D)",
-    ...(directory ? ["Health", "Last report"] : ["Success rate", "Time impact"]),
+    "Success rate",
+    ...(directory ? ["Health", "Last report"] : []),
     "Value",
     "14D trend",
     "Issues",
@@ -82,6 +83,7 @@ export function ClientTable({
           {clients.map((c) => {
             const a = c.analytics,
               stats = periodUsage(a.flows, range, end),
+              value = clientPeriodValue(a, stats.start, end, range + " days"),
               last = a.flows
                 .map((f) => f.reported)
                 .filter(Boolean)
@@ -99,7 +101,7 @@ export function ClientTable({
             return (
               <tr key={c.id}>
                 <th scope="row">
-                  <Link href={"/internal/fleet?client=" + c.id}>{c.name} →</Link>
+                  <Link href={"/internal/fleet?client=" + c.id + "&range=" + range}>{c.name} →</Link>
                   {entry && (
                     <small>
                       {entry.status} · {entry.engagementStage} · {entry.activeImprovements} improvements ·{" "}
@@ -118,7 +120,8 @@ export function ClientTable({
                 </th>
                 <td data-label="Workflows">{a.flows.length}</td>
                 <td data-label="Executions">{number(stats.runs)}</td>
-                {directory ? (
+                <td data-label="Success rate">{asPercent(stats.reliability)}</td>
+                {directory && (
                   <>
                     <td data-label="Health">
                       <Badge state={tone}>{tone === "Inactive" ? "No workflows" : tone}</Badge>
@@ -133,15 +136,10 @@ export function ClientTable({
                         : "—"}
                     </td>
                   </>
-                ) : (
-                  <>
-                    <td data-label="Success rate">{asPercent(stats.reliability)}</td>
-                    <td data-label="Time impact">{timeLabel(a).value}</td>
-                  </>
                 )}
                 <td data-label="Value">
-                  {dashboardValue(a).value}
-                  <small>{dashboardValue(a).note}</small>
+                  <Link href={"/internal/results?client=" + c.id}>{value.value}</Link>
+                  <small>{value.note}</small>
                 </td>
                 <td data-label="14D trend">
                   <Spark flows={a.flows} end={end} />

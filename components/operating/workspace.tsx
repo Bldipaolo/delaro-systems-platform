@@ -107,7 +107,7 @@ export function WorkflowTable({
             const estimate = f.estimate && estimateDisplay(valueWindow(f.estimate, counts.start, end), range + " days");
             const purpose = f.purpose || "Not documented";
             const href = org
-              ? "/internal/workflows/" + f.id + "?organizationId=" + org
+              ? "/internal/workflows/" + f.id + "?organizationId=" + org + "&range=" + range
               : "/workflows/" + f.id + "?range=" + range;
             return (
               <tr key={f.id}>
@@ -155,7 +155,7 @@ export function WorkflowTable({
                   {org && (
                     <small>
                       <Link href={href + "#value"}>
-                        {estimate ? "Edit value" : f.hasValueDraft ? "Review draft" : "Set value"} →
+                        {estimate ? "Edit rate" : f.hasValueDraft ? "Review draft" : "Set rate"} →
                       </Link>
                     </small>
                   )}
