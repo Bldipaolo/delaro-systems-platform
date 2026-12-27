@@ -19,6 +19,8 @@ import {
 } from "@/components/governance/records";
 import { submitGovernance, selectLegalWorkspace } from "./actions";
 
+export const metadata = { title: "Legal center | Delaro Systems" };
+
 export default async function LegalCenter({
   searchParams,
 }: {
@@ -32,14 +34,21 @@ export default async function LegalCenter({
   return (
     <main className="governance gov-solo">
       <nav>
-        <Link href="/legal">Portal privacy & use</Link>
+        {records.ready && <Link href="/overview">← Workspace</Link>}
         <Link href="/account">Account</Link>
         <form action={signOutAction}>
           <button>Sign out</button>
         </form>
       </nav>
       <p className="eyebrow">{ctx.organization.name}</p>
-      <h1>Agreements & privacy</h1>
+      <h1>Legal center</h1>
+      <p>Review agreements for this workspace, make a privacy request or check a response.</p>
+      <div className="legal-links">
+        <Link href="/legal">Privacy notice</Link>
+        <a href="#agreements">Agreements</a>
+        <a href="#requests">Privacy requests</a>
+        <a href="#history">Request history</a>
+      </div>
       {ctx.organizations.length > 1 && (
         <form action={selectLegalWorkspace}>
           <label>
@@ -56,17 +65,15 @@ export default async function LegalCenter({
         </form>
       )}
       <Notice code={(await searchParams).notice} />
-      {records.ready ? (
-        <Link href="/overview">Continue to workspace →</Link>
-      ) : (
+      {!records.ready && (
         <p className="gov-status">
           Review any outstanding items below. Your organization may also need
           its designated administrator to accept a company agreement before you
           can continue.
         </p>
       )}
-      <section>
-        <h2>Workspace documents</h2>
+      <section id="agreements">
+        <h2>Workspace agreements</h2>
         {!records.documents.length && (
           <p>No documents have been published for your account.</p>
         )}
@@ -137,7 +144,7 @@ export default async function LegalCenter({
           );
         })}
       </section>
-      <section>
+      <section id="requests">
         <h2>Privacy & security requests</h2>
         <p>
           Describe the issue briefly. Leave out passwords, customer records and
@@ -169,7 +176,7 @@ export default async function LegalCenter({
           <button>Send request</button>
         </form>
       </section>
-      <CaseHistory org={org} cases={records.cases} updates={records.updates} />
+      <div id="history"><CaseHistory org={org} cases={records.cases} updates={records.updates} /></div>
     </main>
   );
 }

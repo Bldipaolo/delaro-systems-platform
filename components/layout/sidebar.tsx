@@ -3,7 +3,7 @@
 import {Wordmark,Horizon} from "./identity";
 import { usePathname, useSearchParams, useParams } from "next/navigation";
 import Link from "next/link";
-import { CloseIcon, DecisionIcon, DocumentIcon, InitiativeIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon, ReviewIcon } from "./icons";
+import { CloseIcon, DocumentIcon, PrivacyIcon, MenuIcon, OperationsIcon, OverviewIcon, PerformanceIcon, ReviewIcon } from "./icons";
 import { useMobileNavigation } from "./use-mobile-navigation";
 
 const navigation = [{label:"Workspace",items:[
@@ -11,9 +11,12 @@ const navigation = [{label:"Workspace",items:[
   {label:"Workflows",href:"/workflows",icon:OperationsIcon},
   {label:"Impact",href:"/impact",icon:PerformanceIcon},
   {label:"Activity",href:"/activity",icon:ReviewIcon},
+]}, {label:"Legal",items:[
+  {label:"Legal center",href:"/account/legal",icon:DocumentIcon},
+  {label:"Privacy notice",href:"/legal",icon:PrivacyIcon},
 ]}] as const;
 
-export function Sidebar({ organizationName, userName, userRole }: { organizationName: string; userName: string; userRole: string }) {
+export function Sidebar({ organizationName, userName, userRole, hasAccount }: { organizationName: string; userName: string; userRole: string; hasAccount: boolean }) {
   const { open, setOpen, panelRef, triggerRef } = useMobileNavigation();
   const pathname = usePathname();
   const {workflowId} = useParams();
@@ -31,7 +34,7 @@ export function Sidebar({ organizationName, userName, userRole }: { organization
       <Wordmark/>
       <div className="organization-switcher"><span className="organization-avatar">{organizationInitial}</span><span className="organization-name"><strong>{organizationName}</strong><small>Client workspace</small></span></div>
       <nav aria-label="Client navigation">
-        {navigation.map((group) => <div className="client-nav-group" key={group.label}><div className="nav-section-label">{group.label.toUpperCase()}</div>{group.items.map(({ label, href, icon: Icon }) => <Link key={label} href={destination(href)} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined} className={`nav-link ${pathname === href || pathname.startsWith(`${href}/`) ? "nav-link-active" : ""}`} onClick={() => setOpen(false)}><Icon size={19}/><span>{label}</span></Link>)}</div>)}
+        {navigation.map((group) => <div className="client-nav-group" key={group.label}><div className="nav-section-label">{group.label.toUpperCase()}</div>{group.items.filter(({ href }) => hasAccount || href !== "/account/legal").map(({ label, href, icon: Icon }) => <Link key={label} href={destination(href)} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined} className={`nav-link ${pathname === href || pathname.startsWith(`${href}/`) ? "nav-link-active" : ""}`} onClick={() => setOpen(false)}><Icon size={19}/><span>{label}</span></Link>)}</div>)}
       </nav>
       <div className="sidebar-bottom">
         <Horizon/>

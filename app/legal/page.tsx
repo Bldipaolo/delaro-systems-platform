@@ -1,15 +1,17 @@
 import Link from "next/link";
+export const metadata = { title: "Privacy notice | Delaro Systems" };
+
 export default function PortalNotice() {
   return (
     <main className="governance gov-solo">
       <nav>
         <Link href="/login">Delaro Systems · Sign in</Link>
-        <Link href="/account/legal">Agreements & requests</Link>
+        <Link href="/account/legal">Legal center</Link>
       </nav>
       <p className="eyebrow">Client workspace</p>
-      <h1>Portal privacy & use</h1>
+      <h1>Privacy notice</h1>
       <p>
-        This overview explains the client portal. Your organization’s engagement
+        This notice explains how Delaro Systems handles information in the client portal. Your organization’s engagement
         documents set the scope of services and any specific data handling
         requirements.
       </p>
@@ -74,7 +76,7 @@ export default function PortalNotice() {
           account access.
         </p>
         <p>
-          Use <Link href="/account/legal">Agreements & privacy</Link> to request
+          Use the <Link href="/account/legal#requests">privacy request form</Link> to request
           access, export, correction or deletion, object to a use or report a
           security concern. If you cannot sign in, contact your organization’s
           administrator or the Delaro representative listed in your invitation

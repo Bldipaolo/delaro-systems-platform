@@ -131,3 +131,32 @@ body:has(.gov-solo) {
     background: white !important;
   }
 }
+
+.portal-shell .client-nav-group + .client-nav-group {
+  margin-top: 16px;
+  border-top: var(--line);
+  padding-top: 13px;
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  margin-top: 16px;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--op-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.legal-links a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.legal-links + .auth-footnote { margin-top: 12px; }
+.gov-solo :is(section, #history) { scroll-margin-top: 24px; }
+@media print { .legal-links { display: none; } }

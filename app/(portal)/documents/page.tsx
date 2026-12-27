@@ -16,7 +16,9 @@ export default async function DocumentsPage() {
     .eq("organization_id", context.organization.id).is("removed_at",null).order("created_at", { ascending: false });
   if (error) throw new Error("Unable to load shared files.");
   const internal = canViewInternalWorkspace(context.role);
-  return <main className="content"><section className="page-intro compact"><div><p className="eyebrow">Shared files</p><h1>Files</h1><p className="intro-copy">Plans, notes and reports for this engagement. Downloads use short-lived private links.</p></div></section>
+  return <main className="content"><section className="page-intro compact"><div><p className="eyebrow">Shared files</p><h1>Files</h1><p className="intro-copy">Plans, notes and reports for this engagement. Downloads use short-lived private links.</p></div>
+    <nav className="legal-links" aria-label="Legal and privacy"><Link href="/account/legal">Legal center</Link><Link href="/legal">Privacy notice</Link></nav>
+  </section>
     {context.role !== "read_only" && <section className="methodology-section"><div className="section-heading"><h2>Share a file</h2></div>
       <form action={uploadClientDocument} className="pilot-form" encType="multipart/form-data">
         <label>File<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" required/></label>

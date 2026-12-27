@@ -9,6 +9,7 @@ export const OperationsIcon = (props: IconProps) => <Icon {...props}><circle cx=
 export const InitiativeIcon = (props: IconProps) => <Icon {...props}><path d="M4 6h16M4 12h11M4 18h16"/><circle cx="18" cy="12" r="2"/></Icon>;
 export const PerformanceIcon = (props: IconProps) => <Icon {...props}><path d="M4 19V5M4 19h16"/><path d="m7 15 3-4 3 2 5-7"/></Icon>;
 export const DocumentIcon = (props: IconProps) => <Icon {...props}><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></Icon>;
+export const PrivacyIcon = (props: IconProps) => <Icon {...props}><path d="M12 2.5 20 6v5c0 5.2-3.6 8.6-8 10.5C7.6 19.6 4 16.2 4 11V6z"/><path d="m8.5 11.8 2.4 2.4 4.6-4.8"/></Icon>;
 export const ReviewIcon = (props: IconProps) => <Icon {...props}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h5"/></Icon>;
 export const DecisionIcon = (props: IconProps) => <Icon {...props}><path d="M5 5h14v14H5zM8 9h8M8 13h5M8 16l2 2 5-5"/></Icon>;
 export const ArrowIcon = (props: IconProps) => <Icon {...props}><path d="M5 12h13M13 6l6 6-6 6"/></Icon>;
