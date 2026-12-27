@@ -508,3 +508,12 @@ The signed-in internal browser showed both permitted organizations, opened Atlan
 ### Workspace analytics
 
 The workspace summary reads authenticated tenant projections and verified period records. The regression suite covers lifetime versus windowed volume, completed-run reliability, signed cumulative movement, pending value, mixed currencies, shared attribution and duplicate workflow names. See the analytics model for publication and evidence criteria. A production account with positive verified periods is still needed to validate the populated financial charts against a client ledger.
+
+## Portal governance and file handling
+
+The [engagement draft pack](portal-agreements.md) and [operating procedure](portal-operations.md) supplement the earlier pilot findings. No agreement was seeded or signed. Legal activation requires client-specific review, authority checks, an external contact channel and approved retention, incident and provider schedules.
+
+- Applied Supabase migrations 20261227042105 and 20261227042106. An authenticated rollback test in `supabase/tests/portal_governance.sql` passed before and after migration using two synthetic organizations. It covers scoped access, personal and designated company responses, version changes, private cases, suspension, pending and clean object reads, protected scan state and holds. Fixtures do not exercise external integrations with real credentials.
+- Existing active memberships passed the clearance check without publication. New access requirements take effect only on explicit publication. The review confirmation is an administrator attestation. Legal approval and signature authority require separate verification.
+- File downloads require a clean scan. The existing file was preserved pending scanning. A running private scanner, end-to-end upload and download, supervised disposal and backup restoration checks remain release requirements for document handling.
+- Run a separate client-only browser exercise for acceptance, denied access and resumption in an authorized test tenant. Assign case monitoring and incident owners, rehearse notification and exit, and verify each provider’s deletion practices. The portal does not deliver legal notices or erase every record automatically.

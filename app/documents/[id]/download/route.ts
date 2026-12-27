@@ -10,10 +10,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const client = await createClient();
   if (!client) return new NextResponse("Unavailable", { status: 503 });
   const { data: document, error } = await client.from("client_documents")
-    .select("storage_path").eq("organization_id", context.organization.id).eq("id", id).maybeSingle();
+    .select("storage_path").eq("organization_id", context.organization.id).eq("scan_status","clean").is("removed_at",null).eq("id", id).maybeSingle();
   if (error || !document) return new NextResponse("Not found", { status: 404 });
   const { data, error: signedError } = await client.storage.from("client-documents")
-    .createSignedUrl(document.storage_path, 60);
+    .createSignedUrl(document.storage_path, 60, {download:true});
   if (signedError || !data?.signedUrl) {
     console.error("Document signing failed", { code: signedError?.name, documentId: id });
     return new NextResponse("Unable to open this file", { status: 503 });

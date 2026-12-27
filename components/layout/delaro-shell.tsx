@@ -10,7 +10,7 @@ import { useMobileNavigation } from "@/components/layout/use-mobile-navigation";
 
 type InternalLink = readonly [string, string, (props: { size?: number }) => React.ReactNode];
 const sections: { title: string; links: InternalLink[] }[] = [
-  { title:"Workspace", links:[["Portfolio","/portfolio",OverviewIcon],["Clients","/clients",OverviewIcon],["Workflows","/internal/fleet",OperationsIcon],["Measurement & value","/internal/results",PerformanceIcon],["Issues","/internal/issues",ReviewIcon],["Data sources","/internal/data-sources",DocumentIcon]] },
+  { title:"Workspace", links:[["Portfolio","/portfolio",OverviewIcon],["Clients","/clients",OverviewIcon],["Workflows","/internal/fleet",OperationsIcon],["Measurement & value","/internal/results",PerformanceIcon],["Issues","/internal/issues",ReviewIcon],["Data sources","/internal/data-sources",DocumentIcon],["Governance","/internal/governance",ReviewIcon]] },
 ];
 
 export function DelaroShell({ children, demoMode, name, role, organization }: Readonly<{ children: React.ReactNode; demoMode: boolean; name:string; role:string; organization:string }>) {

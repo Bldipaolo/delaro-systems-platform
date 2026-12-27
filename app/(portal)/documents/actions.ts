@@ -37,8 +37,7 @@ export async function uploadClientDocument(formData: FormData) {
     visibility, uploaded_by_membership_id: context.membership.id,
   });
   if (error) {
-    console.error("Document registration failed", { code: error.code, path });
-    if (internal) await client.storage.from(bucket).remove([path]);
+    console.error("Document registration failed", { code: error.code });
     throw new Error("The upload could not be registered. Please contact Delaro before retrying.");
   }
   revalidatePath("/documents");

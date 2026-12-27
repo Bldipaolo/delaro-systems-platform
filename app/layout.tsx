@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "../tokens.css";
 import "./dashboard.css";
+import "./governance.css";
 
 export const metadata: Metadata = {
   title: "Delaro Systems",

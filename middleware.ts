@@ -11,7 +11,7 @@ export async function middleware(request: NextRequest) {
 
   // Only explicitly enabled development demo mode may bypass authentication.
   if (!config) return NextResponse.next();
-  if (request.nextUrl.pathname === "/auth/callback") return NextResponse.next();
+  if (request.nextUrl.pathname === "/legal" || request.nextUrl.pathname === "/auth/callback") return NextResponse.next();
   // Downloadable n8n workflow templates contain placeholders only and must not
   // be rewritten to the login page before Next.js serves the static JSON file.
   if (isPublicIntegrationAsset(request.nextUrl.pathname)) return NextResponse.next();

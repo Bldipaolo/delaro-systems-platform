@@ -77,6 +77,10 @@ insert into public.client_documents (organization_id,storage_path,file_name,mime
   ('a3110000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000001/a3170000-0000-4000-8000-000000000002.pdf','Private A.pdf','application/pdf',10,'internal','a3120000-0000-4000-8000-000000000001'),
   ('a3110000-0000-4000-8000-000000000002','a3110000-0000-4000-8000-000000000002/a3170000-0000-4000-8000-000000000003.pdf','Shared B.pdf','application/pdf',10,'client','a3120000-0000-4000-8000-000000000003');
 
+-- These synthetic objects stand in for files cleared by the scanner.
+update public.client_documents set scan_status='clean',scanned_at=now()
+ where organization_id in ('a3110000-0000-4000-8000-000000000001','a3110000-0000-4000-8000-000000000002');
+
 -- Force a membership failure for one synthetic provisioning request so the
 -- test can prove the organization insert rolls back with it.
 create function private.reject_test_owner_membership() returns trigger

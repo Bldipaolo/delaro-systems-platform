@@ -122,7 +122,7 @@ const selected = (flows, from = "2026-12-16", to = "2026-12-17") =>
 
 test("client value combines fixed minutes once per workflow and includes failed runs", () => {
   assert.deepEqual(selected([mail, dispatch, mail]), {
-    value: "5h 25m", note: "Estimated time saved · 65 runs",
+    value: "5h 25m", note: "Estimated gross manual time · 65 runs",
   });
   assert.equal(selected([mail]).value, "4h 10m");
   assert.equal(selected([dispatch]).value, "1h 15m");

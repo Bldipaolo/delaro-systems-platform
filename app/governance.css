@@ -1,0 +1,133 @@
+.governance {
+  color: #edf5f3;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  max-width: 1040px;
+}
+.gov-solo {
+  margin: auto;
+  min-height: 100dvh;
+  padding: clamp(24px, 6vw, 80px);
+  max-width: 960px;
+}
+body:has(.gov-solo) {
+  background: #0e191f;
+}
+.governance nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.3rem;
+  margin-bottom: 4rem;
+}
+.governance h1 {
+  font-size: clamp(2rem, 5vw, 3.3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  margin: 0.6rem 0 1.5rem;
+}
+.governance h2 {
+  font-size: 1.4rem;
+  margin: 0 0 1rem;
+  letter-spacing: -0.025em;
+}
+.governance p,
+.governance small {
+  color: #b7cbd2;
+  max-width: 74ch;
+  margin: 0.65rem 0 1rem;
+}
+.governance section {
+  border-top: 1px solid #344750;
+  margin: 2rem 0;
+  padding-top: 1.7rem;
+}
+.governance a {
+  color: #9de0ce;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.governance .gov-status {
+  padding: 1rem;
+  border-left: 2px solid #85d8c4;
+  background: #15272e;
+  color: #edf5f3;
+}
+.governance details {
+  padding: 1rem 0;
+  border-bottom: 1px solid #2e414b;
+}
+.governance summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.governance small {
+  display: block;
+  font-weight: 400;
+  margin-bottom: 0;
+}
+.governance .gov-text {
+  white-space: pre-wrap;
+  margin: 1.5rem 0;
+}
+.governance form,
+.governance label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.governance form {
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.governance nav form {
+  margin: 0;
+}
+.governance :is(input:not([type="checkbox"]), select, textarea) {
+  font: inherit;
+  padding: 0.65rem;
+  color: #edf5f3;
+  border: 1px solid #526873;
+  border-radius: 5px;
+  background: #13232c;
+  color-scheme: dark;
+  min-width: 0;
+  width: 100%;
+}
+.governance label.gov-check {
+  display: flex;
+  align-items: flex-start;
+}
+.governance input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #93d4c7;
+}
+.governance button {
+  font: inherit;
+  cursor: pointer;
+  background: #93d4c7;
+  color: #0d1a1e;
+  border: none;
+  padding: 0.6rem 1rem;
+  justify-self: start;
+  border-radius: 5px;
+}
+.governance :focus-visible {
+  outline: 2px solid #8be7d8;
+  outline-offset: 4px;
+}
+@media print {
+  .governance form,
+  .governance nav {
+    display: none;
+  }
+  .governance,
+  .governance * {
+    color: black !important;
+    background: white !important;
+  }
+}

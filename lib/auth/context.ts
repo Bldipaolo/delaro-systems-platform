@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Role } from "@/lib/domain";
@@ -51,7 +53,7 @@ export function isSupabaseConfigured() {
  * Resolve auth, active memberships, and the validated active organization.
  * The optional cookie is only a preference; it never grants organization access.
  */
-export async function getCurrentUserContext(): Promise<UserOrganizationContext | null> {
+export const getLegalContext = cache(async function resolveMembership(): Promise<UserOrganizationContext | null> {
   const supabase = await createClient();
   if (!supabase) return null;
 
@@ -120,7 +122,19 @@ export async function getCurrentUserContext(): Promise<UserOrganizationContext |
     organizations: membershipsWithOrganizations.map((membership) => organizationById.get(membership.organizationId)).filter((item): item is Organization => Boolean(item)),
     memberships: membershipsWithOrganizations,
   };
-}
+});
+
+// The legal and privacy center must remain accessible during onboarding.
+// All ordinary pages, actions and downloads use this guarded context.
+export const getCurrentUserContext = cache(async function getCurrentUserContext(): Promise<UserOrganizationContext | null> {
+  const context = await getLegalContext();
+  if (!context || canViewInternalWorkspace(context.role)) return context;
+  const client = await createClient();
+  if (!client) throw new Error("Unable to verify workspace access.");
+  const {data} = await client.rpc("workspace_ready", {org:context.organization.id}).throwOnError();
+  if (data !== true) redirect("/account/legal");
+  return context;
+});
 
 export async function requireCurrentUserContext() {
   const context = await getCurrentUserContext();
