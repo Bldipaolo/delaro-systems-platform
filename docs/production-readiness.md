@@ -517,3 +517,24 @@ The [engagement draft pack](portal-agreements.md) and [operating procedure](port
 - Existing active memberships passed the clearance check without publication. New access requirements take effect only on explicit publication. The review confirmation is an administrator attestation. Legal approval and signature authority require separate verification.
 - File downloads require a clean scan. The existing file was preserved pending scanning. A running private scanner, end-to-end upload and download, supervised disposal and backup restoration checks remain release requirements for document handling.
 - Run a separate client-only browser exercise for acceptance, denied access and resumption in an authorized test tenant. Assign case monitoring and incident owners, rehearse notification and exit, and verify each provider’s deletion practices. The portal does not deliver legal notices or erase every record automatically.
+
+## Phase 1 · Production hardening · 27 December 2026
+
+**Release remains conditional.** This section supersedes earlier findings for the controls tested below. No customer documents or Auth credentials were copied into the test project.
+
+| Check | Result and evidence |
+| --- | --- |
+| Database reconstruction | PASS locally. Started isolated Supabase with 88 existing migrations and applied the RPC revision. All 22 rollback suites passed. The workflow value test now creates its own synthetic membership, two successes and one failure. |
+| Recovery exercise | PASS locally. Dumped the disposable database to a custom PostgreSQL archive, restored into a separate database with matching local roles using the local Supabase administrator, and reran all 22 suites there. Separately copied the local Storage object to another path and compared the bytes with the fixture. This exercise did not test a hosted snapshot, vendor recovery time or a full storage backup. |
+| Client-only browser | PASS on a local production build backed by local Supabase. A synthetic client_user signed in, was redirected away from internal Governance, submitted a private request, saw receipt history, encountered a new synthetic privacy notice, acknowledged receipt, regained workspace access and signed out. A subsequent file visit required login. No binding agreement was signed. |
+| Files | PASS locally. Uploaded a harmless PDF through the browser, observed pending status, ran ClamAV and received a browser download event. The packaged worker also cleared the valid fixture and blocked a mismatched file. No live worker has been provisioned. |
+| Database permissions | PASS. The five reviewed database functions retain tenant checks in private. Public invoker functions preserve the API. Supabase no longer flagged those functions after migration. The two private source tables remain closed to direct client access. |
+| Health and alerts | PASS locally for missing-credential denial and the unconfigured-email warning. No live scheduled run, external paging or email receipt has been confirmed. The live database reported a scan backlog and a workflow reporting gap at inspection. |
+| Website | Local build, validation and mocked delivery checks passed. The linked Vercel website project had no deployments at inspection. Real inbox delivery remains untested. |
+
+### Before relying on production
+
+1. Operate the [private scan worker and daily check](portal-operations.md) on approved infrastructure. Verify a live synthetic file upload, scan, download and hold workflow. Leave existing unscanned files unavailable until cleared.
+2. Configure a verified sender, incident and inquiry delivery, rate limiting, outside monitoring and an escalation owner. Confirm that the alert cadence meets client commitments. Test a workflow that intentionally stops reporting.
+3. Resolve the Free plan limitation on leaked-password protection. Review recovery, operator access, external backup coverage, independent object retention, approved recovery time and recovery point. Rehearse a hosted restore to an isolated environment before launch.
+4. Confirm the intended public website release and domains. Finalize the agreement set, retention rules and contacts with counsel. Repeat client acceptance with an authorized non-administrator on a hosted test tenant.

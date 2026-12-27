@@ -31,3 +31,18 @@ test("incident delivery errors redact bearer and query credentials",()=>{
   const result=sanitizeAlertDeliveryError(new Error("Bearer secret-token https://example.invalid?api_key=hidden"));
   assert.doesNotMatch(result,/secret-token|hidden/); assert.match(result,/\[redacted\]/);
 });
+
+test("a successful HTTP response without a provider receipt is not a delivery", async (t) => {
+  const previous = {...process.env};
+  t.after(()=>{ for (const name of ["RESEND_API_KEY","INCIDENT_ALERT_FROM_EMAIL"]) {
+    if (previous[name] === undefined) delete process.env[name];
+    else process.env[name]=previous[name];
+  }});
+  process.env.RESEND_API_KEY="local-test";
+  process.env.INCIDENT_ALERT_FROM_EMAIL="sender@example.invalid";
+  for(const body of ["null","{}","not JSON",'{"id":" "}']) {
+    const outcome=await deliverIncidentEmail(alert,async()=>new Response(body));
+    assert.equal(outcome.outcome,"failed");
+    assert.equal(outcome.errorCode,"MISSING_REFERENCE");
+  }
+});

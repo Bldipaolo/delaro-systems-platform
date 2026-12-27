@@ -1,0 +1,9 @@
+#!/bin/sh
+# PATH adapter for the document worker. Only stdin enters the scanner.
+set -eu
+image=clamav/clamav@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+exec docker run --rm -i --platform linux/amd64 --network none --read-only \
+  --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges --user clamav \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m \
+  --mount type=volume,source=delaro-scan-definitions,target=/var/lib/clamav,readonly \
+  --entrypoint clamscan "$image" "$@"

@@ -50,3 +50,34 @@ Communicate verified facts, uncertainties, likely effects, mitigation, recommend
 Verify termination authority separately. Confirm export and delivery before closure, obtain independent approval, and check the selected workspace. A client or Delaro administrator can open an offboarding case. A Delaro administrator can confirm CLOSE ACCESS for an open case. This suspends the workspace’s client memberships, disables its measurement sources and revokes active reporting credentials in one transaction. It leaves staff access, shared Auth identities, other workspaces and stored records intact.
 
 Independently stop external workflows, revoke OAuth grants and vendor secrets, review invitations and pending jobs, remove external shares and alert recipients, reconcile active sessions and revoke remaining staff access when appropriate. Confirm imports have stopped and test denied access. Complete retention decisions, record residual backups and exceptions, and send the closure record through the approved external channel. Do not rely on a suspended user being able to view the case.
+
+## Operating the isolated scanner
+
+The repository includes a tested alternative to installing ClamAV on the host. Use a dedicated private Linux worker with Docker, an approved region, restricted access and Node dependencies installed from the lockfile. This adapter pins an amd64 ClamAV image by digest. Both scripts must use the same reviewed image. Schedule signature updates separately from scans. Only the updater needs internet access to the signature service.
+
+Run the following from the checkout. Use independent job environments. The signature updater should receive no Delaro credentials.
+
+```sh
+scripts/clamav/update
+```
+
+Inject SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY into the Node job from the private host’s secret manager. Do not put secrets in the command line, cron file, repository, Docker image or public client environment. The Docker scanner receives file content over stdin, read-only definitions and temporary scratch space. It has no network. Only the Node worker needs to contact the project's Storage and Data APIs.
+
+```sh
+PATH="$PWD/scripts/clamav:$PATH" node scripts/document-worker.mjs --scan
+```
+
+Schedule a single non-overlapping scan job, for example every five minutes. Refresh definitions daily and alert the operator for failures or queue age above an hour. A scanner fault leaves files pending. A type or file signature mismatch blocks release. Test both cases with synthetic fixtures before directing a worker to a live project. Never attach a Docker socket to the portal or schedule the purge command. Track image maintenance separately from signature updates.
+
+## Daily operational check
+
+The Vercel schedule in vercel.json requests /api/health daily. The endpoint requires the server scheduler bearer secret. An unauthenticated request must return 401. Keep the secret confined to the trusted scheduler. A 503 with fixed problem codes indicates something needs attention. The response omits tenant names, file paths and customer counts. Review function failures and missing invocations through a separately configured operator alert. This check cannot detect its own absence.
+
+| Code | Operator response |
+| --- | --- |
+| auth_unavailable or database_unavailable | Check the provider and project configuration. Verify sign-in and a scoped read before declaring recovery. |
+| incident_email_unconfigured | Set the verified sender and provider secret. Run an authorized delivery exercise and check the recipient inbox. A provider message ID proves provider acceptance only. |
+| scan_backlog | At least one registered, unremoved file is still pending after an hour. Check the private worker and signature freshness. |
+| reporting_gap | At least one previously connected active or failed production workflow in an active organization has no received event within 24 hours. Compare the expected cadence with the source execution history. Intentional inactivity and lost telemetry can look alike. Do not infer a failed execution from silence alone. |
+
+The measurement sync and incident jobs return a non-success status when claimed operations do not finish successfully or alert delivery is deferred. Inspect their stored outcomes before retrying.

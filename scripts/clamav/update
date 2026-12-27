@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run independently of the private worker, without any database environment.
+set -eu
+image=clamav/clamav@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+exec docker run --rm --platform linux/amd64 \
+  --mount type=volume,source=delaro-scan-definitions,target=/var/lib/clamav \
+  --entrypoint freshclam "$image" --stdout

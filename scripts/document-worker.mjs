@@ -82,7 +82,8 @@ async function handle(file) {
   if (error || !data || data.size > 10485760)
     throw new Error("Download failed");
   const bytes = Buffer.from(await data.arrayBuffer());
-  const status = matchesFile(bytes, file) ? await scan(bytes) : "blocked";
+  const status = data.type.split(";")[0].trim().toLowerCase() === file.mime_type && matchesFile(bytes, file)
+    ? await scan(bytes) : "blocked";
   if (status === "pending") throw new Error("Scanner unavailable");
   await table()
     .update({ scan_status: status, scanned_at: new Date().toISOString() })

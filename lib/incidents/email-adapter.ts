@@ -68,7 +68,11 @@ export async function deliverIncidentEmail(
         errorSummary: sanitizeAlertDeliveryError(payload?.message ?? `Provider returned HTTP ${response.status}.`),
       };
     }
-    return { outcome: "delivered", provider: "resend", providerReference: payload?.id?.slice(0, 500) ?? null };
+    if (typeof payload?.id !== "string" || !payload.id.trim()) {
+      return { outcome: "failed", provider: "resend", errorCode: "MISSING_REFERENCE",
+        errorSummary: "Provider returned no message identifier." };
+    }
+    return { outcome: "delivered", provider: "resend", providerReference: payload.id.slice(0, 500) };
   } catch (error) {
     return {
       outcome: "failed",

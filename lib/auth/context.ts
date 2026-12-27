@@ -145,7 +145,7 @@ export async function requireCurrentUserContext() {
 export async function requireInternalUserContext() {
   const context = await requireCurrentUserContext();
   if (context && !canViewInternalWorkspace(context.role)) {
-    throw new Error("Internal Delaro access required.");
+    redirect("/overview");
   }
   return context;
 }
