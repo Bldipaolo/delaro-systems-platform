@@ -1,11 +1,7 @@
 // Run only on a trusted worker. Never forward file contents to a scanning API.
-import { spawn } from "node:child_process";
+import { inspectDocument } from "./scan-file.mjs";
 import { createClient } from "@supabase/supabase-js";
-import {
-  validObject,
-  matchesFile,
-  resultOfScan,
-} from "../lib/governance/scan.mjs";
+import { validObject } from "../lib/governance/scan.mjs";
 
 const mode = process.argv[2] ?? "--scan";
 if (
@@ -26,38 +22,6 @@ const db = createClient(
 );
 const bucket = db.storage.from("client-documents");
 const table = () => db.from("client_documents");
-function scan(bytes) {
-  return new Promise((resolve) => {
-    // Do not pass database credentials to the scanner.
-    const proc = spawn(
-      "clamscan",
-      [
-        "--no-summary",
-        "--alert-encrypted=yes",
-        "--alert-exceeds-max=yes",
-        "--fail-if-cvd-older-than=3",
-        "-",
-      ],
-      {
-        env: { PATH: process.env.PATH },
-        timeout: 90000,
-        killSignal: "SIGKILL",
-      },
-    );
-    let stdout = "",
-      stderr = "";
-    proc.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    proc.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    proc.on("error", () => resolve("pending"));
-    proc.stdin.on("error", () => resolve("pending"));
-    proc.on("close", (code) => resolve(resultOfScan(code, stdout, stderr)));
-    proc.stdin.end(bytes);
-  });
-}
 async function handle(file) {
   if (!validObject(file)) throw new Error("Unexpected path");
   if (mode === "--purge") {
@@ -79,11 +43,8 @@ async function handle(file) {
     return "purged";
   }
   const { data, error } = await bucket.download(file.storage_path);
-  if (error || !data || data.size > 10485760)
-    throw new Error("Download failed");
-  const bytes = Buffer.from(await data.arrayBuffer());
-  const status = data.type.split(";")[0].trim().toLowerCase() === file.mime_type && matchesFile(bytes, file)
-    ? await scan(bytes) : "blocked";
+  if (error) throw new Error("Download failed");
+  const status = await inspectDocument(data, file);
   if (status === "pending") throw new Error("Scanner unavailable");
   await table()
     .update({ scan_status: status, scanned_at: new Date().toISOString() })

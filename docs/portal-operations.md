@@ -30,12 +30,12 @@ Before collection, assign each group a documented purpose, legal basis where rel
 
 ## Private file worker
 
-Use an isolated, patched, access-controlled worker in an approved region with restricted networking and temporary storage. Never use a browser, public runner or third-party scanning service for client files. Install Node, run npm ci and install a maintained ClamAV with clamscan on PATH and signatures refreshed by freshclam. Provide SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY only through the worker secret store. This key can bypass RLS. Restrict access to the job, keep its environment out of logs and rotate on exposure. The Vercel web deployment does not install a ClamAV daemon.
+Use an isolated, patched, access-controlled worker in an approved region with restricted networking and temporary storage. Never use a browser, public runner or third-party scanning service for client files. Prefer the single-organization relay below. Install Node 22 or later and a maintained ClamAV with clamscan on PATH and signatures refreshed by freshclam, or use the isolated Docker adapter. Restrict access to the job, keep its environment out of logs and rotate on exposure. The Vercel web deployment does not install a ClamAV daemon.
 
-- Schedule `node scripts/document-worker.mjs --scan` as a single non-overlapping job. Test with harmless fixtures in a disposable tenant. Confirm pending download denial, a clean file, rejected mismatched content, an unavailable scanner and a blocked file. Monitor failure exit status, oldest pending age, blocked counts and signature age. Any scanner error leaves the file pending. File signatures check basic type only. Office formats share a ZIP signature. A clean scan cannot guarantee safety.
+- Schedule `node scripts/scan-queue.mjs` as a single non-overlapping job. Test with harmless fixtures in a disposable tenant. Confirm pending download denial, a clean file, rejected mismatched content, an unavailable scanner and a blocked file. Monitor failure exit status, oldest pending age, blocked counts and signature age. Any scanner error leaves the file pending. File signatures check basic type only. Office formats share a ZIP signature. A clean scan cannot guarantee safety.
 - For the existing backlog, verify the scanned count and browser download. Investigate mismatches privately. Reconcile storage objects lacking metadata after interrupted uploads using the Storage API and an approved disposal process. Do not delete storage catalog rows manually.
 - A Delaro administrator records a reason for each review date, hold, release, removal, restoration and purge decision. Removal blocks new downloads. Previously issued app links can remain usable for their short lifetime. Before permanent disposal, verify identity, tenant, export completion, hold status and second-person approval externally. Queue only approved files by typing PURGE. Treat queuing as irreversible. A queued file cannot be restored or put on hold through the interface.
-- Inspect the entire queue across all tenants before running `node scripts/document-worker.mjs --purge` separately. It handles every queued object. Verify object absence, completion timestamps and the provider’s backup cycle. The metadata tombstone and decision history remain. Reconcile interrupted runs before retrying. Never automate purge based only on age.
+- Only a separate privileged host with npm ci, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY can use the original all-tenant worker. Its service key bypasses RLS. Inspect the entire queue across all tenants before running `node scripts/document-worker.mjs --purge` separately. It handles every queued object. Verify object absence, completion timestamps and the provider’s backup cycle. The metadata tombstone and decision history remain. Reconcile interrupted runs before retrying. Never automate purge based only on age.
 
 ## Incident response
 
@@ -61,10 +61,18 @@ Run the following from the checkout. Use independent job environments. The signa
 scripts/clamav/update
 ```
 
-Inject SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY into the Node job from the private host’s secret manager. Do not put secrets in the command line, cron file, repository, Docker image or public client environment. The Docker scanner receives file content over stdin, read-only definitions and temporary scratch space. It has no network. Only the Node worker needs to contact the project's Storage and Data APIs.
+### Single-organization relay
+
+1. Confirm the approved host, tenant UUID and operator. Generate an independent 32-byte random secret using the secret manager. Treat it as access to all pending documents in that tenant and the authority to clear them.
+2. On the portal set DOCUMENT_SCAN_ORGANIZATION_ID and sensitive DOCUMENT_SCAN_SECRET. Keep the existing CRON_SECRET on the server for ticket signing. Redeploy. Missing configuration rejects access. The relay never accepts a tenant ID or file path from the worker.
+3. Give the Node worker only DOCUMENT_SCAN_PORTAL (the HTTPS portal origin), SUPABASE_URL (the HTTPS project origin) and DOCUMENT_SCAN_SECRET. Keep the service role and cron secret off this host. Use a restricted environment file or secret store. Never log headers, download URLs or request bodies. Ensure previous deployments cannot be accessed with retired keys when rotating or revoking a worker.
+4. Run the command below. The worker fetches one pending file at a time using a 60-second Storage URL. A three-minute signed ticket binds the result to the document and its revision. The portal accepts only clean or blocked results and requires the same pending revision at update time. Removed or superseded jobs require a fresh check. The relay has no purge action.
+5. Verify the count-only summary and exit code. Any errors require investigation. For containment, stop the job, revoke its access to secrets and rotate the worker secret on the server. Redeploy and retire old deployments. Check the scan history before releasing files.
+
+The Docker scanner receives bytes over stdin, read-only definitions and temporary scratch space. It has no network. The Node worker needs the portal and Storage origins. The relay script uses Node built-ins only.
 
 ```sh
-PATH="$PWD/scripts/clamav:$PATH" node scripts/document-worker.mjs --scan
+PATH="$PWD/scripts/clamav:$PATH" node scripts/scan-queue.mjs
 ```
 
 Schedule a single non-overlapping scan job, for example every five minutes. Refresh definitions daily and alert the operator for failures or queue age above an hour. A scanner fault leaves files pending. A type or file signature mismatch blocks release. Test both cases with synthetic fixtures before directing a worker to a live project. Never attach a Docker socket to the portal or schedule the purge command. Track image maintenance separately from signature updates.
