@@ -16,3 +16,7 @@ export const ArrowIcon = (props: IconProps) => <Icon {...props}><path d="M5 12h1
 export const ChevronIcon = (props: IconProps) => <Icon {...props}><path d="m7 9 5 5 5-5"/></Icon>;
 export const MenuIcon = (props: IconProps) => <Icon {...props}><path d="M4 8h16M4 16h16"/></Icon>;
 export const CloseIcon = (props: IconProps) => <Icon {...props}><path d="M5 5l14 14M19 5 5 19"/></Icon>;
+
+export const MapIcon = (props: IconProps) => <Icon {...props}><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></Icon>;
+export const FolderIcon = (props: IconProps) => <Icon {...props}><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></Icon>;
+export const HelpIcon = (props: IconProps) => <Icon {...props}><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.5M12 17h.01"/></Icon>;

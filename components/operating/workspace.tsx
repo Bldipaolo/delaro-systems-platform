@@ -319,7 +319,10 @@ export function OverviewAnalytics({
             : "Live operational performance, impact, and value across " + organization + "."
         }
       >
-        <PeriodSelector range={range} end={end} />
+        <div className="overview-tools">
+          <Link className="plan-link" href={"/overview?view=engagement&range=" + range}>Engagement plan →</Link>
+          <PeriodSelector range={range} end={end} params={{view:"performance"}} />
+        </div>
       </PageHeader>
       {amounts.length ? (
         <>
@@ -422,18 +425,6 @@ export function OverviewAnalytics({
           </div>
         </>
       )}
-      <nav className="op-links" aria-label="Client resources">
-        {[
-          ["Decisions", "/decisions"],
-          ["Files", "/documents"],
-          ["Improvements", "/improvements"],
-          ["Operations", "/operations"],
-        ].map(([label, href]) => (
-          <Link href={href} key={href}>
-            {label} →
-          </Link>
-        ))}
-      </nav>
     </main>
   );
 }

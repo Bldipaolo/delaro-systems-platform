@@ -1,5 +1,6 @@
 "use server";
 
+import { engagementStages } from "@/lib/operating/engagement";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -11,7 +12,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const organizationStatuses = ["prospect", "active", "paused", "complete", "archived"] as const;
-const engagementStages = ["onboarding", "map", "diagnose", "quantify", "prioritize", "architect", "implement", "measure", "improve"] as const;
 const clientRoles = ["client_admin", "client_user", "read_only"] as const;
 
 async function requireOrganizationAdministrator() {
@@ -87,7 +87,7 @@ export async function updateOrganization(formData: FormData) {
     console.error("Organization update failed", { code: error?.code });
     throw new Error("Unable to update this client organization.");
   }
-  revalidatePath("/clients"); revalidatePath("/portfolio");
+  revalidatePath("/clients"); revalidatePath("/portfolio"); revalidatePath("/overview");
 }
 
 export async function inviteClientMember(formData: FormData) {
