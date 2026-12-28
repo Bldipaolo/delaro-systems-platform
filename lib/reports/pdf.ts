@@ -15,7 +15,10 @@ const clean = (text: string) =>
 
 export function reportPdf(report: MonthlyReport): Promise<Buffer> {
   return new Promise((resolve, reject) => {
+    // PDFKit loads the initial font before registerFont, even without a first page.
+    const bodyFont = join(process.cwd(), "lib/reports/fonts/inter.ttf");
     const doc = new PDFDocument({
+      font: bodyFont,
       size: "LETTER",
       margin: 0,
       autoFirstPage: false,
@@ -25,7 +28,7 @@ export function reportPdf(report: MonthlyReport): Promise<Buffer> {
     doc.on("data", (chunk) => chunks.push(chunk));
     doc.on("error", reject);
     doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.registerFont("body", join(process.cwd(), "lib/reports/fonts/inter.ttf"));
+    doc.registerFont("body", bodyFont);
     doc.registerFont("heading", join(process.cwd(), "lib/reports/fonts/manrope.ttf"));
     const logo = join(process.cwd(), "app/(auth)/login/delaro-lockup.png");
     let page = 0,
