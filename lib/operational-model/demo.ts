@@ -23,14 +23,14 @@ function process(id: string, operationalAreaId: string, name: string, sortOrder:
 }
 
 const processes = [
-  process("lead-intake", "sales", "Lead intake", 1, "A new enquiry arrives", "Captured enquiry", "Qualification can begin", "commercial"),
-  process("qualification", "sales", "Qualification", 2, "An enquiry is captured", "Qualified requirement", "Proposal work can begin", "commercial"),
-  process("proposal", "sales", "Proposal", 3, "Requirements are qualified", "Customer proposal", "Commercial review can begin", "commercial"),
+  process("lead-intake", "sales", "Lead intake", 1, "A new enquiry arrives", "A record of the request", "Sales can review the request", "commercial"),
+  process("qualification", "sales", "Qualification", 2, "An enquiry is captured", "A clear customer request", "Proposal work can begin", "commercial"),
+  process("proposal", "sales", "Proposal", 3, "Sales confirms what the customer needs", "Customer proposal", "Sales can review the price and timing", "commercial"),
   process("contracting", "sales", "Contracting", 4, "A proposal is accepted", "Signed customer agreement", "Order details move to operations", "commercial"),
-  process("order-handoff", "operations", "Order handoff", 1, "Customer agreement is signed", "Planning-ready work order", "Production scheduling can commit capacity", "planning"),
+  process("order-handoff", "operations", "From quote to order", 1, "The customer signs the agreement", "A complete work order", "The team can schedule production", "planning"),
   process("scheduling", "operations", "Scheduling", 2, "A work order is ready", "Committed production slot", "Delivery team receives the build plan", "planning"),
   process("delivery-process", "operations", "Delivery", 3, "Production is complete", "Confirmed shipment and receipt", "Finance can issue the final invoice", "delivery"),
-  process("billing", "finance", "Billing", 1, "Delivery is confirmed", "Customer invoice", "Collections clock begins", "finance-team"),
+  process("billing", "finance", "Billing", 1, "Delivery is confirmed", "Customer invoice", "Finance tracks when payment is due", "finance-team"),
   process("collections", "finance", "Collections", 2, "An invoice reaches its due date", "Settled account", "Cash position and customer record are updated", "finance-team"),
 ];
 
@@ -44,21 +44,28 @@ function step(id: string, processId: string, stepType: ProcessStep["stepType"], 
 }
 
 const steps: ProcessStep[] = [
-  step("handoff-input", "order-handoff", "input", "Receive approved quote and signed terms", 1, "commercial", { description: "Commercial sends the accepted scope, price, delivery date, and customer requirements.", expectedDurationMinutes: 20 }),
-  step("handoff-review", "order-handoff", "process", "Check specifications and capacity", 2, "planning", { description: "Planning reconciles quote details with material availability and the current production plan.", expectedDurationMinutes: 45, actualDurationMinutes: 95, notes: "Missing specifications are often clarified by email." }),
-  step("handoff-decision", "order-handoff", "decision", "Is the order ready to release?", 3, "planning", { decisionCriteria: "Specifications complete, materials identified, and promised date feasible.", approvalRequired: true, expectedDurationMinutes: 15 }),
-  step("handoff-action", "order-handoff", "action", "Release the work order", 4, "planning", { description: "Resolve exceptions with Sales before the job enters the live schedule.", expectedDurationMinutes: 30 }),
-  step("handoff-output", "order-handoff", "output", "Publish planning-ready order", 5, "planning", { description: "A complete order packet becomes the scheduling input.", automationMode: "assisted" }),
-  step("schedule-input", "scheduling", "input", "Receive planning-ready order", 1, "planning"),
-  step("schedule-decision", "scheduling", "decision", "Can capacity meet the promised date?", 2, "planning", { approvalRequired: true, decisionCriteria: "Material and machine capacity are available." }),
-  step("schedule-output", "scheduling", "output", "Commit production slot", 3, "planning"),
+  step("handoff-input", "order-handoff", "input", "Sales sends the signed quote", 1, "commercial", { description: "Sales includes the agreed price, delivery date and customer requirements.", expectedDurationMinutes: 20 }),
+  step("handoff-review", "order-handoff", "process", "Planning checks the order details", 2, "planning", { description: "The planner checks the drawings, materials and available production time.", expectedDurationMinutes: 45, actualDurationMinutes: 95, notes: "Missing specifications are often clarified by email." }),
+  step("handoff-decision", "order-handoff", "decision", "Can we meet the promised date?", 3, "planning", { decisionCriteria: "The planner checks that the details are complete and the materials will arrive in time.", approvalRequired: true, expectedDurationMinutes: 15 }),
+  step("handoff-action", "order-handoff", "action", "Planning releases the order", 4, "planning", { description: "Sales answers any open questions before the order goes ahead.", expectedDurationMinutes: 30 }),
+  step("handoff-output", "order-handoff", "output", "The scheduling team receives the order", 5, "planning", { description: "The team gets the drawings, materials list and delivery date in one place.", automationMode: "assisted" }),
+  step("schedule-input", "scheduling", "input", "Review the work order", 1, "planning"),
+  step("schedule-decision", "scheduling", "decision", "Can we finish on time?", 2, "planning", { approvalRequired: true, decisionCriteria: "Material and machine capacity are available." }),
+  step("schedule-output", "scheduling", "output", "Reserve production time", 3, "planning"),
   step("billing-input", "billing", "input", "Receive proof of delivery", 1, "finance-team"),
-  step("billing-process", "billing", "process", "Reconcile order and shipment", 2, "finance-team"),
+  step("billing-process", "billing", "process", "Check the shipment against the order", 2, "finance-team"),
   step("billing-output", "billing", "output", "Issue invoice", 3, "finance-team"),
-  ...processes.filter((item) => !["order-handoff", "scheduling", "billing"].includes(item.id)).flatMap((item) => [
-    step(`${item.id}-input`, item.id, "input", `Receive ${item.triggerDescription?.toLowerCase()}`, 1, item.ownerTeamId ?? "commercial"),
-    step(`${item.id}-process`, item.id, "process", `Complete ${item.name.toLowerCase()}`, 2, item.ownerTeamId ?? "commercial"),
-    step(`${item.id}-output`, item.id, "output", item.expectedOutput ?? "Completed work", 3, item.ownerTeamId ?? "commercial"),
+  ...([
+    ["lead-intake","commercial","Read the inquiry","Check the contact details","Save the request"],
+    ["qualification","commercial","Review the request","Ask about timing and budget","Confirm what the customer needs"],
+    ["proposal","commercial","Review the customer’s requirements","Estimate the cost and timing","Prepare the proposal"],
+    ["contracting","commercial","Check the agreed price","Confirm the delivery terms","Collect the signatures"],
+    ["delivery-process","delivery","Check the items against the order","Send the shipment","Confirm delivery"],
+    ["collections","finance-team","Check the outstanding balance","Follow up with the customer","Record the payment"],
+  ] as const).flatMap(([id,team,input,work,result]) => [
+    step(`${id}-input`, id, "input", input, 1, team),
+    step(`${id}-process`, id, "process", work, 2, team),
+    step(`${id}-output`, id, "output", result, 3, team),
   ]),
 ];
 
@@ -75,8 +82,8 @@ const dataAssets = [
 ];
 
 const constraints = [
-  { id: "spec-gap", organizationId, processId: "order-handoff", stepId: "handoff-review", systemId: null, issueDescription: "Approved quotes reach planning without a complete specification.", severity: "high" as const, frequency: "frequent" as const, status: "investigating" as const, clientVisible: true },
-  { id: "capacity-gap", organizationId, processId: "scheduling", stepId: "schedule-decision", systemId: "erp", issueDescription: "Capacity is reconciled manually before a delivery date can be committed.", severity: "medium" as const, frequency: "frequent" as const, status: "planned" as const, clientVisible: true },
+  { id: "spec-gap", organizationId, processId: "order-handoff", stepId: "handoff-review", systemId: null, issueDescription: "Sales sometimes sends a quote without the details the planner needs.", severity: "high" as const, frequency: "frequent" as const, status: "investigating" as const, clientVisible: true },
+  { id: "capacity-gap", organizationId, processId: "scheduling", stepId: "schedule-decision", systemId: "erp", issueDescription: "The planner has to check two schedules before promising a delivery date.", severity: "medium" as const, frequency: "frequent" as const, status: "planned" as const, clientVisible: true },
   { id: "billing-gap", organizationId, processId: "billing", stepId: "billing-process", systemId: null, issueDescription: "Shipment confirmation reaches Finance after delivery.", severity: "medium" as const, frequency: "occasional" as const, status: "open" as const, clientVisible: true },
 ];
 
@@ -113,7 +120,7 @@ export const demoOperationalModel: ClientOperationalModel = {
     { id: "schedule-reliability", organizationId, processId: "scheduling", stepId: null, name: "Schedule reliability", definition: "Orders committed by the promised date", unit: "%", desiredDirection: "increase", baselineValue: 76, targetValue: 90, actualValue: 79, actualMeasuredAt: "2026-10-06T12:00:00.000Z", clientVisible: true },
   ],
   publications: [
-    { organizationId, constraintId: "spec-gap", rootCauseSummary: "Quote and planning records use different required-field checklists.", businessConsequenceSummary: "Planning pauses while Sales confirms details, delaying the production slot.", measuredDelayMinutes: 180, opportunitySummaryId: "opp-summary-handoff", initiativeId: "initiative-quote-order" },
+    { organizationId, constraintId: "spec-gap", rootCauseSummary: "Sales and planning use different checklists.", businessConsequenceSummary: "The planner has to wait for Sales to reply before scheduling the order.", measuredDelayMinutes: 180, opportunitySummaryId: "opp-summary-handoff", initiativeId: "initiative-quote-order" },
     { organizationId, constraintId: "capacity-gap", rootCauseSummary: "Current capacity is spread across the ERP and an offline planning sheet.", businessConsequenceSummary: "Promised dates are harder to confirm with confidence.", measuredDelayMinutes: 90, opportunitySummaryId: "opp-summary-capacity", initiativeId: "initiative-capacity" },
     { organizationId, constraintId: "billing-gap", rootCauseSummary: "Delivery confirmation is sent after the dispatch handoff.", businessConsequenceSummary: "Invoices begin later than they could.", measuredDelayMinutes: null, opportunitySummaryId: null, initiativeId: null },
   ],

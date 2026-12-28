@@ -59,8 +59,7 @@
   justify-content: flex-end;
   gap: 4px 22px;
 }
-.dash .plan-link,
-.plan-resources a {
+.dash .plan-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -70,7 +69,6 @@
   width: fit-content;
 }
 .dash .plan-link:hover,
-.plan-resources a:hover,
 .plan-inbox li a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -119,7 +117,7 @@
   letter-spacing: -0.042em;
   line-height: 1.17;
 }
-.dash :is(.plan-grid, .plan-phases) p,
+.dash :is(.plan-grid, .plan-outline) p,
 .dash.client-help article p {
   color: var(--op-muted);
   font-size: 15px;
@@ -148,12 +146,11 @@
 .plan-inbox {
   padding-top: 14px;
 }
-.dash :is(.plan-inbox, .plan-phases) h2 {
+.dash :is(.plan-inbox, .plan-outline) h2 {
   font-size: 22px;
   margin-bottom: 15px;
 }
-.plan-grid .plan-link,
-.plan-phases .plan-link {
+.plan-grid .plan-link {
   margin-top: 9px;
 }
 .plan-inbox ul {
@@ -172,55 +169,51 @@
   color: var(--op-muted);
   font-size: 13px;
 }
-.plan-resources {
+.dash .plan-focus .plan-next {
   border-top: var(--line);
-  margin-top: 20px;
-  display: grid;
+  padding-top: 18px;
+  margin-top: 24px;
+  font-size: 14px;
 }
-.plan-resources a {
-  justify-content: space-between;
-  width: 100%;
-  color: var(--op-muted);
-}
-.plan-phases details,
+.plan-outline,
 .client-help article {
   border-top: var(--line);
 }
-.plan-phases summary {
+.plan-outline summary {
+  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 16px;
-  cursor: pointer;
-  list-style: none;
-  padding: 17px 6px;
+  gap: 10px;
+  padding-block: 18px;
   font-size: 16px;
 }
-.plan-phases summary::-webkit-details-marker {
-  display: none;
-}
-.plan-phases summary svg {
-  flex: none;
-}
-.plan-phases summary span:nth-child(2) {
-  margin-right: auto;
-}
-.plan-phases .step-number,
-.plan-phases small {
-  color: var(--op-muted);
-  font-size: 13px;
-}
-.plan-phases details[open] summary svg {
+.plan-outline[open] summary svg {
   transform: rotate(180deg);
 }
-.plan-phases summary:hover,
-.plan-phases summary[aria-current] :is(.step-number, small) {
+.plan-outline ol {
+  padding-left: 22px;
+  margin: 0;
+  max-width: 70ch;
+}
+.plan-outline li {
+  padding: 10px 0 12px 6px;
+}
+.plan-outline li[aria-current] strong {
   color: var(--op-accent);
 }
-.plan-phases details > div {
-  padding: 0 10px 14px 39px;
+.plan-outline strong {
+  font-size: 16px;
+  font-weight: 550;
 }
-.plan-phases p + p {
-  margin-top: 6px;
+.plan-outline p {
+  margin-top: 4px;
+}
+#client-navigation .nav-link {
+  gap: 10px;
+  padding-inline: 8px;
+}
+#client-navigation .nav-link svg {
+  flex: none;
 }
 .client-help article {
   display: flex;
@@ -259,14 +252,6 @@
   }
 }
 @media (max-width: 600px) {
-  .plan-phases summary {
-    gap: 10px;
-    font-size: 15px;
-    padding-inline: 0;
-  }
-  .plan-phases details > div {
-    padding-left: 26px;
-  }
   .plan-focus {
     padding: 20px;
   }

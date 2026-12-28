@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { engagementIndex, plan } from "@/lib/operating/engagement";
+import {
+  engagementGuidance,
+  engagementIndex,
+  plan,
+} from "@/lib/operating/engagement";
 import { needsAttention, type ClientDecision } from "@/lib/decisions/types";
 import { ArrowIcon, ChevronIcon } from "@/components/layout/icons";
 
@@ -26,6 +30,7 @@ export function EngagementPlan({
   range: number;
 }) {
   const index = engagementIndex(stage);
+  const guidance = engagementGuidance(stage);
   const current = index === null ? null : plan[index];
   const requests = readOnly
     ? []
@@ -38,14 +43,14 @@ export function EngagementPlan({
     <main className="dash client-plan">
       <header className="dash-head">
         <div>
-          <h1>Engagement plan</h1>
+          <h1>Your plan</h1>
           <p>{organization}</p>
         </div>
         <a
           className="plan-link"
           href={"/overview?view=performance&range=" + range}
         >
-          View performance <ArrowIcon size={16} />
+          View dashboard <ArrowIcon size={16} />
         </a>
       </header>
       {requests.length > 0 && (
@@ -59,38 +64,39 @@ export function EngagementPlan({
         <section className="plan-focus" aria-labelledby="focus-title">
           <p className="plan-caption">
             {index !== null
-              ? "Current stage · " + (index + 1) + " of " + plan.length
-              : "Engagement"}
+              ? "Step " + (index + 1) + " of " + plan.length
+              : "Your plan"}
           </p>
-          <h2 id="focus-title">{current?.name ?? "Stage pending"}</h2>
-          <p>
-            {current?.purpose ?? "Your Delaro lead will confirm the next step."}
-          </p>
+          <h2 id="focus-title">{current?.name ?? "Getting started"}</h2>
+          <p>{guidance?.delaro ?? "We’ll confirm the next step with you."}</p>
           <div className="plan-track" aria-hidden="true">
             {plan.map((step, i) => (
               <span key={step.name} data-current={index === i} />
             ))}
           </div>
-          {current && (
+          {guidance && (
             <>
-              <h3>What Delaro does</h3>
-              <p>{current.delaro}</p>
-              <h3>How to prepare</h3>
-              <p>{current.client}</p>
-              <Link href={current.href} className="plan-link">
-                {current.link} <ArrowIcon size={16} />
-              </Link>
+              <h3>For your next conversation</h3>
+              <p>{guidance.client}</p>
+              {guidance.href && (
+                <Link href={guidance.href} className="plan-link">
+                  {guidance.link} <ArrowIcon size={16} />
+                </Link>
+              )}
             </>
+          )}
+          {index !== null && plan[index + 1] && (
+            <p className="plan-next">Next up · {plan[index + 1].name}</p>
           )}
         </section>
         <aside className="plan-inbox" aria-labelledby="plan-action">
           <h2 id="plan-action" tabIndex={-1}>
-            {readOnly ? "Your access" : "Needs your input"}
+            {readOnly ? "Your access" : "Waiting for you"}
           </h2>
           {readOnly ? (
             <p>
-              You can review the engagement and team decisions. Your account has
-              read-only access.
+              You can see your team’s decisions. Only assigned team members can
+              respond.
             </p>
           ) : requests.length ? (
             <ul>
@@ -101,59 +107,34 @@ export function EngagementPlan({
                   >
                     <span>{item.title}</span>
                     <small>
-                      {item.dueDate
-                        ? "Due " + dateLabel(item.dueDate)
-                        : "No due date"}{" "}
-                      · {item.canRespond ? "Review request" : "View discussion"}
+                      {item.dueDate && "Due " + dateLabel(item.dueDate) + " · "}
+                      {item.canRespond ? "Review request" : "View discussion"}
                     </small>
                   </a>
                 </li>
               ))}
             </ul>
           ) : (
-            <p>
-              No decisions are waiting for you. When your team requests a
-              response, you’ll see it here.
-            </p>
+            <p>Nothing needs your approval or reply right now.</p>
           )}
           <Link className="plan-link" href="/decisions">
-            View all decisions <ArrowIcon size={16} />
+            All decisions <ArrowIcon size={16} />
           </Link>
-          <div className="plan-resources">
-            <h3>Useful links</h3>
-            {current?.href !== "/documents" && (
-              <Link href="/documents">
-                Shared files <ArrowIcon size={16} />
-              </Link>
-            )}
-            <Link href="/help">
-              Using your workspace <ArrowIcon size={16} />
-            </Link>
-          </div>
         </aside>
       </div>
-      <section className="plan-phases" aria-labelledby="plan-stages">
-        <h2 id="plan-stages">All stages</h2>
-        {plan.map((step, i) => (
-          <details key={step.name} name="stages">
-            <summary aria-current={i === index ? "step" : undefined}>
-              <span className="step-number">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span>{step.name}</span>
-              {i === index && <small>Current</small>}
-              <ChevronIcon size={18} />
-            </summary>
-            <div>
-              <p>{step.delaro}</p>
-              <p>{step.client}</p>
-              <Link className="plan-link" href={step.href}>
-                {step.link} <ArrowIcon size={16} />
-              </Link>
-            </div>
-          </details>
-        ))}
-      </section>
+      <details className="plan-outline">
+        <summary>
+          How it works <ChevronIcon size={17} />
+        </summary>
+        <ol>
+          {plan.map((step, i) => (
+            <li key={step.name} aria-current={i === index ? "step" : undefined}>
+              <strong>{step.name}</strong>
+              <p>{step.summary}</p>
+            </li>
+          ))}
+        </ol>
+      </details>
     </main>
   );
 }

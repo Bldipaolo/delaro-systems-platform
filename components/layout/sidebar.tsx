@@ -31,9 +31,9 @@ const navigation = [
     ],
   },
   {
-    label: "Engagement",
+    label: "Working together",
     items: [
-      { label: "Operations", href: "/operations", icon: MapIcon },
+      { label: "How work gets done", href: "/operations", icon: MapIcon },
       { label: "Improvements", href: "/improvements", icon: InitiativeIcon },
       { label: "Decisions", href: "/decisions", icon: DecisionIcon },
       { label: "Files", href: "/documents", icon: FolderIcon },

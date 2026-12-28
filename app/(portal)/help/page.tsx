@@ -7,8 +7,8 @@ export default function HelpPage() {
   const topics = [
     [
       "Where do we start?",
-      "Check your current stage, what Delaro is working on and how to prepare for your next conversation.",
-      "Engagement plan",
+      "See what we’re working on and what to bring to your next conversation.",
+      "Your plan",
       "/overview?view=engagement",
     ],
     [

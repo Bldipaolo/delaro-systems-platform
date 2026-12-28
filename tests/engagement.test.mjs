@@ -3,21 +3,30 @@ import assert from "node:assert/strict";
 import {
   engagementStages,
   engagementIndex,
+  engagementGuidance,
   plan,
   showEngagement,
 } from "../lib/operating/engagement.ts";
 
 const empty = { flows: [], amounts: [], time: [], issues: 0 };
-test("every operator stage has a client step and an existing resource", () => {
+test("nine internal stages translate to three client steps with relevant guidance", () => {
   assert.deepEqual(
     engagementStages.map(engagementIndex),
-    [0, 1, 2, 2, 2, 3, 4, 5, 5],
+    [0, 0, 1, 1, 1, 1, 2, 2, 2],
   );
   assert.equal(engagementIndex("__proto__"), null);
   assert.equal(engagementIndex("unknown"), null);
-  assert.equal(plan.length, 6);
-  for (const step of plan) {
-    assert.ok(step.client && step.delaro && step.purpose);
+  assert.equal(plan.length, 3);
+  assert.equal(engagementGuidance("unknown"), null);
+  assert.equal(engagementGuidance("onboarding").href, undefined);
+  assert.equal(engagementGuidance("map").href, "/operations");
+  assert.equal(engagementGuidance("architect").href, "/decisions");
+  for (const stage of engagementStages) {
+    const step = engagementGuidance(stage);
+    assert.ok(
+      step.client && step.delaro && plan[engagementIndex(stage)].summary,
+    );
+    if (!step.href) continue;
     assert.match(
       step.href,
       /^\/(documents|operations|improvements|decisions|impact)$/,

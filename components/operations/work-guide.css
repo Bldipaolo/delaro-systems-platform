@@ -1,0 +1,169 @@
+.dash.work-guide {
+  max-width: 1420px;
+  padding-top: clamp(24px, 3vw, 50px);
+  gap: clamp(24px, 3vw, 42px);
+}
+.work-guide .work-choice {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 290px);
+  font-size: 13px;
+  color: var(--op-muted);
+}
+.work-choice select {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: var(--line);
+  border-radius: 6px;
+  background: var(--op-surface);
+  font: inherit;
+  font-size: 15px;
+  color: var(--op-ink);
+  cursor: pointer;
+}
+.work-guide .work-welcome {
+  max-width: 64ch;
+  padding-block: 28px;
+  border-top: var(--line);
+}
+.work-guide .work-welcome p {
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+.work-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: clamp(32px, 5vw, 90px);
+}
+.work-columns > section,
+.work-columns > aside {
+  min-width: 0;
+}
+.work-guide p,
+.work-guide dd {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--op-muted);
+  margin: 6px 0;
+}
+.work-guide .work-area {
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--op-accent);
+  margin-top: 0;
+}
+.dash .work-columns h2,
+.dash .work-welcome h2 {
+  font-size: clamp(23px, 2.2vw, 32px);
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+.work-guide .work-boundary {
+  display: grid;
+  gap: 3px;
+  margin: 18px 0;
+}
+.work-boundary strong,
+.work-guide dt {
+  font-size: 13px;
+  color: var(--op-ink);
+  font-weight: 550;
+}
+.work-list {
+  list-style: none;
+  counter-reset: step;
+  margin: 24px 0;
+  padding: 0;
+  border-bottom: var(--line);
+}
+.work-list li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  counter-increment: step;
+  border-top: var(--line);
+}
+.work-list li::before {
+  content: counter(step, decimal-leading-zero);
+  padding-top: 21px;
+  color: var(--op-accent);
+  font-size: 13px;
+}
+.work-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  gap: 12px;
+  font-size: 16px;
+  min-height: 52px;
+  padding: 18px 0;
+}
+.work-guide summary::-webkit-details-marker {
+  display: none;
+}
+.work-guide summary:hover {
+  color: var(--op-accent);
+}
+.work-guide :is(summary, select, a):focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 3px;
+}
+.work-guide summary svg {
+  flex: none;
+  color: var(--op-muted);
+}
+.work-guide details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.work-guide summary small {
+  display: block;
+  color: var(--op-accent);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.work-guide details[open] {
+  padding-bottom: 16px;
+}
+.work-guide details[open] > summary {
+  padding-bottom: 8px;
+}
+.work-guide dl div,
+.work-extra > div {
+  margin-top: 12px;
+}
+.work-guide .work-findings {
+  background: var(--op-surface-soft);
+  border: var(--line);
+  border-radius: var(--op-radius);
+  padding: 22px 24px 4px;
+  margin-bottom: 20px;
+}
+.dash .work-findings h2 {
+  font-size: 21px;
+  margin-bottom: 17px;
+}
+.work-findings details,
+.work-extra {
+  border-top: var(--line);
+}
+.work-columns aside > .plan-link {
+  margin-top: 10px;
+}
+@media (max-width: 970px) {
+  .work-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .work-guide .dash-head {
+    flex-wrap: wrap;
+  }
+  .work-guide .work-choice {
+    width: 100%;
+  }
+}
