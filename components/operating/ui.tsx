@@ -27,11 +27,13 @@ export function PeriodSelector({
   end,
   params = {},
   monthly = false,
+  documentNavigation = false,
 }: {
   range: number;
   end: string;
   params?: Record<string, string | undefined>;
   monthly?: boolean;
+  documentNavigation?: boolean;
 }) {
   const key = monthly ? "months" : "range";
   const start = new Date(end);
@@ -52,15 +54,15 @@ export function PeriodSelector({
           for (const [k, v] of Object.entries(params))
             if (typeof v === "string" && k !== "page") query.set(k, v);
           query.set(key, String(n));
-          return (
-            <Link
-              key={n}
-              href={"?" + query}
-              prefetch={false}
-              scroll={false}
-              aria-current={range === n ? "true" : undefined}
-            >
-              {n ? n + (monthly ? "M" : "D") : "All time"}
+          const href = "?" + query;
+          const current = range === n ? "true" : undefined;
+          const label = n ? n + (monthly ? "M" : "D") : "All time";
+          // Overview switches between two server-rendered views on one route.
+          return documentNavigation ? (
+            <a key={n} href={href} aria-current={current}>{label}</a>
+          ) : (
+            <Link key={n} href={href} prefetch={false} scroll={false} aria-current={current}>
+              {label}
             </Link>
           );
         })}

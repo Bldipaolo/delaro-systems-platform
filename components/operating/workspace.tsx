@@ -320,8 +320,8 @@ export function OverviewAnalytics({
         }
       >
         <div className="overview-tools">
-          <Link className="plan-link" href={"/overview?view=engagement&range=" + range}>Engagement plan →</Link>
-          <PeriodSelector range={range} end={end} params={{view:"performance"}} />
+          <a className="plan-link" href={"/overview?view=engagement&range=" + range}>Engagement plan →</a>
+          <PeriodSelector range={range} end={end} params={{ view: "performance" }} documentNavigation />
         </div>
       </PageHeader>
       {amounts.length ? (

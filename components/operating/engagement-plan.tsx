@@ -41,12 +41,12 @@ export function EngagementPlan({
           <h1>Engagement plan</h1>
           <p>{organization}</p>
         </div>
-        <Link
+        <a
           className="plan-link"
           href={"/overview?view=performance&range=" + range}
         >
           View performance <ArrowIcon size={16} />
-        </Link>
+        </a>
       </header>
       {requests.length > 0 && (
         <a className="plan-link plan-jump" href="#plan-action">
