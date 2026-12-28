@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/reports/pdf": ["./lib/reports/fonts/*.ttf", "./app/(auth)/login/delaro-lockup.png"],
+  },
   async redirects() {
     return [{ source: "/onboarding", destination: "/overview", permanent: false }];
   },

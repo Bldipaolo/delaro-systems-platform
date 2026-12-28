@@ -6,6 +6,12 @@ export default function HelpPage() {
   const signedIn = isSupabaseConfigured();
   const topics = [
     [
+      "Can I share a monthly summary?",
+      "Open Reports, choose a month and download a PDF for your team. The last full month opens automatically.",
+      "Reports",
+      "/reports",
+    ],
+    [
       "Where are our shared materials?",
       "Find plans and documents in Files. New uploads stay unavailable while they wait for a security scan.",
       "Files",

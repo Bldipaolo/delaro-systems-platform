@@ -5,6 +5,7 @@ import { usePathname, useSearchParams, useParams } from "next/navigation";
 import Link from "next/link";
 import {
   HelpIcon,
+  ReportIcon,
   FolderIcon,
   InitiativeIcon,
   CloseIcon,
@@ -32,6 +33,7 @@ const navigation = [
     label: "Working together",
     items: [
       { label: "Improvements", href: "/improvements", icon: InitiativeIcon },
+      { label: "Reports", href: "/reports", icon: ReportIcon },
       { label: "Files", href: "/documents", icon: FolderIcon },
     ],
   },
