@@ -2,7 +2,15 @@ import Link from "next/link";
 import { ArrowIcon } from "@/components/layout/icons";
 import { isSupabaseConfigured } from "@/lib/auth/context";
 
-export default function HelpPage() {
+import { Desk } from "@/components/support/desk";
+import type { Query } from "@/lib/support/data";
+
+export default async function HelpPage({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
+  const params = await searchParams;
   const signedIn = isSupabaseConfigured();
   const topics = [
     [
@@ -19,7 +27,7 @@ export default function HelpPage() {
     ],
     [
       "A workflow looks out of date",
-      "Check its latest activity. A gap in reporting can also mean no work came in. If a run is missing, tell your Delaro contact the workflow name and time.",
+      "Check its latest activity. A gap in reporting can also mean no work came in. If a run is missing, contact Delaro and include the time.",
       "Workflows",
       "/workflows",
     ],
@@ -46,24 +54,31 @@ export default function HelpPage() {
         <div>
           <h1>Get help</h1>
           <p>
-            Find your way around the workspace. For access changes, contact your
-            organization’s administrator.
+            {params.thread
+              ? "Support conversation"
+              : signedIn
+                ? "Find an answer or contact Delaro. Replies appear in Notifications."
+                : "Find your way around the workspace."}
           </p>
         </div>
       </header>
-      <section aria-label="Common questions">
-        {topics.map(([question, answer, label, href]) => (
-          <article key={href}>
-            <div>
-              <h2>{question}</h2>
-              <p>{answer}</p>
-            </div>
-            <Link className="help-link" href={href}>
-              {label} <ArrowIcon size={16} />
-            </Link>
-          </article>
-        ))}
-      </section>
+      <Desk params={params} />
+      {!params.thread && (
+        <section aria-label="Common questions">
+          <h2>Common questions</h2>
+          {topics.map(([question, answer, label, href]) => (
+            <article key={href}>
+              <div>
+                <h2>{question}</h2>
+                <p>{answer}</p>
+              </div>
+              <Link className="help-link" href={href}>
+                {label} <ArrowIcon size={16} />
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
     </main>
   );
 }

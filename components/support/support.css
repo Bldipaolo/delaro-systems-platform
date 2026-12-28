@@ -1,0 +1,180 @@
+.dash.support-page {
+  max-width: 1320px;
+  gap: 30px;
+  padding-top: clamp(24px, 3vw, 50px);
+}
+.support-area {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.support-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 32px);
+  align-items: start;
+}
+.support-card {
+  border: var(--line);
+  border-radius: var(--op-radius);
+  background: var(--op-surface);
+  padding: clamp(18px, 2vw, 30px);
+}
+.support-card,
+.support-thread,
+.support-compose,
+.support-compose label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.support-area .support-compose label {
+  gap: 8px;
+  font-weight: 500;
+}
+.support-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 16px;
+}
+.support-compose
+  :is(input:not([type="hidden"], [type="checkbox"]), textarea, select) {
+  color-scheme: dark;
+  min-width: 0;
+  width: 100%;
+  background: var(--op-canvas);
+  border: var(--line);
+  border-radius: 5px;
+  color: var(--op-ink);
+  min-height: 44px;
+  padding: 10px 12px;
+  font: 400 15px/1.5 var(--font-body);
+}
+.support-compose[aria-busy="true"] {
+  pointer-events: none;
+}
+.support-compose textarea {
+  resize: vertical;
+}
+.support-compose .support-check {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.support-check input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--op-accent);
+}
+.support-compose p {
+  font-size: 13px;
+  max-width: 64ch;
+}
+.support-area :is(button, a) {
+  cursor: pointer;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font: inherit;
+  color: var(--op-accent);
+}
+.support-area .support-primary {
+  background: var(--op-accent);
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 18px;
+  color: #092222;
+  font-weight: 600;
+}
+.support-area button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.support-text {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.support-area :is(a:not(.support-row), .support-text):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.support-area :focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 3px;
+}
+.support-area .support-row,
+.support-head,
+.support-nav {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.support-area .support-row {
+  border-top: var(--line);
+  padding-top: 16px;
+  color: var(--op-ink);
+}
+.support-row > div {
+  flex: 1 1 180px;
+}
+.support-row :is(h2, h3) {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 5px 0;
+}
+.support-row:hover :is(h2, h3),
+.support-area strong {
+  color: var(--op-accent);
+  font-weight: 500;
+}
+.support-area time {
+  color: var(--op-muted);
+}
+.support-nav {
+  width: fit-content;
+  gap: 22px;
+}
+.support-nav a {
+  color: var(--op-muted);
+  border-bottom: 2px solid transparent;
+}
+.support-nav a[aria-current] {
+  color: var(--op-ink);
+  border-color: var(--op-accent);
+}
+.support-thread {
+  max-width: 870px;
+}
+.support-message {
+  border-top: var(--line);
+  padding: 18px 0 4px;
+  scroll-margin-top: 100px;
+}
+.support-message p {
+  white-space: pre-wrap;
+  color: var(--op-ink);
+  font-size: 15px;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.support-area p[role="alert"] {
+  color: #ffb39d;
+}
+@media (max-width: 940px) {
+  .support-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .support-area :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .support-compose .support-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}

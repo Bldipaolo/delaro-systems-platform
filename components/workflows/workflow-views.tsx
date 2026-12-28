@@ -475,6 +475,7 @@ export function WorkflowDetail({
             {v.charAt(0).toUpperCase() + v.slice(1)}
           </Link>
         ))}
+        {production && <Link href={"/help?workflow=" + encodeURIComponent(workflow.id)}>Get help</Link>}
         {canConfigure && <Link href={"/internal/workflows?workflow=" + encodeURIComponent(workflow.id)}>Configuration ↗</Link>}
       </nav>
       {panel === "activity" ? (

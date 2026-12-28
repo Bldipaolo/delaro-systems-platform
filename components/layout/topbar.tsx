@@ -1,4 +1,5 @@
 "use client";
+import { Indicator } from "@/components/support/indicator";
 import { usePathname, useSearchParams } from "next/navigation";
 import { WorkflowRealtime } from "@/components/workflows/workflow-realtime";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export function Topbar({
         <span className="breadcrumb-separator">/</span>
         <strong>{title?.charAt(0).toUpperCase() + title.slice(1)}</strong>
       </div>
-      <div className="topbar-actions">
+      <div className="topbar-actions">{!demoMode && <Indicator/>}
         {!demoMode && !example && (["/overview", "/workflows", "/activity", "/impact", "/impact/records"].includes(path) || path.startsWith("/workflows/")) && <WorkflowRealtime enabled workflow={workflow} />}
         {demoMode && (
           <>

@@ -28,7 +28,7 @@ export default function PortalNotice() {
           We record security and activity information for troubleshooting and
           accountability. Agreement receipts link your account and workspace to
           a version and time. Request history includes your message and our
-          replies.
+          replies. We record which notifications you have read to show you new updates.
         </p>
       </section>
       <section>
@@ -36,7 +36,8 @@ export default function PortalNotice() {
         <p>
           Access depends on workspace membership and role. Shared records can be
           visible to other members. Delaro staff assigned to your workspace may
-          access records to deliver services. Privacy requests are visible in
+          access records to deliver services. Support conversations are visible
+          to the requester and Delaro staff assigned to that workspace. Privacy requests are visible in
           the portal to the requester and Delaro administrators for that
           workspace.
         </p>
