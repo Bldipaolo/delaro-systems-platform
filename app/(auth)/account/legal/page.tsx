@@ -35,6 +35,7 @@ export default async function LegalCenter({
     <main className="governance gov-solo">
       <nav>
         {records.ready && <Link href="/overview">← Workspace</Link>}
+        {records.ready && <Link href="/onboarding">Client onboarding</Link>}
         <Link href="/account">Account</Link>
         <form action={signOutAction}>
           <button>Sign out</button>

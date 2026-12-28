@@ -4,7 +4,6 @@ import { Wordmark, Horizon } from "./identity";
 import { usePathname, useSearchParams, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  MapIcon,
   HelpIcon,
   FolderIcon,
   DecisionIcon,
@@ -33,9 +32,8 @@ const navigation = [
   {
     label: "Working together",
     items: [
-      { label: "How work gets done", href: "/operations", icon: MapIcon },
+      { label: "Client onboarding", href: "/onboarding", icon: DecisionIcon },
       { label: "Improvements", href: "/improvements", icon: InitiativeIcon },
-      { label: "Decisions", href: "/decisions", icon: DecisionIcon },
       { label: "Files", href: "/documents", icon: FolderIcon },
     ],
   },

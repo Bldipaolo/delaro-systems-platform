@@ -1,8 +1,7 @@
 import { getCurrentUserContext } from "@/lib/auth/context";
 import { clientAnalytics } from "@/lib/data/workspace-analytics";
 import { OverviewAnalytics } from "@/components/operating/workspace";
-import { EngagementPlan } from "@/components/operating/engagement-plan";
-import { getClientDecisions } from "@/lib/data/decisions";
+import { redirect } from "next/navigation";
 import { reportFeed } from "@/lib/data/report-feed";
 import { periodDays, todayUTC } from "@/lib/operating/dashboard";
 import { showEngagement } from "@/lib/operating/engagement";
@@ -21,16 +20,7 @@ export default async function OverviewPage({
   const organization = ctx?.organization.name ?? demoOverview.organizationName;
   const range = periodDays(query.range);
   if (showEngagement(data, query.view)) {
-    const readOnly = ctx?.role === "read_only";
-    return (
-      <EngagementPlan
-        organization={organization}
-        range={range}
-        stage={ctx?.organization.engagementStage ?? "map"}
-        readOnly={readOnly}
-        decisions={readOnly ? [] : await getClientDecisions()}
-      />
-    );
+    redirect("/onboarding?range=" + range);
   }
   return (
     <OverviewAnalytics

@@ -7,15 +7,9 @@ export default function HelpPage() {
   const topics = [
     [
       "Where do we start?",
-      "See what we’re working on and what to bring to your next conversation.",
-      "Your plan",
-      "/overview?view=engagement",
-    ],
-    [
-      "How do I ask about a proposal?",
-      "Open the decision and choose Discuss to ask a question. Only an assigned approver can submit an approval.",
-      "Decisions",
-      "/decisions",
+      "Get ready for our first call or learn where to find your team’s workflows and results.",
+      "Client onboarding",
+      "/onboarding",
     ],
     [
       "Where are our shared materials?",

@@ -1,130 +1,145 @@
 import Link from "next/link";
+import type { WorkspaceAnalytics } from "@/lib/operating/analytics";
 import {
   engagementGuidance,
   engagementIndex,
   plan,
+  showEngagement,
 } from "@/lib/operating/engagement";
-import { needsAttention, type ClientDecision } from "@/lib/decisions/types";
 import { ArrowIcon, ChevronIcon } from "@/components/layout/icons";
-
-function dateLabel(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(date));
-}
 
 export function EngagementPlan({
   stage,
   organization,
-  decisions,
-  readOnly,
+  data,
   range,
 }: {
   stage: string;
   organization: string;
-  decisions: ClientDecision[];
-  readOnly: boolean;
+  data: WorkspaceAnalytics;
   range: number;
 }) {
-  const index = engagementIndex(stage);
-  const guidance = engagementGuidance(stage);
+  const starting = showEngagement(data);
+  const index = starting ? engagementIndex(stage) : null;
+  const guidance = starting ? engagementGuidance(stage) : null;
   const current = index === null ? null : plan[index];
-  const requests = readOnly
-    ? []
-    : decisions
-        .filter(needsAttention)
-        .sort((a, b) =>
-          (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
-        );
+  const dashboard = "/overview?view=performance&range=" + range;
+  const guide = "https://delaro-systems-website.vercel.app/onboarding#prepare";
   return (
     <main className="dash client-plan">
       <header className="dash-head">
         <div>
-          <h1>Your plan</h1>
+          <h1>Client onboarding</h1>
           <p>{organization}</p>
         </div>
-        <a
-          className="plan-link"
-          href={"/overview?view=performance&range=" + range}
-        >
+        <Link className="plan-link" href={dashboard}>
           View dashboard <ArrowIcon size={16} />
-        </a>
+        </Link>
       </header>
-      {requests.length > 0 && (
-        <a className="plan-link plan-jump" href="#plan-action">
-          {requests.length}{" "}
-          {requests.length === 1 ? "request needs" : "requests need"} your input{" "}
-          <ChevronIcon size={16} />
-        </a>
-      )}
       <div className="plan-grid">
         <section className="plan-focus" aria-labelledby="focus-title">
-          <p className="plan-caption">
-            {index !== null
-              ? "Step " + (index + 1) + " of " + plan.length
-              : "Your plan"}
-          </p>
-          <h2 id="focus-title">{current?.name ?? "Getting started"}</h2>
-          <p>{guidance?.delaro ?? "We’ll confirm the next step with you."}</p>
-          <div className="plan-track" aria-hidden="true">
-            {plan.map((step, i) => (
-              <span key={step.name} data-current={index === i} />
-            ))}
-          </div>
-          {guidance && (
+          {starting ? (
             <>
-              <h3>For your next conversation</h3>
-              <p>{guidance.client}</p>
-              {guidance.href && (
+              <p className="plan-caption">
+                {index === null
+                  ? "Welcome"
+                  : "Step " + (index + 1) + " of " + plan.length}
+              </p>
+              <h2 id="focus-title">{current?.name ?? "Getting started"}</h2>
+              <p>
+                {guidance?.delaro ??
+                  "Your Delaro contact will confirm the next step with you."}
+              </p>
+              {index !== null && (
+                <div className="plan-track" aria-hidden="true">
+                  {plan.map((step, i) => (
+                    <span key={step.name} data-current={index === i} />
+                  ))}
+                </div>
+              )}
+              <h3>What you can do now</h3>
+              <p>
+                {guidance?.client ??
+                  "Bring an example of a task you’d like to make easier."}
+              </p>
+              {guidance?.href ? (
                 <Link href={guidance.href} className="plan-link">
                   {guidance.link} <ArrowIcon size={16} />
                 </Link>
+              ) : (
+                <a href={guide} className="plan-link">
+                  Prepare for our call <ArrowIcon size={16} />
+                </a>
               )}
             </>
-          )}
-          {index !== null && plan[index + 1] && (
-            <p className="plan-next">Next up · {plan[index + 1].name}</p>
+          ) : data.flows.length === 0 ? (
+            <>
+              <p className="plan-caption">Welcome to your workspace</p>
+              <h2 id="focus-title">See your team’s results</h2>
+              <p>
+                Open your dashboard to review activity and results shared with
+                your team.
+              </p>
+              <Link className="plan-link" href={dashboard}>
+                Open overview <ArrowIcon size={16} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="plan-caption">Welcome to your workspace</p>
+              <h2 id="focus-title">Start with your team’s work</h2>
+              <p>
+                Open a workflow to see when it last ran and what happened. You
+                can check each run or look at the results for your whole team.
+              </p>
+              <Link className="plan-link" href="/workflows">
+                See workflows <ArrowIcon size={16} />
+              </Link>
+              <h3>How much time are we saving?</h3>
+              <p>
+                Impact shows time or money saved when there’s enough
+                information. You can see how each estimate was calculated.
+              </p>
+              <Link className="plan-link" href="/impact">
+                See impact <ArrowIcon size={16} />
+              </Link>
+            </>
           )}
         </section>
-        <aside className="plan-inbox" aria-labelledby="plan-action">
-          <h2 id="plan-action" tabIndex={-1}>
-            {readOnly ? "Your access" : "Waiting for you"}
-          </h2>
-          {readOnly ? (
-            <p>
-              You can see your team’s decisions. Only assigned team members can
-              respond.
-            </p>
-          ) : requests.length ? (
+        <aside className="plan-inbox" aria-labelledby="team-heading">
+          <h2 id="team-heading">Your workflows</h2>
+          {data.flows.length ? (
             <ul>
-              {requests.slice(0, 3).map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={"/decisions#decision-" + encodeURIComponent(item.id)}
-                  >
-                    <span>{item.title}</span>
+              {data.flows.map((flow) => (
+                <li key={flow.id}>
+                  <Link href={"/workflows/" + encodeURIComponent(flow.id)}>
+                    <span>{flow.name} →</span>
                     <small>
-                      {item.dueDate && "Due " + dateLabel(item.dueDate) + " · "}
-                      {item.canRespond ? "Review request" : "View discussion"}
+                      {flow.days.some((day) => day.runs > 0)
+                        ? "View run history"
+                        : flow.reported
+                          ? "View reporting details"
+                          : "No runs recorded yet"}
                     </small>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p>Nothing needs your approval or reply right now.</p>
+            <p>
+              When Delaro shares a workflow with your team, it will appear here.
+              You don’t need to set anything up.
+            </p>
           )}
-          <Link className="plan-link" href="/decisions">
-            All decisions <ArrowIcon size={16} />
+          <h3>Need a hand?</h3>
+          <Link className="plan-link" href="/help">
+            Get help <ArrowIcon size={16} />
           </Link>
         </aside>
       </div>
       <details className="plan-outline">
         <summary>
-          How it works <ChevronIcon size={17} />
+          How we’ll work together <ChevronIcon size={17} />
         </summary>
         <ol>
           {plan.map((step, i) => (
@@ -134,6 +149,9 @@ export function EngagementPlan({
             </li>
           ))}
         </ol>
+        <a className="plan-link" href={guide}>
+          First call guide on Delaro’s website <ArrowIcon size={16} />
+        </a>
       </details>
     </main>
   );

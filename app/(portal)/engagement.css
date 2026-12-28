@@ -169,12 +169,6 @@
   color: var(--op-muted);
   font-size: 13px;
 }
-.dash .plan-focus .plan-next {
-  border-top: var(--line);
-  padding-top: 18px;
-  margin-top: 24px;
-  font-size: 14px;
-}
 .plan-outline,
 .client-help article {
   border-top: var(--line);
@@ -256,20 +250,4 @@
     padding: 20px;
   }
 }
-.decision-entry:target {
-  border-color: var(--op-accent);
-}
-
-#plan-action {
-  scroll-margin-top: 110px;
-}
-@media (min-width: 961px) {
-  .dash .plan-jump {
-    display: none;
-  }
-}
-@media (max-width: 960px) {
-  .dash .plan-jump {
-    margin-block: -16px -8px;
-  }
-}
+.plan-inbox li span { overflow-wrap: anywhere; }

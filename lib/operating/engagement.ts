@@ -16,17 +16,17 @@ export const engagementStages = [
 // approval, delivery, measured result or completion of a previous step.
 export const plan = [
   {
-    name: "Understand the work",
+    name: "Walk us through it",
     summary:
       "We walk through a recent example with your team and find out where time gets lost.",
   },
   {
-    name: "Choose what to change",
+    name: "Choose a change",
     summary:
       "We explain the options, costs and trade-offs. You decide what goes ahead.",
   },
   {
-    name: "Make the change and check the results",
+    name: "See what changed",
     summary:
       "We test the change with your team and compare the results with how things worked before.",
   },
@@ -48,15 +48,13 @@ const guidance = {
   onboarding: {
     delaro: "We’ll ask someone on your team to walk us through a typical task.",
     client:
-      "Think of one thing that takes too long. A recent example is enough for our first conversation.",
+      "Pick one task. Roughly how often do you do it, and how long does it take?",
   },
   map: {
     delaro:
       "We’re writing down who does what, from the first request to the finished job.",
     client:
-      "When the steps are ready, check whether they match a normal day for your team.",
-    href: "/operations",
-    link: "See how work gets done",
+      "Pick a recent example and tell us where you had to wait or do something twice.",
   },
   diagnose: {
     delaro: "We’re looking at what causes delays or makes someone redo a task.",
@@ -78,8 +76,8 @@ const guidance = {
       "We’re laying out the proposed change, what it costs and which decisions stay with your team.",
     client:
       "Check what would change for the people doing the work. You can ask questions before anyone approves it.",
-    href: "/decisions",
-    link: "Review decisions",
+    href: "/improvements",
+    link: "Review the proposed change",
   },
   implement: {
     delaro:

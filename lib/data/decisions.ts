@@ -13,7 +13,7 @@ export async function getDemoDecisionState(): Promise<DemoDecisionState> {
   try { return JSON.parse(raw) as DemoDecisionState; } catch { return {}; }
 }
 
-export async function getClientDecisions(): Promise<ClientDecision[]> {
+export async function getImprovementApprovals(): Promise<ClientDecision[]> {
   if (!isSupabaseConfigured()) {
     const state = await getDemoDecisionState();
     return demoDecisions.map((item) => {
@@ -39,6 +39,7 @@ export async function getClientDecisions(): Promise<ClientDecision[]> {
   const { data: decisions, error } = await supabase.from("decisions")
     .select("id,kind,risk_level,status,title,context,why_needed,recommendation,financial_consequence,operational_consequence,due_date,requested_from_membership_id,requested_by_membership_id,process_id,opportunity_id,initiative_id,selected_outcome,decided_at")
     .eq("organization_id", organizationId).eq("client_visible", true)
+    .eq("kind", "approval").not("initiative_id", "is", null).in("status", ["open", "in_discussion"])
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Unable to load decisions: ${error.message}`);
   if (!decisions?.length) return [];

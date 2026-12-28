@@ -60,6 +60,8 @@ export function AccountPasswordForm({ mode = "setup" }: { mode?: "recovery" | "s
   const requirements = passwordRequirements(password);
   if (success && mode === "recovery") return <div className="auth-success" role="status"><p>{message}</p><Link className="auth-button" href="/login">Return to sign in <span>→</span></Link></div>;
 
+  if (success) return <div className="auth-success" role="status"><p>{message}</p><Link className="auth-button" href="/onboarding">Continue to client onboarding <span>→</span></Link></div>;
+
   return <form className="auth-form" onSubmit={submit}>
     <label htmlFor="new-password">New password</label>
     <input id="new-password" type="password" autoComplete="new-password" minLength={minimumPasswordLength} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-requirements" disabled={pending} required/>

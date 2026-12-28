@@ -34,7 +34,7 @@ export async function respondToDecision(_previous: DecisionActionState, formData
     const state = await getDemoDecisionState();
     state[decisionId] = { ...state[decisionId], status: response, optionId: response === "approved" ? optionId : undefined, note };
     (await cookies()).set(demoDecisionCookie, JSON.stringify(state), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
-    revalidatePath("/decisions"); revalidatePath("/overview");
+    revalidatePath("/improvements"); revalidatePath("/overview");
     return { error: null, success: "Saved in this demo browser. No live action was taken." };
   }
 
@@ -62,7 +62,7 @@ export async function respondToDecision(_previous: DecisionActionState, formData
     .eq("requested_from_membership_id", context.membership.id).eq("status", "pending").select("id").maybeSingle();
   if (error) return initialError(error.message);
   if (!updated) return initialError("No pending approval was assigned to your account.");
-  revalidatePath("/decisions"); revalidatePath("/overview");
+  revalidatePath("/improvements"); revalidatePath("/overview");
   return { error: null, success: "Your response was recorded." };
 }
 
@@ -77,7 +77,7 @@ export async function commentOnDecision(_previous: DecisionActionState, formData
     const current = state[decisionId] ?? {};
     state[decisionId] = { ...current, comments: [...(current.comments ?? []).slice(-9), body] };
     (await cookies()).set(demoDecisionCookie, JSON.stringify(state), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
-    revalidatePath("/decisions");
+    revalidatePath("/improvements");
     return { error: null, success: "Comment saved in this demo browser." };
   }
   if (!z.string().uuid().safeParse(decisionId).success) return initialError("Invalid decision.");
@@ -91,6 +91,6 @@ export async function commentOnDecision(_previous: DecisionActionState, formData
   const { error } = await supabase.from("comments").insert({ organization_id: context.organization.id,
     decision_id: decisionId, author_membership_id: context.membership.id, body, client_visible: true });
   if (error) return initialError(error.message);
-  revalidatePath("/decisions");
+  revalidatePath("/improvements");
   return { error: null, success: "Comment added to the decision record." };
 }

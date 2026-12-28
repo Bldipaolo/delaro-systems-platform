@@ -21,7 +21,7 @@ function ExceptionRow({ item }: { item: OperationalException }) {
   return <article className="activity-exception-row">
     <div className="activity-row-top"><span className={`activity-severity severity-${item.severity}`}>{severityLabel[item.severity]}</span><span>{exceptionLabel[item.status]}</span></div>
     <h3>{item.title}</h3><p>{item.summary}</p>
-    <div className="activity-row-meta"><time dateTime={item.occurredAt}>{occurredAt(item.occurredAt)}</time>{item.decisionId && <Link href={`/decisions#decision-${encodeURIComponent(item.decisionId)}`}>Open decision →</Link>}</div>
+    <div className="activity-row-meta"><time dateTime={item.occurredAt}>{occurredAt(item.occurredAt)}</time></div>
   </article>;
 }
 

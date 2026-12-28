@@ -30,6 +30,5 @@ export function signalPeriod(signal: OperationalSignalView) {
 export function signalDestination(signal: OperationalSignalView) {
   if (signal.workflowId) return { label: signal.workflowName ?? "Related workflow", href: `/workflows/${signal.workflowId}` };
   if (signal.metricId) return { label: signal.metricName ?? "Related metric", href: "/impact" };
-  if (signal.processId) return { label: signal.processName ?? "Related process", href: "/operations" };
   return signal.sourceId ? { label: signal.sourceName ?? "Measurement source", href: "/impact" } : null;
 }

@@ -19,8 +19,8 @@ test("nine internal stages translate to three client steps with relevant guidanc
   assert.equal(plan.length, 3);
   assert.equal(engagementGuidance("unknown"), null);
   assert.equal(engagementGuidance("onboarding").href, undefined);
-  assert.equal(engagementGuidance("map").href, "/operations");
-  assert.equal(engagementGuidance("architect").href, "/decisions");
+  assert.equal(engagementGuidance("map").href, undefined);
+  assert.equal(engagementGuidance("architect").href, "/improvements");
   for (const stage of engagementStages) {
     const step = engagementGuidance(stage);
     assert.ok(
@@ -29,7 +29,7 @@ test("nine internal stages translate to three client steps with relevant guidanc
     if (!step.href) continue;
     assert.match(
       step.href,
-      /^\/(documents|operations|improvements|decisions|impact)$/,
+      /^\/(documents|improvements|impact)$/,
     );
   }
 });
@@ -55,7 +55,7 @@ test("preserve performance for historical reports, failures, impact or open issu
   }
 });
 
-test("the engagement queue excludes closed, answered and unassigned requests", async () => {
+test("the request filter excludes closed, answered and unassigned requests", async () => {
   const { needsAttention } = await import("../lib/decisions/types.ts");
   const request = {
     assignedToCurrentUser: true,

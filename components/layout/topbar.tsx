@@ -21,7 +21,7 @@ export function Topbar({
   const query = useSearchParams();
   const example = query.get("view") === "example" && !query.get("workflow");
   const workflow = path.startsWith("/workflows/") ? path.split("/")[2] : query.get("workflow");
-  const title = path === "/operations" ? "How work gets done" : path === "/documents" ? "Files" : path === "/help" ? "Get help" : path.split("/")[1]?.replaceAll("-", " ");
+  const title = path === "/onboarding" ? "Client onboarding" : path === "/documents" ? "Files" : path === "/help" ? "Get help" : path.split("/")[1]?.replaceAll("-", " ");
   return (
     <header className="topbar">
       <div className="breadcrumbs">

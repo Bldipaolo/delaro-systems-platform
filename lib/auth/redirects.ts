@@ -1,4 +1,4 @@
-const allowedAuthDestinations = new Set(["/account", "/overview", "/access-pending"]);
+const allowedAuthDestinations = new Set(["/account", "/onboarding", "/overview", "/access-pending"]);
 
 export function safeAuthRedirectPath(value: string | null | undefined, fallback = "/overview") {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;

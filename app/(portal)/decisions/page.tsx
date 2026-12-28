@@ -1,6 +1,5 @@
-import { DecisionWorkspace } from "@/components/decisions/decision-workspace";
-import { getClientDecisions } from "@/lib/data/decisions";
+import { redirect } from "next/navigation";
 
-export default async function DecisionsPage() {
-  return <DecisionWorkspace decisions={await getClientDecisions()}/>;
+export default function LegacyPage() {
+  redirect("/improvements");
 }

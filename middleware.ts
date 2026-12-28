@@ -34,7 +34,7 @@ export async function middleware(request: NextRequest) {
   if (!user && request.nextUrl.pathname !== "/login") {
     const destination = request.nextUrl.pathname === "/account" && request.nextUrl.searchParams.get("recovery") === "1"
       ? "/login?error=expired_link"
-      : "/login";
+      : request.nextUrl.pathname === "/onboarding" ? "/login?next=onboarding" : "/login";
     const redirect = NextResponse.redirect(new URL(destination, request.url));
     redirect.headers.set("Cache-Control", "private, no-store");
     return redirect;
