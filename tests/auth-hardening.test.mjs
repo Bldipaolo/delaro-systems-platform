@@ -94,8 +94,8 @@ test("a new account is invited and a duplicate-invite race resolves predictably"
   assert.equal(recovered.user.id, "raced-user");
 });
 
-test("onboarding returns to a fixed client route and never overrides password setup", () => {
-  assert.equal(authCallbackDestination({ next: "/onboarding" }), "/onboarding");
+test("retired onboarding returns to Overview and never overrides password setup", () => {
+  assert.equal(authCallbackDestination({ next: "/onboarding" }), "/overview");
   assert.equal(authCallbackDestination({ next: "//external.invalid/onboarding" }), "/overview");
   assert.equal(authCallbackDestination({ next: "/onboarding", type: "invite" }), "/account");
   assert.equal(authCallbackDestination({ next: "/onboarding", flow: "recovery" }), "/account?recovery=1");

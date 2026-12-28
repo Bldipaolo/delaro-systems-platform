@@ -1,4 +1,3 @@
-import "./onboarding.css";
 import { portfolioAnalytics } from "@/lib/data/workspace-analytics";
 import { ClientTable } from "@/components/operating/internal";
 import { PeriodSelector } from "@/components/operating/ui";

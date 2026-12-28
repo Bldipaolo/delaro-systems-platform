@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { authEmailCooldownSeconds, authEmailErrorMessage } from "@/lib/auth/email-errors";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm({ onboarding = false }: { onboarding?: boolean }) {
+export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [method, setMethod] = useState<"link" | "password">("password");
@@ -35,7 +35,7 @@ export function LoginForm({ onboarding = false }: { onboarding?: boolean }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (!error) {
         setPassword("");
-        window.location.assign(onboarding ? "/onboarding" : "/overview");
+        window.location.assign("/overview");
         return;
       }
       setMessage("Email or password not recognized. Please try again.");
@@ -47,7 +47,7 @@ export function LoginForm({ onboarding = false }: { onboarding?: boolean }) {
         setPending(false);
         return;
       }
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth/callback${onboarding ? "?next=/onboarding" : ""}`, shouldCreateUser: false } });
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth/callback`, shouldCreateUser: false } });
       setMessageIsError(Boolean(error));
       if (error) {
         const wait = authEmailCooldownSeconds(error);

@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   HelpIcon,
   FolderIcon,
-  DecisionIcon,
   InitiativeIcon,
   CloseIcon,
   DocumentIcon,
@@ -32,7 +31,6 @@ const navigation = [
   {
     label: "Working together",
     items: [
-      { label: "Client onboarding", href: "/onboarding", icon: DecisionIcon },
       { label: "Improvements", href: "/improvements", icon: InitiativeIcon },
       { label: "Files", href: "/documents", icon: FolderIcon },
     ],

@@ -319,10 +319,7 @@ export function OverviewAnalytics({
             : "Live operational performance, impact, and value across " + organization + "."
         }
       >
-        <div className="overview-tools">
-          <a className="plan-link" href={"/onboarding?range=" + range}>Client onboarding →</a>
-          <PeriodSelector range={range} end={end} params={{ view: "performance" }} documentNavigation />
-        </div>
+        <PeriodSelector range={range} end={end} documentNavigation />
       </PageHeader>
       {amounts.length ? (
         <>

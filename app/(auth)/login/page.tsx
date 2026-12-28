@@ -15,10 +15,9 @@ const loginErrors: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { error, next } = await searchParams;
-  const onboarding = next === "onboarding";
+  const { error } = await searchParams;
   const demoMode = !isSupabaseConfigured();
   return (
     <main className="auth-page">
@@ -37,17 +36,8 @@ export default async function LoginPage({
         </a>
         <div className="auth-copy">
           <p className="eyebrow">Client workspace</p>
-          <h1>{onboarding ? "Client onboarding" : "Welcome back."}</h1>
-          <p>
-            {onboarding
-              ? "Sign in to open your team’s workspace. First visit? Use the link in your invitation email to set a password first."
-              : "Sign in to see your team’s workflows, results and files."}
-          </p>
-        </div>
-        <div className="legal-links">
-          <a href="https://delaro-systems-website.vercel.app/onboarding">
-            New to Delaro? See how to get started →
-          </a>
+          <h1>Welcome back.</h1>
+          <p>Sign in to see your team’s workflows, results and files.</p>
         </div>
         {error && loginErrors[error] && (
           <p className="auth-message" role="alert">
@@ -62,14 +52,14 @@ export default async function LoginPage({
               pending until verified.
             </span>
             <Link
-              href={onboarding ? "/onboarding" : "/overview"}
+              href="/overview"
               className="auth-button"
             >
               Enter workspace <span>→</span>
             </Link>
           </div>
         ) : (
-          <LoginForm onboarding={onboarding} />
+          <LoginForm />
         )}
         <div className="legal-links">
           <Link href="/legal">Privacy notice</Link>

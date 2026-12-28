@@ -6,12 +6,6 @@ export default function HelpPage() {
   const signedIn = isSupabaseConfigured();
   const topics = [
     [
-      "Where do we start?",
-      "Get ready for our first call or learn where to find your team’s workflows and results.",
-      "Client onboarding",
-      "/onboarding",
-    ],
-    [
       "Where are our shared materials?",
       "Find plans and documents in Files. New uploads stay unavailable while they wait for a security scan.",
       "Files",
@@ -58,7 +52,7 @@ export default function HelpPage() {
               <h2>{question}</h2>
               <p>{answer}</p>
             </div>
-            <Link className="plan-link" href={href}>
+            <Link className="help-link" href={href}>
               {label} <ArrowIcon size={16} />
             </Link>
           </article>
