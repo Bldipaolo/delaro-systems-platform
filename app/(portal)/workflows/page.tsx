@@ -19,6 +19,11 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   const [data, p] = await Promise.all([clientAnalytics(), searchParams]);
   const range = periodDays(p.range),
     end = todayUTC();
+  if (!data.flows.length) {
+    return <main className="dash">
+      <PageHeader title="Workflows" description="No workflows have been added to this workspace yet." />
+    </main>;
+  }
   const options = ["All workflows", "Healthy", "Monitoring", "Issues"];
   const filter = options.includes(p.status ?? "") ? p.status! : options[0],
     q = typeof p.q === "string" ? p.q.trim() : "";
@@ -43,14 +48,14 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
     <main className="dash">
       <PageHeader
         title="Workflows"
-        description={flows.length === 1 ? flows[0].name : flows.length + " matching workflows"}
+        description={flows.length === 1 ? flows[0].name : flows.length === data.flows.length ? "Performance across all workflows." : flows.length + " matching workflows"}
       >
         <PeriodSelector range={range} end={end} params={{ status: filter, q, workflows }} />
       </PageHeader>
       {data.flows.length > 0 && (
         <WorkflowPicker options={data.flows.map(({ id, name }) => ({ id, name }))} selected={selected} />
       )}
-      <div className="panel strip dash-fleet" key={selection}>
+      {flows.length > 0 && <div className="panel strip dash-fleet" key={selection}>
         <HealthRing flows={flows} />
         <dl>
           <MetricCard label="Live workflows" value={number(liveCount(flows))} />
@@ -68,7 +73,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           />
           <MetricCard label="Value" {...clientPeriodValue(scope, stats.start, end, range + " days")} />
         </dl>
-      </div>
+      </div>}
       {flows.length === 1 && (
         <nav className="op-links" aria-label="Selected workflow">
           <Link href={"/workflows/" + flows[0].id + "?range=" + range}>Performance →</Link>
@@ -90,11 +95,8 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
         ))}
         {!flows.length && (
           <p className="panel dash-empty" role="status">
-            {!data.flows.length
-              ? "No workflows are available yet."
-              : !selected.length
-                ? "Select a workflow to see its executions."
-                : "No selected workflows match your search and status filters."}
+            {!selected.length ? "Select a workflow to see its runs." : "No workflows match these filters."}{" "}
+            <Link href={"/workflows?range=" + range}>Show all workflows →</Link>
           </p>
         )}
       </section>
@@ -132,10 +134,12 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             )}
           </form>
         </div>
-        <WorkflowTable rows={flows.map((flow) => ({ flow, data: scope }))} range={range} end={end} />
-        <small>
-          Estimates cover the selected period. Verified totals are cumulative. Trends show the last 14 days.
-        </small>
+        {flows.length > 0 && <>
+          <WorkflowTable rows={flows.map((flow) => ({ flow, data: scope }))} range={range} end={end} />
+          <small>
+            Estimates cover the selected period. Verified totals are cumulative. Trends show the last 14 days.
+          </small>
+        </>}
       </section>
     </main>
   );

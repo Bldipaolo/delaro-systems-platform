@@ -54,7 +54,7 @@ export function clientPeriodValue(data: WorkspaceAnalytics, start: string, end: 
     return {
       value: hours ? number.format(hours) + "h" + (minutes ? " " + number.format(minutes) + "m" : "")
         : number.format(minutes) + " min",
-      note: "Estimated gross manual time · " + runLabel(runs),
+      note: "Estimated manual time · " + runLabel(runs),
     };
   }
   if (estimates.length === 1) return estimateDisplay(estimates[0], period);

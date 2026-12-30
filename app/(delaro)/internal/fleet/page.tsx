@@ -85,7 +85,8 @@ export default async function Fleet({
   });
   return (
     <main className="dash">
-      <PageHeader title="Workflows" description="Execution health across authorized client workflows.">
+      <PageHeader title="Workflows" description="Compare runs, success rates and value by client.">
+        <Link className="outline" href={settings + "#connect-workflow"}>Connect workflow →</Link>
         <PeriodSelector
           params={{ ...p, workflows: picker.param, forClient: undefined }}
           range={range}
@@ -145,11 +146,11 @@ export default async function Fleet({
       {!!picker.options.length && (
         <WorkflowPicker options={picker.options} selected={picker.ids} path="/internal/fleet" />
       )}
-      <PortfolioStrip key={selection} clients={selected} range={range} end={end} fleet />
+      {rows.length > 0 && <PortfolioStrip key={selection} clients={selected} range={range} end={end} fleet />}
       <section className="workflow-volumes" aria-labelledby="execution-volume">
         <header className="panel-head">
           <h2 id="execution-volume">Execution volume</h2>
-          <Link
+          {rows.length > 0 && <Link
             href={{
               pathname: "/internal/results",
               query: {
@@ -159,7 +160,8 @@ export default async function Fleet({
             }}
           >
             Measurement &amp; value →
-          </Link>
+          </Link>}
+          {!rows.length && <Link href={settings}>Connection settings →</Link>}
         </header>
         {rows.map(({ c, f }) => (
           <Volume
@@ -181,19 +183,20 @@ export default async function Fleet({
           </p>
         )}
       </section>
-      <div className="panel-head">
-        <h2>Workflow registry</h2>
-        <Link href={settings + "#connect-workflow"}>Connect workflow →</Link>
-      </div>
-      <WorkflowTable
-        range={range}
-        end={end}
-        rows={rows.map(({ c, f }) => ({ flow: f, data: c.analytics, org: c.id, client: c.name }))}
-      />
-      <div className="panel-head">
-        {!!flows.length && <HealthRing flows={flows} />}
-        <Link href={settings}>Connection settings →</Link>
-      </div>
+      {rows.length > 0 && <>
+        <div className="panel-head">
+          <h2>Workflow details</h2>
+          <Link href={settings}>Connection settings →</Link>
+        </div>
+        <WorkflowTable
+          range={range}
+          end={end}
+          rows={rows.map(({ c, f }) => ({ flow: f, data: c.analytics, org: c.id, client: c.name }))}
+        />
+        <div className="panel-head">
+          <HealthRing flows={flows} />
+        </div>
+      </>}
     </main>
   );
 }

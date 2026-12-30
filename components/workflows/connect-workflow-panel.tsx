@@ -34,7 +34,7 @@ export function ConnectWorkflowPanel({
     <div className="workflow-connect-intro">
       <p className="eyebrow">Direct connection</p>
       <h2 id="connect-workflow-heading">Connect an existing workflow</h2>
-      <p>Register the workflow under {organization.name}, issue one scoped reporting credential, then send a real execution to verify the connection. No improvement or implementation record is required.</p>
+      <p>Register the workflow for {organization.name}, add its reporting credential in n8n and run it once to confirm the connection.</p>
       <ol className="workflow-connect-steps" aria-label="Connection steps">
         <li><span>01</span> Register</li>
         <li><span>02</span> Configure n8n</li>

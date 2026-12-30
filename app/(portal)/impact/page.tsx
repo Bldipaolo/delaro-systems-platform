@@ -1,3 +1,4 @@
+import { requireCurrentUserContext } from "@/lib/auth/context";
 import { workflowScope } from "@/lib/operating/workflow-scope";
 import { PageHeader, PeriodSelector } from "@/components/operating/ui";
 import { byMonth } from "@/lib/operating/dashboard";
@@ -13,7 +14,10 @@ export default async function ImpactPage({
   searchParams: Promise<{ id?: string; workflow?: string; view?: string; months?: string }>;
 }) {
   const { id, view, months, workflow } = await searchParams;
-  const example = !workflow && view === "example";
+  const context = await requireCurrentUserContext();
+  const allowExample = !context || context.organization.demoMode;
+  const example = allowExample && !workflow && view === "example";
+  if (view === "example" && !allowExample) redirect("/impact");
   const workspace = example ? illustrativeImpact : await clientAnalytics();
   const data = workflow ? workflowScope(workspace, [workflow]) : workspace;
   if (workflow && !data.flows.length) notFound();
@@ -52,9 +56,9 @@ export default async function ImpactPage({
         : <ImpactFigures records={records} key={(workflow ?? "all") + count} data={byMonth(data, count)} months={count} source={data} example={example} />}
       <nav className="op-links">
         {!example && (
-          <Link href={records}>Operational measures, estimates and supporting evidence →</Link>
+          <Link href={records}>View calculations and evidence →</Link>
         )}
-        {!workflow && <Link href={example ? "/impact" : "/impact?view=example"}>
+        {allowExample && !workflow && <Link href={example ? "/impact" : "/impact?view=example"}>
           {example ? "Back to workspace results" : "Preview with example data"} →
         </Link>}
       </nav>

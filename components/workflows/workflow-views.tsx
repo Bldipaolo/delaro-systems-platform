@@ -148,7 +148,7 @@ function ExecutionRow({ execution, workflowId }: { execution: WorkflowExecution;
       </div>
       <dl>
         <div>
-          <dt>Observed</dt>
+          <dt>Last update</dt>
           <dd>{observed(execution.lastEventAt)}</dd>
         </div>
         <div>
@@ -566,7 +566,7 @@ export function WorkflowDetail({
                           <dd>{formatCurrency(model.expectedAnnualValue, model.currencyCode)}</dd>
                         </div>
                         <div>
-                          <dt>Observed</dt>
+                          <dt>Last update</dt>
                           <dd>{formatCurrency(model.observedEconomicValue, model.currencyCode)}</dd>
                         </div>
                         <div>
@@ -818,41 +818,25 @@ export function WorkflowDetail({
                     <Badge state={r.status}>{statusLabel(r.status)}</Badge>
                   </Link>
                 ))}
-                {!last.length && <p>No execution reports yet.</p>}
+                {!last.length && <p>No runs yet.</p>}
               </div>
             </section>
             <section className="panel">
               <h2>Evidence &amp; records</h2>
               <div className="record-list">
                 {automatic && (
-                  <>
-                    <Link href={url("evidence")}>
-                      Runs <span>{number(automatic.count ?? 0)} in period →</span>
-                    </Link>
-                    <Link href={url("evidence")}>
-                      Last run <span>{automatic.days?.at(-1)?.day ?? "None in period"}</span>
-                    </Link>
-                    <Link href={impactUrl}>
-                      Value calculation{" "}
-                      <span>
-                        {estimateRange(automatic)} per run →
-                      </span>
-                    </Link>
-                  </>
+                  <Link href={impactUrl}>
+                    Value calculation <span>{estimateRange(automatic)} per run →</span>
+                  </Link>
                 )}
-                {(!automatic || metric) && (
-                  <>
-                    <Link href={url("evidence")}>
-                      Published readings <span>{chart.length} in period</span>
-                    </Link>
-                    <Link href={url("evidence")}>
-                      Baseline evidence <span>{reference ? "Verified" : "Pending"}</span>
-                    </Link>
-                  </>
-                )}
-                {(!automatic || workflow.publishedImplementation) && (
+                {metric && (
                   <Link href={url("evidence")}>
-                    Implementation <span>{workflow.publishedImplementation?.name ?? "Not published"}</span>
+                    {chart.length} readings in period <span>Baseline {reference ? "verified" : "pending"} →</span>
+                  </Link>
+                )}
+                {workflow.publishedImplementation && (
+                  <Link href={url("evidence")}>
+                    Implementation <span>{workflow.publishedImplementation.name} →</span>
                   </Link>
                 )}
                 <Link href={recordsUrl}>Measurement records →</Link>
@@ -880,8 +864,7 @@ export function WorkflowExecutionDetail({
       </Link>
       <header className="workflow-page-header">
         <div>
-          <h1>Execution {execution.externalExecutionId}</h1>
-          <p>A client-safe record of the authenticated outcome reported to Delaro.</p>
+          <h1>Run {execution.externalExecutionId}</h1>
         </div>
         <span className={`workflow-status workflow-status-${execution.status}`}>
           {statusLabel(execution.status)}
@@ -890,11 +873,11 @@ export function WorkflowExecutionDetail({
       <section className="execution-detail-ledger" aria-label="Execution details">
         <dl>
           <div>
-            <dt>Outcome</dt>
-            <dd>{statusLabel(execution.status)}</dd>
+            <dt>Workflow</dt>
+            <dd>{workflow.name}</dd>
           </div>
           <div>
-            <dt>Observed</dt>
+            <dt>Last update</dt>
             <dd>{observed(execution.lastEventAt)}</dd>
           </div>
           <div>
@@ -921,18 +904,11 @@ export function WorkflowExecutionDetail({
         <section className="workflow-warning">
           <span>Reported failure</span>
           <h2>{execution.errorSummary ?? "The workflow reported an unsuccessful outcome."}</h2>
-          <p>
-            {execution.errorCode ? `Reference: ${execution.errorCode}. ` : ""}Technical diagnostics and
-            private payload data remain available only to authorized Delaro operators.
-          </p>
+          {execution.errorCode && <p>Reference · {execution.errorCode}</p>}
         </section>
       )}
       <section className="execution-audit-note">
-        <h2>What this record means</h2>
-        <p>
-          Delaro received authenticated telemetry for this execution. It confirms the reported workflow
-          outcome, not the correctness of every underlying business action.
-        </p>
+        <p>This status comes from the workflow. A successful run alone doesn’t confirm the business outcome.</p>
       </section>
     </main>
   );

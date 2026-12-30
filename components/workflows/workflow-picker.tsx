@@ -18,6 +18,7 @@ export function WorkflowPicker({
   const [pending, startTransition] = useTransition();
   const [picked, setPicked] = useOptimistic(selected);
   const checked = new Set(picked);
+  if (options.length === 1 && checked.has(options[0].id)) return null;
 
   function update(ids: string[]) {
     const query = new URLSearchParams(params);

@@ -1,5 +1,5 @@
 import { workflowScope } from "@/lib/operating/workflow-scope";
-import { clientPeriodValue, estimateDisplay, valueWindow } from "@/lib/operating/workflow-value";
+import { clientPeriodValue, estimateDisplay, estimateRange, valueWindow } from "@/lib/operating/workflow-value";
 import { OperationsIcon, PerformanceIcon, DecisionIcon, ReviewIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import type { Report } from "@/lib/data/report-feed";
@@ -74,6 +74,11 @@ export function WorkflowTable({
   end: string;
   compact?: boolean;
 }) {
+  const ratesOnly = rows.some(({ flow }) => flow.estimate) && rows.every(({ flow, data }) =>
+    !data.time.some(t => t.workflow === flow.id) &&
+    !data.amounts.some(a => a.workflow === flow.id && a.hours !== null)
+  );
+  const timeTitle = ratesOnly ? "Estimate per run" : "Time impact";
   const titles = [
     "Workflow",
     ...(compact ? [] : ["Purpose"]),
@@ -81,7 +86,7 @@ export function WorkflowTable({
     "Executions (" + range + "D)",
     "Success rate",
     ...(compact ? [] : ["Primary metric"]),
-    "Time impact",
+    timeTitle,
     "Value",
     "14D trend",
     ...(!compact ? ["Issues"] : []),
@@ -132,9 +137,10 @@ export function WorkflowTable({
                     {f.measure || (f.estimate ? "Runs" : "Pending")}
                   </td>
                 )}
-                <td data-label="Time impact">
-                  {time.value}
-                  {time.value !== "Pending" && <small>{time.note}</small>}
+                <td data-label={timeTitle}>
+                  {ratesOnly ? (f.estimate ? estimateRange(f.estimate) : "—") : (
+                    <>{time.value}{time.value !== "Pending" && <small>{time.note}</small>}</>
+                  )}
                 </td>
                 <td data-label="Value">
                   {amounts.length ? (
@@ -188,7 +194,7 @@ export function Recent({ reports }: { reports: Report[] }) {
   return (
     <aside className="panel dash-recent">
       <h2>Recent activity</h2>
-      <small>Latest workflow reports · UTC</small>
+      <small>Latest runs · UTC</small>
       <ol>
         {reports.map((r) => (
           <li key={r.id} data-tone={r.status}>
@@ -220,7 +226,7 @@ export function Recent({ reports }: { reports: Report[] }) {
           </li>
         ))}
       </ol>
-      {!reports.length && <p>No reports in the last 30 days.</p>}
+      {!reports.length && <p>No runs in the last 30 days.</p>}
       <Link href="/activity">View full activity →</Link>
     </aside>
   );
@@ -256,7 +262,6 @@ export function OverviewAnalytics({
       <header className="panel-head">
         <div>
           <h2>Workflows</h2>
-          <p>Operational systems and their current performance.</p>
         </div>
         <Link href={"/workflows?range=" + range}>View all workflows →</Link>
       </header>
@@ -315,8 +320,8 @@ export function OverviewAnalytics({
         title={amounts.length ? organization : "Overview"}
         description={
           amounts.length
-            ? "Operational performance and measured impact across Delaro workflows."
-            : "Live operational performance, impact, and value across " + organization + "."
+            ? "Workflow performance and impact."
+            : "Workflow performance and impact for " + organization + "."
         }
       >
         <PeriodSelector range={range} end={end} documentNavigation />
@@ -413,9 +418,6 @@ export function OverviewAnalytics({
                   {latest ? "Last run " + reportDate(latest.date) + " UTC" : "No recent runs"}
                 </li>
               </ul>
-              <Link className="outline" href="/activity">
-                View all activity →
-              </Link>
             </aside>
             {summary}
             <Recent reports={reports} />

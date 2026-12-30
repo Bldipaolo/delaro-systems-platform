@@ -62,7 +62,7 @@ export function ClientIncidents({incidents}:{incidents:IncidentSummary[]}){
   const active=incidents.filter((item)=>["open","acknowledged","investigating","mitigating","monitoring"].includes(item.status));
   return <main className="content incidents-page"><header className="incident-client-header"><div><h1>Operational health</h1><p>Active issues, current response status, and reviewed updates from Delaro.</p></div><strong>{active.length} active</strong></header>{incidents.some((item)=>item.demo)&&<div className="workflow-demo-note"><strong>Illustrative demo incidents</strong><span>These records show the response experience and do not describe production events.</span></div>}
     <section className="incident-summary-line"><div><span>Requiring response</span><strong>{active.filter((item)=>!["monitoring"].includes(item.status)).length}</strong></div><div><span>Monitoring</span><strong>{active.filter((item)=>item.status==="monitoring").length}</strong></div><div><span>Resolved</span><strong>{incidents.filter((item)=>item.status==="resolved").length}</strong></div></section>
-    {incidents.length?<section className="incident-ledger client-incident-ledger">{incidents.map((item)=><IncidentRow incident={item} key={item.id}/>)}</section>:<section className="incident-empty"><h2>No published incidents</h2><p>There are no client-visible operational incidents in this workspace.</p></section>}
+    {incidents.length?<section className="incident-ledger client-incident-ledger">{incidents.map((item)=><IncidentRow incident={item} key={item.id}/>)}</section>:<section className="incident-empty"><h2>No incidents reported</h2></section>}
   </main>;
 }
 
@@ -72,6 +72,6 @@ export function ClientIncidentDetail({incident}:{incident:IncidentSummary}){
 
 export function IncidentOverview({incidents}:{incidents:IncidentSummary[]}){
   const active=incidents.filter((item)=>["open","acknowledged","investigating","mitigating","monitoring"].includes(item.status));
-  if(!active.length) return <section className="incident-overview"><div className="section-heading"><div><h2>Operational health</h2><p className="activity-section-intro">No published incident currently requires attention.</p></div><Link href="/incidents" className="text-link">View history →</Link></div></section>;
+  if(!active.length) return <section className="incident-overview"><div className="section-heading"><div><h2>Operational health</h2><p className="activity-section-intro">No active incidents reported.</p></div><Link href="/incidents" className="text-link">View history →</Link></div></section>;
   return <section className="incident-overview"><div className="section-heading"><div><h2>Operational health</h2><p className="activity-section-intro">{active.length} {active.length===1?"incident":"incidents"} currently active.</p></div><Link href="/incidents" className="text-link">Open incidents →</Link></div><div className="incident-overview-list">{active.slice(0,3).map((item)=><Link href={`/incidents/${item.id}`} key={item.id}>{badge(item)}<strong>{item.title}</strong><span>{incidentStatusLabel[item.status]}</span><small>Started {when(item.detectedAt)}</small></Link>)}</div></section>;
 }

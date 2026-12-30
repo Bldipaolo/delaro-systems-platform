@@ -116,18 +116,9 @@
   gap: 12px;
 }
 .topbar .breadcrumbs,
-.topbar .support-link,
-.topbar .internal-connect-action {
+.topbar .support-link {
   font-size: 13px;
   white-space: nowrap;
-}
-.portal-shell .topbar-actions .internal-connect-action {
-  color: var(--op-canvas);
-  background: var(--op-accent);
-}
-.portal-shell .topbar-actions .internal-connect-action:hover {
-  color: var(--op-canvas);
-  background: var(--op-ink);
 }
 .topbar .breadcrumbs {
   color: var(--op-muted);
@@ -650,10 +641,6 @@
   border: 1px solid var(--op-neutral);
   border-radius: 50%;
   margin-right: 9px;
-}
-.dash-now .outline {
-  text-align: center;
-  border-color: color-mix(in srgb, var(--op-accent) 60%, var(--op-rule));
 }
 .dash-recent > small {
   margin-top: 6px;
@@ -1216,15 +1203,15 @@
 .dash.activity-page .dash-controls {
   margin-block: 12px;
 }
-.dash-timeline details {
+.dash-timeline > a {
   border-top: var(--line);
   position: relative;
   margin-left: 6px;
   border-left: var(--line);
-}
-.dash-timeline summary {
+  color: inherit;
+  text-decoration: none;
   display: grid;
-  grid-template-columns: 1.15fr 1.45fr 1fr 1.1fr 1fr 14px;
+  grid-template-columns: 1.5fr 1.6fr 1fr 1fr 14px;
   align-items: center;
   gap: 12px;
   padding: 17px 16px 17px 24px;
@@ -1232,7 +1219,10 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
-.dash-timeline summary:before {
+.dash-timeline[data-duration="false"] > a {
+  grid-template-columns: 1.5fr 2fr 1fr 14px;
+}
+.dash-timeline > a:before {
   position: absolute;
   content: "";
   width: 9px;
@@ -1241,20 +1231,11 @@
   left: -5px;
   border-radius: 50%;
 }
-.dash-timeline details[open] .expand-icon path:last-child {
-  display: none;
-}
-.dash-timeline [open],
-.dash-timeline summary:hover {
+.dash-timeline > a:hover {
   background: var(--selected);
 }
-.dash-timeline summary > .dash-badge {
+.dash-timeline > a > .dash-badge {
   justify-self: start;
-}
-.dash-timeline details > div {
-  padding: 12px 24px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
 }
 .dash
   :is(
@@ -1550,15 +1531,16 @@
   .dash-controls {
     gap: 8px;
   }
-  .dash-timeline summary {
+  .dash-timeline > a,
+  .dash-timeline[data-duration="false"] > a {
     grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
-  .dash-timeline .expand-icon {
+  .dash-timeline .run-arrow {
     position: absolute;
     right: 6px;
   }
-  .dash-timeline summary:before {
+  .dash-timeline > a:before {
     top: 20px;
   }
   .dash :is(.dash-controls, .dash-tabs) {
@@ -1700,8 +1682,7 @@
   .dash .cards,
   .dash .dash-table tbody,
   .dash .instrument-tip,
-  .dash-timeline details:first-child,
-  .dash-timeline [open] > div {
+  .dash-timeline > a:first-child {
     animation: op-enter 240ms var(--ease-fluid) both;
   }
   .dash .op-spark svg,

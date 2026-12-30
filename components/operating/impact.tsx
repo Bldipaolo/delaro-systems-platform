@@ -22,7 +22,7 @@ export function TimeChart({ data }: { data: WorkspaceAnalytics }) {
   const times = timeGroups(data);
   return (
     <section className="panel dash-trends">
-      <h2>Time impact over time</h2>
+      <h2>Time saved by month</h2>
       {times.length ? (
         times.map(([title, records]) => <Trend key={title} title={title} records={records} />)
       ) : (
