@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   dailyVolumePeak,
   selectedWorkflowIds,
+  workflowFilterQuery,
   workflowSelectionParam,
 } from "../lib/operating/workflow-selection.ts";
 import { workflowScope } from "../lib/operating/workflow-scope.ts";
@@ -44,4 +45,16 @@ test("chart scales follow individual daily peaks and the selected period, never 
   );
   assert.equal(periodUsage(selected, 7, end).runs, 25);
   assert.equal(periodUsage(data.flows, 30, end).runs, 65);
+});
+
+test("select all removes the empty selection and preserves other filters", () => {
+  const ids = ["a", "b"];
+  const cleared = workflowFilterQuery("", [], ids.length);
+  assert.equal(cleared, "workflows=none");
+  assert.equal(workflowFilterQuery(cleared, ids, ids.length), "");
+  assert.equal(workflowFilterQuery("months=6&" + cleared, ids, ids.length), "months=6");
+  assert.equal(
+    workflowFilterQuery("client=x&forClient=x&range=7&q=pending&workflows=a", ids, ids.length),
+    "client=x&range=7&q=pending",
+  );
 });

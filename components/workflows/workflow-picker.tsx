@@ -2,7 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { workflowSelectionParam } from "@/lib/operating/workflow-selection";
+import { workflowFilterQuery } from "@/lib/operating/workflow-selection";
 
 export function WorkflowPicker({
   options,
@@ -21,14 +21,17 @@ export function WorkflowPicker({
   if (options.length === 1 && checked.has(options[0].id)) return null;
 
   function update(ids: string[]) {
-    const query = new URLSearchParams(params);
-    query.delete("forClient");
-    const value = workflowSelectionParam(ids, options.length);
-    if (value === undefined) query.delete("workflows");
-    else query.set("workflows", value);
+    const query = workflowFilterQuery(params.toString(), ids, options.length);
+    const href = query ? path + "?" + query : path;
+    // Remount the server-rendered charts when leaving an empty selection.
+    // A soft transition can update the checkboxes but leave the empty table mounted.
+    if (!selected.length && ids.length) {
+      window.location.replace(href);
+      return;
+    }
     startTransition(() => {
       setPicked(ids);
-      router.replace(path + (query.size ? "?" + query : ""), { scroll: false });
+      router.replace(href, { scroll: false });
     });
   }
 

@@ -12,6 +12,15 @@ export function workflowSelectionParam(ids: string[], total: number) {
   return ids.length === total ? undefined : ids.join(",") || "none";
 }
 
+export function workflowFilterQuery(current: string, ids: string[], total: number) {
+  const query = new URLSearchParams(current);
+  query.delete("forClient");
+  const value = workflowSelectionParam(ids, total);
+  if (value === undefined) query.delete("workflows");
+  else query.set("workflows", value);
+  return query.toString();
+}
+
 export function dailyVolumePeak(flows: Flow[], range: number, end: string) {
   let peak = 0;
   for (const flow of flows) {

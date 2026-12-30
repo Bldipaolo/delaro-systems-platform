@@ -96,7 +96,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
         {!flows.length && (
           <p className="panel dash-empty" role="status">
             {!selected.length ? "Select a workflow to see its runs." : "No workflows match these filters."}{" "}
-            <Link href={"/workflows?range=" + range}>Show all workflows →</Link>
+            <a href={"/workflows?range=" + range}>Show all workflows →</a>
           </p>
         )}
       </section>
